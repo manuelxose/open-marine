@@ -92,8 +92,15 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
       ),
       "STALE",
     );
+    assert.deepEqual(service.readHeading("forged", session), { error: "INVALID_CREDENTIAL" });
+    assert.equal(service.readHeading(token, session).heading, null);
+    assert.deepEqual(service.readHeading(token, "forged"), { error: "INVALID_SESSION" });
     assert.equal(service.admit(token, sample, session), "ADMITTED");
+    const heading = service.readHeading(token, session).heading;
+    assert.ok(Math.abs(heading.degrees - snapshot.headingTrueDeg!) < 1e-9);
+    assert.equal(heading.observedAt, sample.observedAt);
     assert.equal(service.admit(token, sample, session), "DUPLICATE");
+    assert.deepEqual(service.readHeading(token, session).heading, heading);
     const database = new DatabaseSync(databasePath, { readOnly: true });
     try {
       const effects = database
