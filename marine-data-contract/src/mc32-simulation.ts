@@ -21,7 +21,11 @@ export type Mc32Response = {
   | { ok: false; error: (typeof MC32_ERRORS)[number] }
   | {
       ok: true;
-      result: null | { capabilities: Mc32Action[]; emergencyStop: boolean; position: { latitude: number; longitude: number } };
+      result: null | {
+        capabilities: Mc32Action[];
+        emergencyStop: boolean;
+        position: { latitude: number; longitude: number };
+      };
     }
 );
 
@@ -59,17 +63,60 @@ export function validateMc32Response(
   if (v.action !== 'observe') return v.result === null;
   if (!v.result || typeof v.result !== 'object' || Array.isArray(v.result)) return false;
   const result = v.result as Record<string, unknown>;
-  if (!result.position || typeof result.position !== 'object' || Array.isArray(result.position)) return false;
+  if (!result.position || typeof result.position !== 'object' || Array.isArray(result.position))
+    return false;
   const position = result.position as Record<string, unknown>;
   return (
     Object.keys(result).sort().join(',') === 'capabilities,emergencyStop,position' &&
     Object.keys(position).sort().join(',') === 'latitude,longitude' &&
-    typeof position.latitude === 'number' && Number.isFinite(position.latitude) && Math.abs(position.latitude) <= 90 &&
-    typeof position.longitude === 'number' && Number.isFinite(position.longitude) && Math.abs(position.longitude) <= 180 &&
+    typeof position.latitude === 'number' &&
+    Number.isFinite(position.latitude) &&
+    Math.abs(position.latitude) <= 90 &&
+    typeof position.longitude === 'number' &&
+    Number.isFinite(position.longitude) &&
+    Math.abs(position.longitude) <= 180 &&
     typeof result.emergencyStop === 'boolean' &&
     Array.isArray(result.capabilities) &&
     result.capabilities.every((action) => MC32_ACTIONS.includes(action)) &&
     result.capabilities.every((action) => expected.allowedCapabilities.includes(action)) &&
     new Set(result.capabilities).size === result.capabilities.length
+  );
+}
+
+export const MC32_SAFETY_EVENT_CONTRACT = 'org.openmarine.mc32.simulated-safety-event';
+export type Mc32SafetyEvent = {
+  contract: typeof MC32_SAFETY_EVENT_CONTRACT;
+  version: 1;
+  deviceId: string;
+  epoch: string;
+  requestNonce: string;
+  action: 'safety-stop' | 'reset';
+  simulatedStop: boolean;
+};
+
+export function validateMc32SafetyEvent(
+  value: unknown,
+  expected: {
+    deviceId: string;
+    epoch: string;
+    requestNonce: string;
+    action: 'safety-stop' | 'reset';
+  },
+): value is Mc32SafetyEvent {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const event = value as Record<string, unknown>;
+  return (
+    Object.keys(event).sort().join(',') ===
+      'action,contract,deviceId,epoch,requestNonce,simulatedStop,version' &&
+    event.contract === MC32_SAFETY_EVENT_CONTRACT &&
+    event.version === 1 &&
+    (expected.action === 'safety-stop' || expected.action === 'reset') &&
+    typeof expected.requestNonce === 'string' &&
+    /^[a-f0-9]{32}$/.test(expected.requestNonce) &&
+    event.action === expected.action &&
+    event.deviceId === expected.deviceId &&
+    event.epoch === expected.epoch &&
+    event.requestNonce === expected.requestNonce &&
+    event.simulatedStop === (expected.action === 'safety-stop')
   );
 }

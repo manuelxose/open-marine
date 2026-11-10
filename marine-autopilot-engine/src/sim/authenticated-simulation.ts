@@ -2,10 +2,12 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { SimWorld } from "./sim-world.js";
 import {
   MC32_ERRORS,
+  MC32_SAFETY_EVENT_CONTRACT,
   MC32_SIMULATION_CONTRACT,
   MC32_SIMULATION_VERSION,
   type Mc32Action,
   type Mc32Response,
+  type Mc32SafetyEvent,
 } from "@omi/marine-data-contract";
 
 type SimulationAction =
@@ -91,6 +93,36 @@ export class AuthenticatedSimulation {
     this.credentials.delete(principal);
   }
 
+  executeSafetyContract(
+    principal: string,
+    payload: string,
+    signature: Buffer,
+    action: "safety-stop" | "reset",
+  ): { response: Mc32Response; event: Mc32SafetyEvent | null } {
+    if (action !== "safety-stop" && action !== "reset")
+      throw new Error("Unsupported safety action");
+    const response = this.executeContract(
+      principal,
+      payload,
+      signature,
+      action,
+    );
+    if (!response.ok) return { response, event: null };
+    const request = JSON.parse(payload) as SimulationRequest;
+    return {
+      response,
+      event: {
+        contract: MC32_SAFETY_EVENT_CONTRACT,
+        version: 1,
+        deviceId: this.deviceId,
+        epoch: this.epoch,
+        requestNonce: request.nonce,
+        action,
+        simulatedStop: this.world.isEmergencyStop(),
+      },
+    };
+  }
+
   executeContract(
     principal: string,
     payload: string,
@@ -129,7 +161,10 @@ export class AuthenticatedSimulation {
       result: {
         capabilities: observation.capabilities,
         emergencyStop: observation.emergencyStop,
-        position: { latitude: observation.state.lat, longitude: observation.state.lon },
+        position: {
+          latitude: observation.state.lat,
+          longitude: observation.state.lon,
+        },
       },
     };
   }
