@@ -11,7 +11,12 @@ const commands = (ok: boolean): AutopilotCommands => ({
   setTargetRad: () => undefined,
   dodgeRad: () => undefined,
   clearFault: () => undefined,
-  getStatus: () => ({ state: "standby", mode: "compass", engaged: false, fault: "none" }),
+  getStatus: () => ({
+    state: "standby",
+    mode: "compass",
+    engaged: false,
+    fault: "none",
+  }),
   getTuning: () => ({
     kp: 1,
     ki: 0,
@@ -23,16 +28,20 @@ const commands = (ok: boolean): AutopilotCommands => ({
     currentLimitA: 10,
     voltageCutoff: 11.5,
   }),
-    setTuning: (_partial) => commands(ok).getTuning(),
+  setTuning: () => commands(ok).getTuning(),
   emergencyStop: () => undefined,
   driveTest: () => ({ ok: true }),
-  resetSimulation: () => ok ? { ok: true } : { ok: false, reason: "simulation reset requires AP_MOTOR_BACKEND=sim" },
+  resetSimulation: () =>
+    ok
+      ? { ok: true }
+      : { ok: false, reason: "simulation reset requires AP_MOTOR_BACKEND=sim" },
 });
 
 test("commands are denied even with forged authorization", async () => {
   const api = new CommandApi(0, commands(false), new Logger("test", "error"));
   await api.start();
-  const server = (api as unknown as { server: { address(): AddressInfo } }).server;
+  const server = (api as unknown as { server: { address(): AddressInfo } })
+    .server;
   const { port } = server.address();
   try {
     const response = await fetch(`http://127.0.0.1:${port}/sim/reset`, {
@@ -47,10 +56,13 @@ test("commands are denied even with forged authorization", async () => {
     });
     assert.equal(response.status, 403);
     for (const method of ["PUT", "POST", "DELETE"]) {
-      const result = await fetch(`http://127.0.0.1:${port}/vessels/self/autopilots/_default/engage`, {
-        method,
-        headers: { Authorization: "Bearer forged" },
-      });
+      const result = await fetch(
+        `http://127.0.0.1:${port}/vessels/self/autopilots/_default/engage`,
+        {
+          method,
+          headers: { Authorization: "Bearer forged" },
+        },
+      );
       assert.equal(result.status, 403);
     }
   } finally {
@@ -59,6 +71,11 @@ test("commands are denied even with forged authorization", async () => {
 });
 
 test("non-loopback binding is rejected", async () => {
-  const api = new CommandApi(0, commands(false), new Logger("test", "error"), "0.0.0.0");
+  const api = new CommandApi(
+    0,
+    commands(false),
+    new Logger("test", "error"),
+    "0.0.0.0",
+  );
   await assert.rejects(api.start(), /loopback/);
 });

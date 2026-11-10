@@ -70,7 +70,7 @@ test.skip("HIL mirrors rudder to simulation and caps physical PWM at 10%", async
   const physical = new FakeMotor();
   const simulated = new FakeMotor();
   simulated.feedback.rudderAngleDeg = 4;
-  let now = 1_000;
+  const now = 1_000;
   const hil = new HilMotor(
     physical,
     simulated,

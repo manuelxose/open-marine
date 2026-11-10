@@ -44,7 +44,7 @@
     "test": "tsx --test tests/**/*.test.ts",
     "test:unit": "tsx --test tests/unit/**/*.test.ts",
     "test:integration": "tsx --test tests/integration/**/*.test.ts",
-    "lint": "eslint .",
+    "lint": "eslint src tests",
     "format": "prettier --write ."
   },
   "dependencies": {

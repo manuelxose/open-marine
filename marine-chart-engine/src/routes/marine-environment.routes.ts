@@ -328,9 +328,6 @@ const optionalBounds = (query: Record<string, unknown>): BoundingBox | null => {
   return hasBounds ? parseBounds(query) : null;
 };
 
-const boundsIntersect = (left: BoundingBox, right: BoundingBox): boolean =>
-  left[0] <= right[2] && left[2] >= right[0] && left[1] <= right[3] && left[3] >= right[1];
-
 const validTime = (value: unknown): string => {
   const time = typeof value === 'string' ? value : new Date().toISOString();
   if (!Number.isFinite(Date.parse(time))) throw new MarineProviderError('INVALID_DATA', 'time must be ISO 8601');

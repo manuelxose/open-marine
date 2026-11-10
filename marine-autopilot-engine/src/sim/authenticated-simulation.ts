@@ -11,6 +11,7 @@ type SimulationGrant = {
 /** Isolated bench only: no transport, actuator or production identity provisioning. */
 export class AuthenticatedSimulation {
   readonly epoch = randomBytes(32).toString("hex");
+  readonly deviceId = randomBytes(32).toString("hex");
   private readonly world: SimWorld;
   private readonly credentials: Map<string, SimulationGrant>;
   private readonly used = new Map<string, number>();
@@ -95,12 +96,13 @@ export class AuthenticatedSimulation {
       return "INVALID_PAYLOAD";
     if (
       Object.keys(command).sort().join(",") !==
-      "action,epoch,issuedAt,latitude,longitude,nonce,scope,version"
+      "action,deviceId,epoch,issuedAt,latitude,longitude,nonce,scope,version"
     )
       return "INVALID_PAYLOAD";
     if (
       command.version !== 1 ||
       command.epoch !== this.epoch ||
+      command.deviceId !== this.deviceId ||
       command.scope !== "isolated-simulator" ||
       (command.action !== "stop" && command.action !== "reset") ||
       !grant.actions.includes(command.action)

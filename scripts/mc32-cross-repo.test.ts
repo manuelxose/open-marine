@@ -2,11 +2,15 @@ import { strict as assert } from "node:assert";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { SimWorld } from "../marine-autopilot-engine/src/sim/sim-world.js";
 import { SimSensorSource } from "../marine-autopilot-engine/src/sim/sim-sensor-source.js";
-import { simulationHeadingObservation } from "../marine-autopilot-engine/src/sim/mc32-observation.js";
+import {
+  simulationHeadingObservation,
+  simulationObservationDeclaration,
+} from "../marine-autopilot-engine/src/sim/mc32-observation.js";
 
 test("simulated Open Marine heading crosses the authenticated Embarcarte test boundary", async () => {
   const root = process.env.MC32_EMBARCARTE_PATH;
@@ -16,8 +20,9 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
   );
   const dir = mkdtempSync(join(tmpdir(), "mc32-cross-repo-"));
   const now = Date.parse("2026-01-01T00:00:01.000Z");
+  const databasePath = join(dir, "events.sqlite");
   const service = createTestIngestion(
-    join(dir, "events.sqlite"),
+    databasePath,
     [
       {
         principal: "sim",
@@ -37,16 +42,18 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
     const identity = { id: "event-1", deviceId: "boat", sourceId: "sim" };
     const sample = simulationHeadingObservation(snapshot, identity);
     const app = { version: "1.0", capabilities: ["heading"] };
-    const device = {
-      deviceId: "boat",
-      sourceId: "sim",
-      versions: ["1.0"],
-      capabilities: ["heading"],
-    };
+    const device = simulationObservationDeclaration(identity);
     const token = service.issue("sim", now + 10_000);
     assert.equal(
       service.negotiate(token, { ...app, version: "2.0" }, device).error,
       "INCOMPATIBLE_VERSION",
+    );
+    assert.equal(
+      service.negotiate(token, app, { ...device, versions: ["2.0"] }).error,
+      "INCOMPATIBLE_VERSION",
+    );
+    assert.throws(() =>
+      simulationObservationDeclaration({ ...identity, sourceId: "" }),
     );
     assert.equal(
       service.negotiate(token, app, { ...device, deviceId: "other" }).error,
@@ -61,6 +68,10 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
       "INVALID_CREDENTIAL",
     );
     const { session } = service.negotiate(token, app, device);
+    assert.equal(
+      service.admit(token, { ...sample, version: "2.0" }, session),
+      "UNSUPPORTED_VERSION",
+    );
     assert.equal(
       service.admit(token, { ...sample, sourceId: "other" }, session),
       "IDENTITY_MISMATCH",
@@ -83,6 +94,16 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
     );
     assert.equal(service.admit(token, sample, session), "ADMITTED");
     assert.equal(service.admit(token, sample, session), "DUPLICATE");
+    const database = new DatabaseSync(databasePath, { readOnly: true });
+    try {
+      const effects = database
+        .prepare("SELECT observation FROM processed_observations")
+        .all();
+      assert.equal(effects.length, 1);
+      assert.deepEqual(JSON.parse(effects[0].observation as string), sample);
+    } finally {
+      database.close();
+    }
     assert.throws(() =>
       simulationHeadingObservation(
         { ...snapshot, headingValid: false },

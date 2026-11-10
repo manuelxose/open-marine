@@ -1,11 +1,11 @@
 import express from 'express';
 import Database from 'better-sqlite3';
 import cors from 'cors';
-import path from 'path';
+import { fileURLToPath } from 'url';
 
 const app = express();
 const port = process.env.PORT || 8080;
-const mbtilesPath = process.env.MBTILES_PATH || path.join(__dirname, '../data/chart.mbtiles');
+const mbtilesPath = process.env.MBTILES_PATH || fileURLToPath(new URL('../data/chart.mbtiles', import.meta.url));
 
 app.use(cors());
 
@@ -48,7 +48,7 @@ app.get('/metadata', (req, res) => {
     const metadata = rows.reduce((acc, row) => {
       acc[row.name] = row.value;
       return acc;
-    }, {} as any);
+    }, {} as Record<string, string>);
     res.json(metadata);
   } catch (err) {
     res.status(500).send('Error fetching metadata');

@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 
 // The pinned lockfile is an inventory baseline, not legal clearance.
 export const LOCK_SHA256 =
-  "c8c26d7bee1bb953d024dc0ee5c5f3d45ebf7899e6d145e38170fbb9afcfc308";
+  "2ab3355d1a8ac360d419b9ea02c62fb57eb025164a689b48b764c65a4c69b01d";
 const binary =
   /\.(?:exe|dll|so|dylib|bin|hex|elf|wasm|apk|uf2|node|a|lib|o|obj|zip|tar|gz|xz|7z|img|iso|dfu|deb|rpm)$/i;
 const digest = (text) => createHash("sha256").update(text).digest("hex");

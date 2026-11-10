@@ -21,6 +21,7 @@ test("authenticated simulation is scoped, fresh, single-use and isolated", () =>
   const command = {
     version: 1,
     epoch: sim.epoch,
+    deviceId: sim.deviceId,
     scope: "isolated-simulator",
     action: "reset",
     nonce: "a".repeat(32),
@@ -75,6 +76,7 @@ test("authenticated simulation is scoped, fresh, single-use and isolated", () =>
   );
   for (const change of [
     { scope: "hardware" },
+    { deviceId: "other-simulator" },
     { action: "engage" },
     { version: 2 },
   ])
@@ -119,6 +121,7 @@ test("a signed command cannot be replayed after instance restart", () => {
   const body = JSON.stringify({
     version: 1,
     epoch: first.epoch,
+    deviceId: first.deviceId,
     scope: "isolated-simulator",
     action: "reset",
     nonce: "a".repeat(32),
@@ -147,6 +150,7 @@ test("clock rollback cannot revive a pruned nonce", () => {
   const command = {
     version: 1,
     epoch: sim.epoch,
+    deviceId: sim.deviceId,
     scope: "isolated-simulator",
     action: "reset",
     nonce: "a".repeat(32),

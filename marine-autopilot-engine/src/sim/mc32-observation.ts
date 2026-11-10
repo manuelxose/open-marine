@@ -1,5 +1,28 @@
 import type { SensorSnapshot } from "../types.js";
 
+const OBSERVATION_VERSION = "1.0";
+
+export function simulationObservationDeclaration(identity: {
+  deviceId: string;
+  sourceId: string;
+}) {
+  if (
+    !identity ||
+    [identity.deviceId, identity.sourceId].some(
+      (value) =>
+        typeof value !== "string" || !value.trim() || value.length > 128,
+    )
+  ) {
+    throw new Error("INVALID_SIMULATION_IDENTITY");
+  }
+  return {
+    deviceId: identity.deviceId,
+    sourceId: identity.sourceId,
+    versions: [OBSERVATION_VERSION],
+    capabilities: ["heading"],
+  };
+}
+
 /** Simulation-only export; identity and authorization are enforced by the receiver. */
 export function simulationHeadingObservation(
   snapshot: SensorSnapshot,
@@ -24,7 +47,7 @@ export function simulationHeadingObservation(
     throw new Error("INVALID_SIMULATION_OBSERVATION");
   }
   return {
-    version: "1.0",
+    version: OBSERVATION_VERSION,
     id: identity.id,
     deviceId: identity.deviceId,
     sourceId: identity.sourceId,
