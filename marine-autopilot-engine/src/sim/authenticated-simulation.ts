@@ -1,0 +1,138 @@
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { SimWorld } from "./sim-world.js";
+
+type SimulationAction = "stop" | "reset";
+type SimulationGrant = {
+  key: Buffer;
+  actions: readonly SimulationAction[];
+  expiresAt: number;
+};
+
+/** Isolated bench only: no transport, actuator or production identity provisioning. */
+export class AuthenticatedSimulation {
+  readonly epoch = randomBytes(32).toString("hex");
+  private readonly world: SimWorld;
+  private readonly credentials: Map<string, SimulationGrant>;
+  private readonly used = new Map<string, number>();
+  private lastNow = 0;
+
+  constructor(
+    keys: ReadonlyMap<string, SimulationGrant>,
+    start: { latitude: number; longitude: number },
+    private readonly now = Date.now,
+  ) {
+    if (
+      keys.size === 0 ||
+      [...keys].some(
+        ([id, grant]) =>
+          !id ||
+          id.includes("\0") ||
+          grant.key.length < 32 ||
+          !Number.isSafeInteger(grant.expiresAt) ||
+          grant.actions.some(
+            (action) => action !== "stop" && action !== "reset",
+          ),
+      ) ||
+      new Set([...keys.values()].map((grant) => grant.key.toString("hex")))
+        .size !== keys.size
+    )
+      throw new Error("Invalid simulation credentials");
+    this.credentials = new Map(
+      [...keys].map(([id, grant]) => [
+        id,
+        {
+          key: Buffer.from(grant.key),
+          actions: [...grant.actions],
+          expiresAt: grant.expiresAt,
+        },
+      ]),
+    );
+    this.world = new SimWorld({
+      startLat: start.latitude,
+      startLon: start.longitude,
+    });
+  }
+
+  getState() {
+    return { ...this.world.getState() };
+  }
+
+  revoke(principal: string): void {
+    this.credentials.delete(principal);
+  }
+
+  execute(principal: string, payload: string, signature: Buffer): string {
+    const grant = this.credentials.get(principal);
+    const now = this.now();
+    if (
+      !grant ||
+      !Number.isSafeInteger(now) ||
+      now < this.lastNow ||
+      grant.expiresAt <= now ||
+      typeof payload !== "string" ||
+      !Buffer.isBuffer(signature) ||
+      payload.length > 4096
+    )
+      return "UNAUTHENTICATED";
+    this.lastNow = now;
+    const expected = createHmac("sha256", grant.key)
+      .update(principal)
+      .update("\0")
+      .update(payload)
+      .digest();
+    if (
+      signature.length !== expected.length ||
+      !timingSafeEqual(signature, expected)
+    )
+      return "UNAUTHENTICATED";
+    let command: Record<string, unknown>;
+    try {
+      command = JSON.parse(payload) as Record<string, unknown>;
+    } catch {
+      return "INVALID_PAYLOAD";
+    }
+    if (!command || typeof command !== "object" || Array.isArray(command))
+      return "INVALID_PAYLOAD";
+    if (
+      Object.keys(command).sort().join(",") !==
+      "action,epoch,issuedAt,latitude,longitude,nonce,scope,version"
+    )
+      return "INVALID_PAYLOAD";
+    if (
+      command.version !== 1 ||
+      command.epoch !== this.epoch ||
+      command.scope !== "isolated-simulator" ||
+      (command.action !== "stop" && command.action !== "reset") ||
+      !grant.actions.includes(command.action)
+    )
+      return "FORBIDDEN";
+    if (
+      !Number.isSafeInteger(now) ||
+      !Number.isSafeInteger(command.issuedAt) ||
+      typeof command.issuedAt !== "number" ||
+      Math.abs(now - command.issuedAt) > 30_000 ||
+      typeof command.nonce !== "string" ||
+      !/^[a-f0-9]{32}$/.test(command.nonce)
+    )
+      return "STALE_OR_INVALID";
+    if (
+      typeof command.latitude !== "number" ||
+      !Number.isFinite(command.latitude) ||
+      Math.abs(command.latitude) > 90 ||
+      typeof command.longitude !== "number" ||
+      !Number.isFinite(command.longitude) ||
+      Math.abs(command.longitude) > 180
+    )
+      return "INVALID_PAYLOAD";
+    for (const [nonce, expires] of this.used)
+      if (expires < now) this.used.delete(nonce);
+    if (this.used.has(command.nonce)) return "REPLAY";
+    this.used.set(command.nonce, command.issuedAt + 30_000);
+    if (command.action === "stop") this.world.stop();
+    else
+      this.world.reset({
+        origin: { latitude: command.latitude, longitude: command.longitude },
+      });
+    return "OK";
+  }
+}

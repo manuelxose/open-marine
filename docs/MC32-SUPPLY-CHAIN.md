@@ -1,0 +1,47 @@
+# MC-32 Open Marine supply-chain evidence
+
+Status: `SOURCE_IP_CLEARANCE = NOT_CLEARED`, `LICENSING_RIGHTS_GRANTED = false`;
+redistribution and deployment approval are not established by this inventory.
+Decision owner: project owner and legal counsel. No authorization is inferred from
+repository access, a lockfile license field, or the presence of a notice.
+
+## Inventory and gate
+
+`mc32-open-marine.cdx.json` is generated from the root npm v3 lockfile using
+`node scripts/mc32-supply-chain.mjs sbom`. It includes every non-root lockfile
+entry, including workspace links and workspace entries; these are locations, not
+a deduplicated package count. A workspace link is resolved to its lockfile target
+for version and license, while its own location remains its BOM reference. The
+inventory records npm source and integrity values where the lockfile provides them.
+Missing metadata is left missing or explicitly `UNKNOWN`. It is not a complete
+bill of materials for operating systems, containers, Python or external chart data.
+
+Run `node scripts/mc32-supply-chain.mjs` from the repository root. The gate reads
+the persisted BOM, compares it to a fresh lockfile-derived inventory, flags an
+unreviewed lockfile digest, missing package identity/license or notices, tracked or
+unignored binary files, and any claimed cleared status. An optional notice register
+can be supplied as the second argument after the BOM path: a JSON object mapping
+each lockfile path to a nonempty notice string. This checks presence only; it does
+not verify the notice, determine legal obligations, or grant rights. No reviewed
+legal notice register has been supplied. `node --test scripts/mc32-supply-chain.test.mjs`
+tests the actual lockfile and negative mutations. The baseline contains 839 entries
+and seven workspace links; as tested the gate reports 854 failures including missing
+notices and license/identity metadata. This is not a legal classification of each
+dependency's individual notice obligation.
+
+## Relevant material outside the npm inventory
+
+| Component                               | Evidence and version/source                                                                                                          | Rights / obligations / decision                                                                                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open Marine source and seven workspaces | This repository, local Git revision and workspace manifests                                                                          | Authorship, contributions and redistribution rights require review; root/workspace metadata does not establish ownership. **NOT_CLEARED**.                       |
+| npm dependencies                        | Root `package-lock.json`; recorded versions, sources and integrity where supplied                                                    | Each license and any required notices need review against actual upstream material. Missing metadata and missing notice evidence block release. **NOT_CLEARED**. |
+| Material Symbols asset                  | `marine-instrumentation-ui/public/assets/icons/MATERIAL_SYMBOLS_NOTICE.md` identifies Google Material Symbols, Apache-2.0 and source | The notice is evidence for this asset only; verify source, complete license and redistribution obligations. **NOT_CLEARED**.                                     |
+| Signal K container                      | `signalk-runtime/docker-compose.yml` references `signalk/signalk-server:v2.22.1`                                                     | Tag is not a digest or complete image inventory. Verify exact image, included software and licenses. **NOT_CLEARED**.                                            |
+| Tile server image and OS packages       | `marine-tile-server/Dockerfile` uses `node:18-slim` and installs Python, make and g++ without pinned package versions                | Resolve image digest, package versions, upstream licenses and notices. **NOT_CLEARED**.                                                                          |
+| Copernicus Python tooling               | `marine-chart-engine/scripts/requirements-copernicus.txt` specifies version ranges                                                   | No resolved, transitive Python lock or SBOM is established. Resolve versions and review their licenses and notices. **NOT_CLEARED**.                             |
+| Charts, data and hardware or firmware   | May be installed separately at runtime; this inventory does not establish their exact content                                        | Source, use rights, redistribution restrictions, binary provenance and versions require separate evidence. **NOT_VERIFIED / NOT_CLEARED**.                       |
+
+The binary scan covers Git-tracked and non-ignored files with selected executable
+and firmware extensions; it is not an exhaustive detector for embedded binaries,
+ignored files, containers, runtime downloads, or hardware. No hardware, image or
+legal approval is asserted.
