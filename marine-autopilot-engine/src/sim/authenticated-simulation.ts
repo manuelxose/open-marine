@@ -1,7 +1,28 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { SimWorld } from "./sim-world.js";
 
-type SimulationAction = "stop" | "reset" | "safety-stop";
+type SimulationAction =
+  "stop" | "reset" | "safety-stop" | "observe" | "configure";
+type RequestBase = {
+  version: 1;
+  deviceId: string;
+  epoch: string;
+  scope: "isolated-simulator";
+  issuedAt: number;
+  nonce: string;
+  latitude: number;
+  longitude: number;
+};
+export type SimulationRequest = RequestBase &
+  (
+    | { action: Exclude<SimulationAction, "configure"> }
+    | {
+        action: "configure";
+        cruiseSpeedKt: number;
+        trueWindDirDeg: number;
+        trueWindSpeedKt: number;
+      }
+  );
 type SimulationGrant = {
   key: Buffer;
   actions: readonly SimulationAction[];
@@ -34,7 +55,9 @@ export class AuthenticatedSimulation {
             (action) =>
               action !== "stop" &&
               action !== "reset" &&
-              action !== "safety-stop",
+              action !== "safety-stop" &&
+              action !== "observe" &&
+              action !== "configure",
           ),
       ) ||
       new Set([...keys.values()].map((grant) => grant.key.toString("hex")))
@@ -55,14 +78,6 @@ export class AuthenticatedSimulation {
       startLat: start.latitude,
       startLon: start.longitude,
     });
-  }
-
-  getState() {
-    return { ...this.world.getState() };
-  }
-
-  getSafetyState() {
-    return { emergencyStop: this.world.isEmergencyStop() };
   }
 
   revoke(principal: string): void {
@@ -103,7 +118,9 @@ export class AuthenticatedSimulation {
       return "INVALID_PAYLOAD";
     if (
       Object.keys(command).sort().join(",") !==
-      "action,deviceId,epoch,issuedAt,latitude,longitude,nonce,scope,version"
+      (command.action === "configure"
+        ? "action,cruiseSpeedKt,deviceId,epoch,issuedAt,latitude,longitude,nonce,scope,trueWindDirDeg,trueWindSpeedKt,version"
+        : "action,deviceId,epoch,issuedAt,latitude,longitude,nonce,scope,version")
     )
       return "INVALID_PAYLOAD";
     if (
@@ -113,7 +130,9 @@ export class AuthenticatedSimulation {
       command.scope !== "isolated-simulator" ||
       (command.action !== "stop" &&
         command.action !== "reset" &&
-        command.action !== "safety-stop") ||
+        command.action !== "safety-stop" &&
+        command.action !== "observe" &&
+        command.action !== "configure") ||
       !grant.actions.includes(command.action)
     )
       return "FORBIDDEN";
@@ -135,15 +154,49 @@ export class AuthenticatedSimulation {
       Math.abs(command.longitude) > 180
     )
       return "INVALID_PAYLOAD";
+    if (
+      command.action === "configure" &&
+      (typeof command.cruiseSpeedKt !== "number" ||
+        !Number.isFinite(command.cruiseSpeedKt) ||
+        command.cruiseSpeedKt < 0 ||
+        command.cruiseSpeedKt > 30 ||
+        typeof command.trueWindDirDeg !== "number" ||
+        !Number.isFinite(command.trueWindDirDeg) ||
+        command.trueWindDirDeg < 0 ||
+        command.trueWindDirDeg >= 360 ||
+        typeof command.trueWindSpeedKt !== "number" ||
+        !Number.isFinite(command.trueWindSpeedKt) ||
+        command.trueWindSpeedKt < 0 ||
+        command.trueWindSpeedKt > 100)
+    )
+      return "INVALID_PAYLOAD";
+    if (command.action === "configure" && this.world.isEmergencyStop())
+      return "SAFETY_STOP_ACTIVE";
     for (const [nonce, expires] of this.used)
       if (expires < now) this.used.delete(nonce);
     if (this.used.has(command.nonce)) return "REPLAY";
     this.used.set(command.nonce, command.issuedAt + 30_000);
+    if (command.action === "observe")
+      return JSON.stringify({
+        version: 1,
+        deviceId: this.deviceId,
+        epoch: this.epoch,
+        capabilities: grant.actions,
+        state: this.world.getState(),
+        emergencyStop: this.world.isEmergencyStop(),
+      });
     if (command.action === "safety-stop") {
       this.world.setDriveEnabled(false);
       this.world.setEmergencyStop(true);
       this.world.stop();
     } else if (command.action === "stop") this.world.stop();
+    else if (command.action === "configure")
+      this.world.reset({
+        origin: { latitude: command.latitude, longitude: command.longitude },
+        cruiseSpeedKt: command.cruiseSpeedKt as number,
+        trueWindDirDeg: command.trueWindDirDeg as number,
+        trueWindSpeedKt: command.trueWindSpeedKt as number,
+      });
     else
       this.world.reset({
         origin: { latitude: command.latitude, longitude: command.longitude },

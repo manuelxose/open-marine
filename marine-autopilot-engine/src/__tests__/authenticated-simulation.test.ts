@@ -1,7 +1,41 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac, randomBytes } from "node:crypto";
-import { AuthenticatedSimulation } from "../sim/authenticated-simulation.js";
+import {
+  AuthenticatedSimulation,
+  type SimulationRequest,
+} from "../sim/authenticated-simulation.js";
+
+function observe(
+  sim: AuthenticatedSimulation,
+  principal: string,
+  key: Buffer,
+  nonce: string,
+  now: number,
+) {
+  const body = JSON.stringify({
+    version: 1 as const,
+    epoch: sim.epoch,
+    deviceId: sim.deviceId,
+    scope: "isolated-simulator" as const,
+    action: "observe",
+    nonce: nonce.repeat(32),
+    issuedAt: now,
+    latitude: 0,
+    longitude: 0,
+  });
+  return JSON.parse(
+    sim.execute(
+      principal,
+      body,
+      createHmac("sha256", key)
+        .update(principal)
+        .update("\0")
+        .update(body)
+        .digest(),
+    ),
+  );
+}
 
 test("authenticated simulation is scoped, fresh, single-use and isolated", () => {
   const key = randomBytes(32);
@@ -9,7 +43,10 @@ test("authenticated simulation is scoped, fresh, single-use and isolated", () =>
   let now = 1_000_000;
   const sim = new AuthenticatedSimulation(
     new Map([
-      ["operator", { key, actions: ["stop", "reset"], expiresAt: now + 1000 }],
+      [
+        "operator",
+        { key, actions: ["stop", "reset", "observe"], expiresAt: now + 1000 },
+      ],
       [
         "observer",
         { key: observerKey, actions: ["stop"], expiresAt: now + 1000 },
@@ -78,6 +115,7 @@ test("authenticated simulation is scoped, fresh, single-use and isolated", () =>
     { scope: "hardware" },
     { deviceId: "other-simulator" },
     { action: "engage" },
+    { action: "physical-actuation" },
     { version: 2 },
   ])
     assert.equal(signed({ ...command, ...change }), "FORBIDDEN");
@@ -88,7 +126,7 @@ test("authenticated simulation is scoped, fresh, single-use and isolated", () =>
   assert.equal(signed({ ...command, latitude: 91 }), "INVALID_PAYLOAD");
   assert.equal(signed({ ...command, extra: true }), "INVALID_PAYLOAD");
   assert.equal(signed(command), "OK");
-  assert.equal(sim.getState().lat, 42);
+  assert.equal(observe(sim, "operator", key, "e", now).state.lat, 42);
   assert.equal(signed(command), "REPLAY");
   assert.equal(
     signed({ ...command, action: "stop", nonce: "b".repeat(32) }),
@@ -109,7 +147,14 @@ test("authenticated simulation is scoped, fresh, single-use and isolated", () =>
 test("a signed command cannot be replayed after instance restart", () => {
   const key = randomBytes(32);
   const grants = new Map([
-    ["operator", { key, actions: ["reset" as const], expiresAt: 2_000_000 }],
+    [
+      "operator",
+      {
+        key,
+        actions: ["reset" as const, "observe" as const],
+        expiresAt: 2_000_000,
+      },
+    ],
   ]);
   const make = () =>
     new AuthenticatedSimulation(
@@ -136,7 +181,7 @@ test("a signed command cannot be replayed after instance restart", () => {
   assert.equal(first.execute("operator", body, signature), "OK");
   const second = make();
   assert.equal(second.execute("operator", body, signature), "FORBIDDEN");
-  assert.equal(second.getState().lat, 1);
+  assert.equal(observe(second, "operator", key, "e", 1_000_000).state.lat, 1);
 });
 
 test("safety stop requires its own grant and is single-use", () => {
@@ -144,7 +189,10 @@ test("safety stop requires its own grant and is single-use", () => {
   const observerKey = randomBytes(32);
   const sim = new AuthenticatedSimulation(
     new Map([
-      ["safety", { key, actions: ["safety-stop"], expiresAt: 2_000_000 }],
+      [
+        "safety",
+        { key, actions: ["safety-stop", "observe"], expiresAt: 2_000_000 },
+      ],
       [
         "observer",
         { key: observerKey, actions: ["stop"], expiresAt: 2_000_000 },
@@ -175,10 +223,102 @@ test("safety stop requires its own grant and is single-use", () => {
         .digest(),
     );
   assert.equal(send("observer", observerKey), "FORBIDDEN");
-  assert.equal(sim.getSafetyState().emergencyStop, false);
+  assert.equal(
+    observe(sim, "safety", key, "e", 1_000_000).emergencyStop,
+    false,
+  );
   assert.equal(send("safety", key), "OK");
-  assert.equal(sim.getSafetyState().emergencyStop, true);
+  assert.equal(observe(sim, "safety", key, "f", 1_000_000).emergencyStop, true);
   assert.equal(send("safety", key), "REPLAY");
+});
+
+test("observation and configuration have separate scoped permissions", () => {
+  const readerKey = randomBytes(32);
+  const configKey = randomBytes(32);
+  const safetyKey = randomBytes(32);
+  const sim = new AuthenticatedSimulation(
+    new Map([
+      [
+        "reader",
+        { key: readerKey, actions: ["observe"], expiresAt: 2_000_000 },
+      ],
+      [
+        "config",
+        { key: configKey, actions: ["configure"], expiresAt: 2_000_000 },
+      ],
+      [
+        "safety",
+        { key: safetyKey, actions: ["safety-stop"], expiresAt: 2_000_000 },
+      ],
+    ]),
+    { latitude: 1, longitude: 2 },
+    () => 1_000_000,
+  );
+  const base = {
+    version: 1 as const,
+    epoch: sim.epoch,
+    deviceId: sim.deviceId,
+    scope: "isolated-simulator" as const,
+    issuedAt: 1_000_000,
+    latitude: 1,
+    longitude: 2,
+  };
+  const send = (principal: string, secret: Buffer, command: object) => {
+    const body = JSON.stringify(command);
+    return sim.execute(
+      principal,
+      body,
+      createHmac("sha256", secret)
+        .update(principal)
+        .update("\0")
+        .update(body)
+        .digest(),
+    );
+  };
+  const configure = {
+    ...base,
+    action: "configure",
+    nonce: "1".repeat(32),
+    cruiseSpeedKt: 8,
+    trueWindDirDeg: 90,
+    trueWindSpeedKt: 15,
+  } satisfies SimulationRequest;
+  assert.equal(send("reader", readerKey, configure), "FORBIDDEN");
+  assert.equal(
+    send("config", configKey, { ...configure, cruiseSpeedKt: 31 }),
+    "INVALID_PAYLOAD",
+  );
+  assert.equal(send("config", configKey, configure), "OK");
+  assert.equal(send("config", configKey, configure), "REPLAY");
+  const observationRequest = {
+    ...base,
+    action: "observe",
+    nonce: "2".repeat(32),
+  };
+  assert.equal(send("config", configKey, observationRequest), "FORBIDDEN");
+  const response = JSON.parse(send("reader", readerKey, observationRequest));
+  assert.equal(response.version, 1);
+  assert.equal(response.deviceId, sim.deviceId);
+  assert.equal(response.epoch, sim.epoch);
+  assert.deepEqual(response.capabilities, ["observe"]);
+  assert.equal(response.state.sogKt, 8);
+  assert.equal(send("reader", readerKey, observationRequest), "REPLAY");
+  assert.equal(
+    send("safety", safetyKey, {
+      ...base,
+      action: "safety-stop",
+      nonce: "3".repeat(32),
+    }),
+    "OK",
+  );
+  assert.equal(
+    send("config", configKey, { ...configure, nonce: "4".repeat(32) }),
+    "SAFETY_STOP_ACTIVE",
+  );
+  assert.equal(
+    observe(sim, "reader", readerKey, "5", 1_000_000).emergencyStop,
+    true,
+  );
 });
 
 test("clock rollback cannot revive a pruned nonce", () => {

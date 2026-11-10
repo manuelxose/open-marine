@@ -11,6 +11,9 @@ In the isolated simulator, the signed `safety-stop` action requires its own
 grant, disables simulated drive, sets the simulated emergency-stop flag and
 stops the simulator clock. `authenticated-simulation.test.ts` verifies denial,
 acceptance and replay rejection. This does not operate a physical stop circuit.
+The same interface now requires separate signed grants for `observe` and
+`configure`; configuration is rejected while the simulated stop is active.
+The tests verify authorization, payload bounds, replay and the resulting state.
 
 | Hazard and requirement | Contract / injected failure | Expected inhibition and actual software evidence | Physical evidence required / status |
 | --- | --- | --- | --- |
