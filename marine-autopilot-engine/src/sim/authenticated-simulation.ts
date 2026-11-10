@@ -1,5 +1,12 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { SimWorld } from "./sim-world.js";
+import {
+  MC32_ERRORS,
+  MC32_SIMULATION_CONTRACT,
+  MC32_SIMULATION_VERSION,
+  type Mc32Action,
+  type Mc32Response,
+} from "@omi/marine-data-contract";
 
 type SimulationAction =
   "stop" | "reset" | "safety-stop" | "observe" | "configure";
@@ -82,6 +89,49 @@ export class AuthenticatedSimulation {
 
   revoke(principal: string): void {
     this.credentials.delete(principal);
+  }
+
+  executeContract(
+    principal: string,
+    payload: string,
+    signature: Buffer,
+    action: Mc32Action,
+  ): Mc32Response {
+    const base = {
+      contract: MC32_SIMULATION_CONTRACT,
+      version: MC32_SIMULATION_VERSION,
+      action,
+      deviceId: this.deviceId,
+      epoch: this.epoch,
+    } as const;
+    let request: { action?: unknown };
+    try {
+      if (typeof payload !== "string" || payload.length > 4096)
+        throw new Error();
+      request = JSON.parse(payload) as { action?: unknown };
+    } catch {
+      return { ...base, ok: false, error: "INVALID_PAYLOAD" };
+    }
+    if (!request || request.action !== action)
+      return { ...base, ok: false, error: "INVALID_PAYLOAD" };
+    const raw = this.execute(principal, payload, signature);
+    if (MC32_ERRORS.includes(raw as (typeof MC32_ERRORS)[number]))
+      return { ...base, ok: false, error: raw as (typeof MC32_ERRORS)[number] };
+    if (raw === "OK") return { ...base, ok: true, result: null };
+    const observation = JSON.parse(raw) as {
+      capabilities: Mc32Action[];
+      emergencyStop: boolean;
+      state: { lat: number; lon: number };
+    };
+    return {
+      ...base,
+      ok: true,
+      result: {
+        capabilities: observation.capabilities,
+        emergencyStop: observation.emergencyStop,
+        position: { latitude: observation.state.lat, longitude: observation.state.lon },
+      },
+    };
   }
 
   execute(principal: string, payload: string, signature: Buffer): string {

@@ -1,0 +1,264 @@
+import { strict as assert } from "node:assert";
+import { createHmac, randomBytes } from "node:crypto";
+import { resolve } from "node:path";
+import { test } from "node:test";
+import { pathToFileURL } from "node:url";
+import { validateMc32Response } from "@omi/marine-data-contract";
+import { AuthenticatedSimulation } from "../marine-autopilot-engine/src/sim/authenticated-simulation.js";
+
+test("application consumes authenticated simulator responses and rejects incompatible mutations", async () => {
+  const root = process.env.MC32_EMBARCARTE_PATH;
+  assert.ok(root);
+  const { createSimulationClient } = await import(
+    pathToFileURL(resolve(root, "scripts/mc32-simulation-client.mjs")).href
+  );
+  const now = 1_000_000;
+  const key = randomBytes(32);
+  const sim = new AuthenticatedSimulation(
+    new Map([
+      [
+        "operator",
+        {
+          key,
+          actions: ["observe", "configure", "stop", "reset", "safety-stop"],
+          expiresAt: now + 60_000,
+        },
+      ],
+    ]),
+    { latitude: 0, longitude: 0 },
+    () => now,
+  );
+  const execute = sim.executeContract.bind(sim);
+  const allowedCapabilities = [
+    "observe",
+    "configure",
+    "stop",
+    "reset",
+    "safety-stop",
+  ];
+  const client = createSimulationClient({
+    deviceId: sim.deviceId,
+    epoch: sim.epoch,
+    allowedCapabilities,
+    execute,
+    validateResponse: validateMc32Response,
+  });
+  let nonce = 0;
+  function request(action: string, extra = {}) {
+    const body = JSON.stringify({
+      version: 1,
+      deviceId: sim.deviceId,
+      epoch: sim.epoch,
+      scope: "isolated-simulator",
+      issuedAt: now,
+      nonce: (++nonce).toString(16).padStart(32, "0"),
+      latitude: 1,
+      longitude: 2,
+      action,
+      ...extra,
+    });
+    const signature = createHmac("sha256", key)
+      .update("operator\0")
+      .update(body)
+      .digest();
+    return { body, signature };
+  }
+  const send = (action: string, extra = {}) => {
+    const { body, signature } = request(action, extra);
+    return client.request("operator", body, signature);
+  };
+  const early = request("stop");
+  assert.throws(
+    () => client.request("operator", early.body, early.signature),
+    /CONTRACT_NOT_NEGOTIATED/,
+  );
+  assert.equal(send("observe").result.emergencyStop, false);
+  assert.throws(
+    () => client.request("other", early.body, early.signature),
+    /CONTRACT_NOT_NEGOTIATED/,
+  );
+  assert.equal(
+    client.request("operator", early.body, early.signature).ok,
+    true,
+  );
+  assert.deepEqual(send("observe").result.capabilities, [
+    "observe",
+    "configure",
+    "stop",
+    "reset",
+    "safety-stop",
+  ]);
+  assert.equal(
+    send("configure", {
+      cruiseSpeedKt: 4,
+      trueWindDirDeg: 20,
+      trueWindSpeedKt: 10,
+    }).ok,
+    true,
+  );
+  assert.deepEqual(send("observe").result.position, { latitude: 1, longitude: 2 });
+  assert.equal(
+    send("configure", {
+      cruiseSpeedKt: -1,
+      trueWindDirDeg: 20,
+      trueWindSpeedKt: 10,
+    }).error,
+    "INVALID_PAYLOAD",
+  );
+  assert.equal(
+    send("configure", {
+      cruiseSpeedKt: 4,
+      trueWindDirDeg: 20,
+      trueWindSpeedKt: 10,
+    }).ok,
+    true,
+  );
+  assert.equal(send("safety-stop").ok, true);
+  assert.equal(send("observe").result.emergencyStop, true);
+  assert.equal(
+    send("configure", {
+      cruiseSpeedKt: 4,
+      trueWindDirDeg: 20,
+      trueWindSpeedKt: 10,
+    }).error,
+    "SAFETY_STOP_ACTIVE",
+  );
+  assert.equal(send("reset").ok, true);
+  assert.equal(send("observe").result.emergencyStop, false);
+  assert.equal(send("stop").ok, true);
+  const forbidden = request("physical-actuation");
+  assert.equal(
+    sim.execute("operator", forbidden.body, forbidden.signature),
+    "FORBIDDEN",
+  );
+  const once = request("stop");
+  assert.equal(client.request("operator", once.body, once.signature).ok, true);
+  assert.equal(
+    client.request("operator", once.body, once.signature).error,
+    "REPLAY",
+  );
+  assert.equal(send("stop").ok, true);
+  const bad = request("stop");
+  assert.equal(
+    client.request("operator", bad.body, randomBytes(32)).error,
+    "UNAUTHENTICATED",
+  );
+  assert.throws(
+    () => client.request("operator", bad.body, bad.signature),
+    /CONTRACT_NOT_NEGOTIATED/,
+  );
+  assert.equal(send("observe").ok, true);
+  assert.equal(client.request("operator", bad.body, bad.signature).ok, true);
+  const valid = send("observe");
+  const restricted = createSimulationClient({
+    deviceId: sim.deviceId,
+    epoch: sim.epoch,
+    allowedCapabilities: ["observe"],
+    execute: () => valid,
+    validateResponse: validateMc32Response,
+  });
+  const restrictedInput = request("observe");
+  assert.throws(
+    () =>
+      restricted.request(
+        "operator",
+        restrictedInput.body,
+        restrictedInput.signature,
+      ),
+    /INVALID_RESPONSE/,
+  );
+  assert.equal(
+    client.request("operator", restrictedInput.body, restrictedInput.signature)
+      .ok,
+    true,
+  );
+  for (const defect of [
+    { version: 2 },
+    { deviceId: "other" },
+    { epoch: "other" },
+    { extra: true },
+    { ok: false },
+    { result: { ...valid.result, capabilities: ["physical-actuation"] } },
+    { result: { ...valid.result, position: { latitude: 91, longitude: 0 } } },
+  ]) {
+    const corrupt = createSimulationClient({
+      deviceId: sim.deviceId,
+      epoch: sim.epoch,
+      allowedCapabilities,
+      execute: () => ({ ...valid, ...defect }),
+      validateResponse: validateMc32Response,
+    });
+    const input = request("observe");
+    assert.throws(
+      () => corrupt.request("operator", input.body, input.signature),
+      /INVALID_RESPONSE/,
+    );
+    assert.equal(
+      client.request("operator", input.body, input.signature).ok,
+      true,
+    );
+  }
+  const mismatch = request("safety-stop");
+  assert.equal(
+    execute("operator", mismatch.body, mismatch.signature, "stop").error,
+    "INVALID_PAYLOAD",
+  );
+  assert.equal(send("observe").result.emergencyStop, false);
+  assert.equal(
+    client.request("operator", mismatch.body, mismatch.signature).ok,
+    true,
+  );
+  const observerKey = randomBytes(32);
+  const observer = new AuthenticatedSimulation(
+    new Map([
+      [
+        "observer",
+        { key: observerKey, actions: ["observe"], expiresAt: now + 1 },
+      ],
+    ]),
+    { latitude: 0, longitude: 0 },
+    () => now,
+  );
+  const observerClient = createSimulationClient({
+    deviceId: observer.deviceId,
+    epoch: observer.epoch,
+    allowedCapabilities: ["observe"],
+    execute: observer.executeContract.bind(observer),
+    validateResponse: validateMc32Response,
+  });
+  const observerRequest = (action: string, extra = {}) => {
+    const body = JSON.stringify({
+      version: 1,
+      deviceId: observer.deviceId,
+      epoch: observer.epoch,
+      scope: "isolated-simulator",
+      issuedAt: now,
+      nonce: (++nonce).toString(16).padStart(32, "0"),
+      latitude: 0,
+      longitude: 0,
+      action,
+      ...extra,
+    });
+    return observerClient.request(
+      "observer",
+      body,
+      createHmac("sha256", observerKey)
+        .update("observer\0")
+        .update(body)
+        .digest(),
+    );
+  };
+  assert.deepEqual(observerRequest("observe").result.capabilities, ["observe"]);
+  assert.equal(
+    observerRequest("configure", {
+      cruiseSpeedKt: 1,
+      trueWindDirDeg: 1,
+      trueWindSpeedKt: 1,
+    }).error,
+    "FORBIDDEN",
+  );
+  assert.equal(observerRequest("reset").error, "FORBIDDEN");
+  assert.equal(observerRequest("observe").ok, true);
+  observer.revoke("observer");
+  assert.equal(observerRequest("observe").error, "UNAUTHENTICATED");
+});
