@@ -7,6 +7,11 @@ signals, and it has no connection to the engine or an actuator. Open Marine unit
 tests exercise individual software functions, not the complete installation.
 All physical tests below are **PHYSICAL_TEST_NOT_RUN**.
 
+In the isolated simulator, the signed `safety-stop` action requires its own
+grant, disables simulated drive, sets the simulated emergency-stop flag and
+stops the simulator clock. `authenticated-simulation.test.ts` verifies denial,
+acceptance and replay rejection. This does not operate a physical stop circuit.
+
 | Hazard and requirement | Contract / injected failure | Expected inhibition and actual software evidence | Physical evidence required / status |
 | --- | --- | --- | --- |
 | Main application failure: prevent uncontrolled steering | Model `step`: `application = false`; simulated restart latched | Model latches and denies commands; restart test assumes latched start. `embarcarte/scripts/mc32-safety-simulation.test.mjs`. This does not establish engine behavior on process death. | Independent watchdog and isolation during processor/process failure; instrumented bench timing. **BLOCKED**. |

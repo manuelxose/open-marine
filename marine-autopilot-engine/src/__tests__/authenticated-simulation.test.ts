@@ -139,6 +139,48 @@ test("a signed command cannot be replayed after instance restart", () => {
   assert.equal(second.getState().lat, 1);
 });
 
+test("safety stop requires its own grant and is single-use", () => {
+  const key = randomBytes(32);
+  const observerKey = randomBytes(32);
+  const sim = new AuthenticatedSimulation(
+    new Map([
+      ["safety", { key, actions: ["safety-stop"], expiresAt: 2_000_000 }],
+      [
+        "observer",
+        { key: observerKey, actions: ["stop"], expiresAt: 2_000_000 },
+      ],
+    ]),
+    { latitude: 1, longitude: 2 },
+    () => 1_000_000,
+  );
+  const body = JSON.stringify({
+    version: 1,
+    epoch: sim.epoch,
+    deviceId: sim.deviceId,
+    scope: "isolated-simulator",
+    action: "safety-stop",
+    nonce: "d".repeat(32),
+    issuedAt: 1_000_000,
+    latitude: 1,
+    longitude: 2,
+  });
+  const send = (principal: string, secret: Buffer) =>
+    sim.execute(
+      principal,
+      body,
+      createHmac("sha256", secret)
+        .update(principal)
+        .update("\0")
+        .update(body)
+        .digest(),
+    );
+  assert.equal(send("observer", observerKey), "FORBIDDEN");
+  assert.equal(sim.getSafetyState().emergencyStop, false);
+  assert.equal(send("safety", key), "OK");
+  assert.equal(sim.getSafetyState().emergencyStop, true);
+  assert.equal(send("safety", key), "REPLAY");
+});
+
 test("clock rollback cannot revive a pruned nonce", () => {
   const key = randomBytes(32);
   let now = 1_000_000;

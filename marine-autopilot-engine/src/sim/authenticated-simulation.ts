@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { SimWorld } from "./sim-world.js";
 
-type SimulationAction = "stop" | "reset";
+type SimulationAction = "stop" | "reset" | "safety-stop";
 type SimulationGrant = {
   key: Buffer;
   actions: readonly SimulationAction[];
@@ -31,7 +31,10 @@ export class AuthenticatedSimulation {
           grant.key.length < 32 ||
           !Number.isSafeInteger(grant.expiresAt) ||
           grant.actions.some(
-            (action) => action !== "stop" && action !== "reset",
+            (action) =>
+              action !== "stop" &&
+              action !== "reset" &&
+              action !== "safety-stop",
           ),
       ) ||
       new Set([...keys.values()].map((grant) => grant.key.toString("hex")))
@@ -56,6 +59,10 @@ export class AuthenticatedSimulation {
 
   getState() {
     return { ...this.world.getState() };
+  }
+
+  getSafetyState() {
+    return { emergencyStop: this.world.isEmergencyStop() };
   }
 
   revoke(principal: string): void {
@@ -104,7 +111,9 @@ export class AuthenticatedSimulation {
       command.epoch !== this.epoch ||
       command.deviceId !== this.deviceId ||
       command.scope !== "isolated-simulator" ||
-      (command.action !== "stop" && command.action !== "reset") ||
+      (command.action !== "stop" &&
+        command.action !== "reset" &&
+        command.action !== "safety-stop") ||
       !grant.actions.includes(command.action)
     )
       return "FORBIDDEN";
@@ -130,7 +139,11 @@ export class AuthenticatedSimulation {
       if (expires < now) this.used.delete(nonce);
     if (this.used.has(command.nonce)) return "REPLAY";
     this.used.set(command.nonce, command.issuedAt + 30_000);
-    if (command.action === "stop") this.world.stop();
+    if (command.action === "safety-stop") {
+      this.world.setDriveEnabled(false);
+      this.world.setEmergencyStop(true);
+      this.world.stop();
+    } else if (command.action === "stop") this.world.stop();
     else
       this.world.reset({
         origin: { latitude: command.latitude, longitude: command.longitude },
