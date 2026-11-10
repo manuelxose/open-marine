@@ -103,7 +103,7 @@ export const getConfig = (): EngineConfig => {
     signalKWsUrl: str("AP_SK_WS_URL", "ws://127.0.0.1:3000/signalk/v1/stream"),
     signalKHttpUrl: str("AP_SK_HTTP_URL", "http://127.0.0.1:3000"),
     apiPort: num("AP_API_PORT", 3990),
-    apiHost: str("AP_API_HOST", "0.0.0.0"),
+    apiHost: str("AP_API_HOST", "127.0.0.1"),
     loopHz: num("AP_LOOP_HZ", 10),
     watchdogTimeoutMs: num("AP_WATCHDOG_TIMEOUT_MS", 1000),
     pid: {

@@ -113,8 +113,8 @@ const main = async (): Promise<void> => {
       )
     : undefined;
 
-  await engine.start();
   await api.start();
+  await engine.start();
   await courseBridge?.start();
 
   const shutdown = (signal: string): void => {

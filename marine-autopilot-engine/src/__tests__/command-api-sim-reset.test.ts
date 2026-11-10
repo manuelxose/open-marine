@@ -29,7 +29,7 @@ const commands = (ok: boolean): AutopilotCommands => ({
   resetSimulation: () => ok ? { ok: true } : { ok: false, reason: "simulation reset requires AP_MOTOR_BACKEND=sim" },
 });
 
-test("POST /sim/reset returns 409 when simulation reset is unavailable", async () => {
+test("commands are denied even with forged authorization", async () => {
   const api = new CommandApi(0, commands(false), new Logger("test", "error"));
   await api.start();
   const server = (api as unknown as { server: { address(): AddressInfo } }).server;
@@ -45,8 +45,20 @@ test("POST /sim/reset returns 409 when simulation reset is unavailable", async (
         trueWindSpeedKt: 12,
       }),
     });
-    assert.equal(response.status, 409);
+    assert.equal(response.status, 403);
+    for (const method of ["PUT", "POST", "DELETE"]) {
+      const result = await fetch(`http://127.0.0.1:${port}/vessels/self/autopilots/_default/engage`, {
+        method,
+        headers: { Authorization: "Bearer forged" },
+      });
+      assert.equal(result.status, 403);
+    }
   } finally {
     await api.stop();
   }
+});
+
+test("non-loopback binding is rejected", async () => {
+  const api = new CommandApi(0, commands(false), new Logger("test", "error"), "0.0.0.0");
+  await assert.rejects(api.start(), /loopback/);
 });
