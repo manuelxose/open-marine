@@ -5,8 +5,9 @@ import { pathToFileURL } from "node:url";
 
 // The pinned lockfile is an inventory baseline, not legal clearance.
 export const LOCK_SHA256 =
-  "ba8da0bae9c54392ed0ba777d1d7eb1ab29695afad5d3c3c122532c862037c54";
-const binary = /\.(?:exe|dll|so|dylib|bin|hex|elf|wasm|apk|uf2)$/i;
+  "c8c26d7bee1bb953d024dc0ee5c5f3d45ebf7899e6d145e38170fbb9afcfc308";
+const binary =
+  /\.(?:exe|dll|so|dylib|bin|hex|elf|wasm|apk|uf2|node|a|lib|o|obj|zip|tar|gz|xz|7z|img|iso|dfu|deb|rpm)$/i;
 const digest = (text) => createHash("sha256").update(text).digest("hex");
 
 export function inventory(lock) {
@@ -87,6 +88,10 @@ export function check({
   }
   for (const file of files.filter((path) => binary.test(path)))
     failures.push(`UNREVIEWED_BINARY:${file}`);
+  for (const file of files.filter((path) =>
+    /(?:^|\/)(?:vendor|third[-_]party|external)\//i.test(path),
+  ))
+    failures.push(`UNREVIEWED_VENDOR_FILE:${file}`);
   return failures;
 }
 

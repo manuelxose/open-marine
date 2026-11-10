@@ -1,5 +1,6 @@
 import type { Logger } from "../../app/logger.js";
 import type { DriveCommand, MotorController, MotorFeedback } from "../../types.js";
+import { requireSimulatedMotor } from "../../config.js";
 
 /**
  * CAN / NMEA2000 backend for actuators/drivers that are CAN-native. Stub:
@@ -16,6 +17,7 @@ export class CanMotor implements MotorController {
   }
 
   async enable(): Promise<void> {
+    requireSimulatedMotor("can");
     this.enabled = true;
   }
 

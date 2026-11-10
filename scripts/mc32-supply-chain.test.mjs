@@ -39,6 +39,24 @@ test("gate rejects omitted components, unreviewed lockfile, binary and clearance
   ])
     assert.ok(failures.includes(code));
   assert.ok(failures.some((failure) => failure.startsWith("MISSING_NOTICE:")));
+  for (const file of ["vendor/new-firmware", "vendor/library.c"]) {
+    assert.ok(
+      check({ lockText: text, bom: actualBom, files: [file] }).includes(
+        `UNREVIEWED_VENDOR_FILE:${file}`,
+      ),
+    );
+  }
+  for (const file of [
+    "native/addon.node",
+    "firmware/update.dfu",
+    "package/image.tar",
+  ]) {
+    assert.ok(
+      check({ lockText: text, bom: actualBom, files: [file] }).includes(
+        `UNREVIEWED_BINARY:${file}`,
+      ),
+    );
+  }
   assert.ok(
     failures.some((failure) =>
       failure.startsWith("MISSING_LICENSE_OR_IDENTITY:"),

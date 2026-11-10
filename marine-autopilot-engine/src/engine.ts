@@ -8,7 +8,8 @@ import {
   type AutopilotWindHazard,
   type SimulationBenchResetRequest,
 } from "@omi/marine-data-contract";
-import type { EngineConfig } from "./config.js";
+import { requireSimulatedMotor, type EngineConfig } from "./config.js";
+import { SimMotor } from "./actuators/backends/sim-backend.js";
 import type { Logger } from "./app/logger.js";
 import type { AutopilotTuning, MotorController, SensorSnapshot, SensorSource } from "./types.js";
 import { StateMachine, type EngageResult } from "./app/state-machine.js";
@@ -133,6 +134,10 @@ export class Engine implements AutopilotCommands {
   }
 
   async start(): Promise<void> {
+    requireSimulatedMotor(this.config.motorBackend);
+    if (!(this.motor instanceof SimMotor)) {
+      throw new Error("Engine requires the simulated motor backend");
+    }
     await this.motor.init();
     await this.motor.disable(); // never live at boot
     await this.sensors.start();

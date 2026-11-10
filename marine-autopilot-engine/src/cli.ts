@@ -1,4 +1,4 @@
-import { getConfig } from "./config.js";
+import { getConfig, requireSimulatedMotor } from "./config.js";
 import { Logger } from "./app/logger.js";
 import { Engine } from "./engine.js";
 import { CommandApi } from "./app/command-api.js";
@@ -19,6 +19,7 @@ const log = new Logger("autopilot", process.env.AP_LOG_LEVEL === "debug" ? "debu
 
 const main = async (): Promise<void> => {
   const config = getConfig();
+  requireSimulatedMotor(config.motorBackend);
   if (config.motorBackend === "hil") {
     if (config.sensorBackend !== "sim") {
       throw new Error("HIL requires AP_SENSOR_BACKEND=sim");

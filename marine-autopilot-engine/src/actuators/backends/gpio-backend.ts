@@ -1,5 +1,6 @@
 import type { Logger } from "../../app/logger.js";
 import type { DriveCommand, MotorController, MotorFeedback } from "../../types.js";
+import { requireSimulatedMotor } from "../../config.js";
 
 /**
  * Direct Raspberry-GPIO backend (PWM + direction + enable to a 12V H-bridge).
@@ -18,6 +19,7 @@ export class GpioMotor implements MotorController {
   }
 
   async enable(): Promise<void> {
+    requireSimulatedMotor("gpio");
     this.enabled = true;
   }
 

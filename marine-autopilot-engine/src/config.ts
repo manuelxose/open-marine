@@ -3,6 +3,12 @@ import type { PidConfig } from "./control/pid-controller.js";
 export type MotorBackendKind = "sim" | "serial" | "hil" | "gpio" | "can";
 export type SensorBackendKind = "sim" | "signalk";
 
+export function requireSimulatedMotor(backend: MotorBackendKind): void {
+  if (backend !== "sim") {
+    throw new Error("Physical actuator operation is disabled pending independent safety verification");
+  }
+}
+
 export interface EngineConfig {
   /** Motor driver backend. `sim` keeps actuator output inside the process. */
   motorBackend: MotorBackendKind;

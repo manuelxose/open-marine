@@ -24,8 +24,8 @@ can be supplied as the second argument after the BOM path: a JSON object mapping
 each lockfile path to a nonempty notice string. This checks presence only; it does
 not verify the notice, determine legal obligations, or grant rights. No reviewed
 legal notice register has been supplied. `node --test scripts/mc32-supply-chain.test.mjs`
-tests the actual lockfile and negative mutations. The baseline contains 839 entries
-and seven workspace links; as tested the gate reports 854 failures including missing
+tests the actual lockfile and negative mutations. The baseline contains 837 entries
+and seven workspace links; as tested the gate reports 852 failures including missing
 notices and license/identity metadata. This is not a legal classification of each
 dependency's individual notice obligation.
 
@@ -45,3 +45,17 @@ The binary scan covers Git-tracked and non-ignored files with selected executabl
 and firmware extensions; it is not an exhaustive detector for embedded binaries,
 ignored files, containers, runtime downloads, or hardware. No hardware, image or
 legal approval is asserted.
+
+## Dependency audit, 2026-11-10
+
+`npm audit --omit=dev` reports two production findings: critical MapLibre GL JS
+(GHSA-jrc7-96c5-q579) and moderate fast-xml-parser (GHSA-gh4j-gqv2-49f6).
+npm proposes major-version upgrades for both, which require separate compatibility
+review. Reachability has not been established. Compatible updates addressed the
+previous proxy-addr, body-parser, qs, multer and Angular production findings.
+The full audit reports 40 findings, including development dependencies. This
+does not establish security clearance.
+
+Files under `vendor`, `third-party`, `third_party` and `external` directories
+are now flagged for review, including extensionless files and source code. Other
+locations and binary signatures remain outside this path-based check.
