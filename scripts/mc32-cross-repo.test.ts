@@ -68,6 +68,17 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
       "INVALID_CREDENTIAL",
     );
     const { session } = service.negotiate(token, app, device);
+    const otherToken = service.issue("sim", now + 10_000);
+    const otherSession = service.negotiate(otherToken, app, device).session;
+    assert.ok(otherSession);
+    assert.equal(service.admit(otherToken, sample, session), "INVALID_SESSION");
+    assert.deepEqual(service.readHeading(otherToken, session), {
+      error: "INVALID_SESSION",
+    });
+    assert.equal(
+      service.negotiate(token, app, { ...device, capabilities: [] }).error,
+      "UNKNOWN_CAPABILITY",
+    );
     assert.equal(
       service.admit(token, { ...sample, version: "2.0" }, session),
       "UNSUPPORTED_VERSION",
@@ -92,14 +103,19 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
       ),
       "STALE",
     );
-    assert.deepEqual(service.readHeading("forged", session), { error: "INVALID_CREDENTIAL" });
+    assert.deepEqual(service.readHeading("forged", session), {
+      error: "INVALID_CREDENTIAL",
+    });
     assert.equal(service.readHeading(token, session).heading, null);
-    assert.deepEqual(service.readHeading(token, "forged"), { error: "INVALID_SESSION" });
+    assert.deepEqual(service.readHeading(token, "forged"), {
+      error: "INVALID_SESSION",
+    });
     assert.equal(service.admit(token, sample, session), "ADMITTED");
     const heading = service.readHeading(token, session).heading;
     assert.ok(Math.abs(heading.degrees - snapshot.headingTrueDeg!) < 1e-9);
     assert.equal(heading.observedAt, sample.observedAt);
     assert.equal(service.admit(token, sample, session), "DUPLICATE");
+    assert.equal(service.admit(otherToken, sample, otherSession), "DUPLICATE");
     assert.deepEqual(service.readHeading(token, session).heading, heading);
     const database = new DatabaseSync(databasePath, { readOnly: true });
     try {
