@@ -67,6 +67,19 @@ export function sbom(lock) {
   };
 }
 
+export function checkNpmInventory({
+  lockText,
+  bom,
+  expectedHash = LOCK_SHA256,
+}) {
+  const failures = [];
+  if (digest(lockText) !== expectedHash)
+    failures.push("UNREVIEWED_DEPENDENCY_INVENTORY");
+  if (JSON.stringify(bom) !== JSON.stringify(sbom(JSON.parse(lockText))))
+    failures.push("INCONSISTENT_SBOM");
+  return failures;
+}
+
 export function check({
   lockText,
   bom,
@@ -75,13 +88,9 @@ export function check({
   expectedHash = LOCK_SHA256,
   clearance = "NOT_CLEARED",
 }) {
-  const failures = [];
+  const failures = checkNpmInventory({ lockText, bom, expectedHash });
   const lock = JSON.parse(lockText);
-  if (digest(lockText) !== expectedHash)
-    failures.push("UNREVIEWED_DEPENDENCY_INVENTORY");
   if (clearance !== "NOT_CLEARED") failures.push("INCORRECT_CLEARANCE_STATE");
-  if (JSON.stringify(bom) !== JSON.stringify(sbom(lock)))
-    failures.push("INCONSISTENT_SBOM");
   for (const p of inventory(lock)) {
     if (!p.version || !p.license)
       failures.push(`MISSING_LICENSE_OR_IDENTITY:${p.path}`);
@@ -107,7 +116,17 @@ if (
   const lock = JSON.parse(lockText);
   if (process.argv[2] === "sbom")
     process.stdout.write(`${JSON.stringify(sbom(lock), null, 2)}\n`);
-  else {
+  else if (process.argv[2] === "inventory-check") {
+    const bom = JSON.parse(
+      readFileSync(process.argv[3] || "docs/mc32-open-marine.cdx.json", "utf8"),
+    );
+    const failures = checkNpmInventory({ lockText, bom });
+    for (const failure of failures) console.error(failure);
+    console.error(
+      `npm lockfile inventory: ${failures.length ? "FAIL" : "PASS"}; does not assess non-npm inventory or rights`,
+    );
+    if (failures.length) process.exitCode = 1;
+  } else {
     const files = execFileSync(
       "git",
       ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],

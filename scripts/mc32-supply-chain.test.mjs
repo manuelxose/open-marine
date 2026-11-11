@@ -4,7 +4,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { check, inventory, sbom } from "./mc32-supply-chain.mjs";
+import {
+  check,
+  checkNpmInventory,
+  inventory,
+  sbom,
+} from "./mc32-supply-chain.mjs";
 
 const text = readFileSync("package-lock.json", "utf8");
 const lock = JSON.parse(text);
@@ -19,6 +24,29 @@ test("persisted SBOM accounts for every locked workspace and package entry", () 
     Object.keys(lock.packages).length - 1,
   );
   assert.equal(inventory(lock).filter((entry) => entry.link).length, 7);
+});
+
+test("npm inventory check detects lock or SBOM mutations without assessing rights", () => {
+  assert.deepEqual(checkNpmInventory({ lockText: text, bom: actualBom }), []);
+  assert.ok(
+    checkNpmInventory({
+      lockText: text,
+      bom: actualBom,
+      expectedHash: "bad",
+    }).includes("UNREVIEWED_DEPENDENCY_INVENTORY"),
+  );
+  const altered = structuredClone(actualBom);
+  altered.components.pop();
+  assert.ok(
+    checkNpmInventory({ lockText: text, bom: altered }).includes(
+      "INCONSISTENT_SBOM",
+    ),
+  );
+  assert.ok(
+    check({ lockText: text, bom: actualBom }).some((failure) =>
+      failure.startsWith("MISSING_NOTICE:"),
+    ),
+  );
 });
 
 test("gate rejects omitted components, unreviewed lockfile, binary and clearance", () => {
@@ -91,13 +119,21 @@ test("missing workspace targets fail closed", () => {
 });
 
 test("CLI reports the actual Pico 2 source for review", () => {
-  const result = spawnSync(process.execPath, ["scripts/mc32-supply-chain.mjs"], {
-    encoding: "utf8",
-  });
+  const result = spawnSync(
+    process.execPath,
+    ["scripts/mc32-supply-chain.mjs"],
+    {
+      encoding: "utf8",
+    },
+  );
   assert.equal(result.status, 1);
-  assert.ok(result.stderr.split(/\r?\n/).includes(
-    "UNREVIEWED_FIRMWARE_SOURCE:marine-autopilot-engine/pico2/main.py",
-   ));
+  assert.ok(
+    result.stderr
+      .split(/\r?\n/)
+      .includes(
+        "UNREVIEWED_FIRMWARE_SOURCE:marine-autopilot-engine/pico2/main.py",
+      ),
+  );
 });
 
 test("CLI detects omission in an on-disk SBOM", () => {
@@ -114,6 +150,13 @@ test("CLI detects omission in an on-disk SBOM", () => {
     );
     assert.equal(result.status, 1);
     assert.match(result.stderr, /INCONSISTENT_SBOM/);
+    const inventoryResult = spawnSync(
+      process.execPath,
+      ["scripts/mc32-supply-chain.mjs", "inventory-check", path],
+      { encoding: "utf8" },
+    );
+    assert.equal(inventoryResult.status, 1);
+    assert.match(inventoryResult.stderr, /INCONSISTENT_SBOM/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

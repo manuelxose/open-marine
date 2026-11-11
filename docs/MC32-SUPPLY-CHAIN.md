@@ -1,5 +1,11 @@
 # MC-32 Open Marine supply-chain evidence
 
+The owner excluded rights and legal authorization from project-phase acceptance:
+those topics are `NOT_RUN` and do not prevent technical evaluation. The
+historical `NOT_CLEARED` records below do not assert approval.
+Run `node scripts/mc32-supply-chain.mjs inventory-check` to check only the
+pinned npm lockfile and matching SBOM; it does not assess non-npm artifacts.
+
 Status: `SOURCE_IP_CLEARANCE = NOT_CLEARED`, `LICENSING_RIGHTS_GRANTED = false`;
 redistribution and deployment approval are not established by this inventory.
 Decision owner: project owner and legal counsel. No authorization is inferred from
