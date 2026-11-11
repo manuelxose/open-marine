@@ -18,6 +18,7 @@ test("authenticated simulated safety events update the application and reject mu
   );
   const now = 1000000;
   let recoveryReady = true;
+  let simulatedHealthy = true;
   const key = randomBytes(32);
   const sim = new AuthenticatedSimulation(
     new Map([
@@ -33,6 +34,7 @@ test("authenticated simulated safety events update the application and reject mu
     { latitude: 0, longitude: 0 },
     () => now,
     () => recoveryReady,
+    () => simulatedHealthy,
   );
   const makeClient = (executeSafety = sim.executeSafetyContract.bind(sim)) =>
     createSimulationClient({
@@ -144,9 +146,55 @@ test("authenticated simulated safety events update the application and reject mu
     client.request("operator", freshConfig.body, freshConfig.signature).ok,
     true,
   );
+  simulatedHealthy = false;
+  const faultedConfig = signed("configure", {
+    cruiseSpeedKt: 1,
+    trueWindDirDeg: 1,
+    trueWindSpeedKt: 1,
+  });
+  assert.equal(
+    client.request("operator", faultedConfig.body, faultedConfig.signature)
+      .error,
+    "SAFETY_STOP_ACTIVE",
+  );
+  assert.equal(client.safetyState(), true);
+  assert.equal(safety("reset").response.error, "SAFETY_RECOVERY_DENIED");
+  simulatedHealthy = true;
+  assert.equal(safety("reset").event.simulatedStop, false);
+  const secondClient = makeClient();
+  assert.equal(observe(secondClient).result.emergencyStop, false);
   assert.equal(safety("safety-stop").event.simulatedStop, true);
+  const staleConfig = signed("configure", {
+    cruiseSpeedKt: 1,
+    trueWindDirDeg: 1,
+    trueWindSpeedKt: 1,
+  });
+  assert.equal(
+    secondClient.request("operator", staleConfig.body, staleConfig.signature)
+      .error,
+    "SAFETY_STOP_ACTIVE",
+  );
+  assert.equal(secondClient.safetyState(), true);
   assert.equal(safety("reset").event.simulatedStop, false);
   const unauthorized = signed("safety-stop");
+  const invalidSignature = randomBytes(32);
+  const rejectedSignature = sim.executeSafetyContract(
+    "operator",
+    unauthorized.body,
+    invalidSignature,
+    "safety-stop",
+    MC32_SIMULATION_VERSION,
+  );
+  assert.equal(rejectedSignature.response.ok, false);
+  if (!rejectedSignature.response.ok)
+    assert.equal(rejectedSignature.response.error, "UNAUTHENTICATED");
+  assert.equal(rejectedSignature.event, null);
+  assert.ok(!JSON.stringify(rejectedSignature).includes(key.toString("hex")));
+  assert.ok(
+    !JSON.stringify(rejectedSignature).includes(
+      invalidSignature.toString("hex"),
+    ),
+  );
   const denied = sim.executeSafetyContract(
     "unknown",
     unauthorized.body,
@@ -212,6 +260,8 @@ test("authenticated simulated safety events update the application and reject mu
     ]),
     { latitude: 0, longitude: 0 },
     () => now,
+    undefined,
+    () => true,
   );
   const limitedCommand = (action: "safety-stop" | "reset") => {
     const body = JSON.stringify({

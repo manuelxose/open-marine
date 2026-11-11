@@ -54,6 +54,8 @@ test("authenticated simulation is scoped, fresh, single-use and isolated", () =>
     ]),
     { latitude: 1, longitude: 2 },
     () => now,
+    undefined,
+    () => true,
   );
   const command = {
     version: 1,
@@ -161,6 +163,8 @@ test("a signed command cannot be replayed after instance restart", () => {
       grants,
       { latitude: 1, longitude: 2 },
       () => 1_000_000,
+      undefined,
+      () => true,
     );
   const first = make();
   const body = JSON.stringify({
@@ -200,6 +204,8 @@ test("safety stop requires its own grant and is single-use", () => {
     ]),
     { latitude: 1, longitude: 2 },
     () => 1_000_000,
+    undefined,
+    () => true,
   );
   const body = JSON.stringify({
     version: 1,
@@ -257,6 +263,7 @@ test("observation and configuration have separate scoped permissions", () => {
     ]),
     { latitude: 1, longitude: 2 },
     () => 1_000_000,
+    () => true,
     () => true,
   );
   const base = {
@@ -349,6 +356,8 @@ test("clock rollback cannot revive a pruned nonce", () => {
     new Map([["operator", { key, actions: ["reset"], expiresAt: 2_000_000 }]]),
     { latitude: 1, longitude: 2 },
     () => now,
+    undefined,
+    () => true,
   );
   const command = {
     version: 1,

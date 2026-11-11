@@ -1,0 +1,88 @@
+import { strict as assert } from "node:assert";
+import { createHmac, randomBytes } from "node:crypto";
+import { test } from "node:test";
+import {
+  validateMc32SimulationRequest,
+  MC32_SIMULATION_REQUEST_CONTRACT,
+} from "@omi/marine-data-contract";
+import { AuthenticatedSimulation } from "../sim/authenticated-simulation.js";
+
+test("shared request contract rejects mutations on the authenticated simulator path", () => {
+  const key = randomBytes(32);
+  const now = 1_000_000;
+  const sim = new AuthenticatedSimulation(
+    new Map([
+      ["operator", { key, actions: ["configure"], expiresAt: now + 60000 }],
+    ]),
+    { latitude: 0, longitude: 0 },
+    () => now,
+    undefined,
+    () => true,
+  );
+  const context = {
+    deviceId: sim.deviceId,
+    epoch: sim.epoch,
+    actions: ["configure" as const],
+    now,
+  };
+  let sequence = 0;
+  const fresh = () => ({
+    version: 1,
+    deviceId: sim.deviceId,
+    epoch: sim.epoch,
+    scope: "isolated-simulator",
+    issuedAt: now,
+    nonce: (++sequence).toString(16).padStart(32, "0"),
+    latitude: 1,
+    longitude: 2,
+    action: "configure",
+    cruiseSpeedKt: 4,
+    trueWindDirDeg: 20,
+    trueWindSpeedKt: 10,
+  });
+  const execute = (request: unknown) => {
+    const payload = JSON.stringify(request);
+    return sim.execute(
+      "operator",
+      payload,
+      createHmac("sha256", key).update("operator\0").update(payload).digest(),
+    );
+  };
+  assert.equal(
+    MC32_SIMULATION_REQUEST_CONTRACT,
+    "org.openmarine.mc32.simulation-request",
+  );
+  const cases: Array<[Record<string, unknown>, string]> = [
+    [{ version: undefined }, "INVALID_PAYLOAD"],
+    [{ extra: true }, "INVALID_PAYLOAD"],
+    [{ version: 2 }, "FORBIDDEN"],
+    [{ deviceId: "wrong" }, "FORBIDDEN"],
+    [{ epoch: "wrong" }, "FORBIDDEN"],
+    [{ scope: "hardware" }, "FORBIDDEN"],
+    [{ issuedAt: now - 30001 }, "STALE_OR_INVALID"],
+    [{ nonce: "bad" }, "STALE_OR_INVALID"],
+    [{ latitude: 91 }, "INVALID_PAYLOAD"],
+    [{ longitude: -181 }, "INVALID_PAYLOAD"],
+    [{ cruiseSpeedKt: -1 }, "INVALID_PAYLOAD"],
+    [{ trueWindDirDeg: 360 }, "INVALID_PAYLOAD"],
+    [{ trueWindSpeedKt: 101 }, "INVALID_PAYLOAD"],
+  ];
+  assert.equal(execute(fresh()), "OK");
+  for (const [defect, reason] of cases) {
+    const mutated = JSON.parse(JSON.stringify({ ...fresh(), ...defect }));
+    assert.equal(validateMc32SimulationRequest(mutated, context), reason);
+    assert.equal(execute(mutated), reason);
+    const restored = fresh();
+    assert.equal(validateMc32SimulationRequest(restored, context), null);
+    assert.equal(execute(restored), "OK");
+  }
+  const valid = fresh();
+  const payload = JSON.stringify(valid);
+  assert.equal(
+    sim.execute("operator", payload, randomBytes(32)),
+    "UNAUTHENTICATED",
+  );
+  assert.equal(execute(valid), "OK");
+  assert.equal(execute(valid), "REPLAY");
+  assert.equal(execute(fresh()), "OK");
+});

@@ -79,6 +79,7 @@ export function validateMc32Response(
     Math.abs(position.longitude) <= 180 &&
     typeof result.emergencyStop === 'boolean' &&
     Array.isArray(result.capabilities) &&
+    result.capabilities.includes('observe') &&
     result.capabilities.every((action) => MC32_ACTIONS.includes(action)) &&
     result.capabilities.every((action) => expected.allowedCapabilities.includes(action)) &&
     new Set(result.capabilities).size === result.capabilities.length

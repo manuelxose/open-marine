@@ -31,6 +31,7 @@ test("application consumes authenticated simulator responses and rejects incompa
     { latitude: 0, longitude: 0 },
     () => now,
     () => true,
+    () => true,
   );
   const execute = sim.executeContract.bind(sim);
   const allowedCapabilities = [
@@ -264,12 +265,16 @@ test("application consumes authenticated simulator responses and rejects incompa
     { latitude: 0, longitude: 0 },
     () => now,
   );
+  let observerDispatches = 0;
   const observerClient = createSimulationClient({
     deviceId: observer.deviceId,
     epoch: observer.epoch,
     allowedCapabilities: ["observe"],
     responseVersion: MC32_SIMULATION_VERSION,
-    execute: observer.executeContract.bind(observer),
+    execute: (...args: Parameters<typeof observer.executeContract>) => {
+      observerDispatches++;
+      return observer.executeContract(...args);
+    },
     validateResponse: validateMc32Response,
   });
   const observerRequest = (action: string, extra = {}) => {
@@ -295,15 +300,45 @@ test("application consumes authenticated simulator responses and rejects incompa
     );
   };
   assert.deepEqual(observerRequest("observe").result.capabilities, ["observe"]);
+  assert.throws(
+    () =>
+      observerRequest("configure", {
+        cruiseSpeedKt: 1,
+        trueWindDirDeg: 1,
+        trueWindSpeedKt: 1,
+      }),
+    /CAPABILITY_NOT_GRANTED/,
+  );
+  assert.throws(() => observerRequest("reset"), /CAPABILITY_NOT_GRANTED/);
+  assert.equal(observerDispatches, 1);
+  const bypass = JSON.stringify({
+    version: 1,
+    deviceId: observer.deviceId,
+    epoch: observer.epoch,
+    scope: "isolated-simulator",
+    issuedAt: now,
+    nonce: (++nonce).toString(16).padStart(32, "0"),
+    latitude: 0,
+    longitude: 0,
+    action: "configure",
+    cruiseSpeedKt: 1,
+    trueWindDirDeg: 1,
+    trueWindSpeedKt: 1,
+  });
+  const bypassSignature = createHmac("sha256", observerKey)
+    .update("observer\0")
+    .update(bypass)
+    .digest();
   assert.equal(
-    observerRequest("configure", {
-      cruiseSpeedKt: 1,
-      trueWindDirDeg: 1,
-      trueWindSpeedKt: 1,
-    }).error,
+    observer.executeContract(
+      "observer",
+      bypass,
+      bypassSignature,
+      "configure",
+      MC32_SIMULATION_VERSION,
+    ).error,
     "FORBIDDEN",
   );
-  assert.equal(observerRequest("reset").error, "FORBIDDEN");
   assert.equal(observerRequest("observe").ok, true);
   observer.revoke("observer");
   assert.equal(observerRequest("observe").error, "UNAUTHENTICATED");

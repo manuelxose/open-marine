@@ -1,0 +1,171 @@
+import { strict as assert } from "node:assert";
+import { createHmac, randomBytes } from "node:crypto";
+import { test } from "node:test";
+import { AuthenticatedSimulation } from "../sim/authenticated-simulation.js";
+
+test("simulated health faults latch the real simulator until healthy authorized recovery", () => {
+  const key = randomBytes(32);
+  const health = {
+    application: true,
+    communications: true,
+    gnss: true,
+    observationsFresh: true,
+    observationsConsistent: true,
+    watchdog: true,
+    manualOverrideReleased: true,
+    simulatedPrerequisites: true,
+  };
+  const fields = Object.keys(health) as (keyof typeof health)[];
+  const sim = new AuthenticatedSimulation(
+    new Map([
+      [
+        "operator",
+        {
+          key,
+          actions: ["observe", "configure", "reset", "stop", "safety-stop"],
+          expiresAt: 2_000_000,
+        },
+      ],
+    ]),
+    { latitude: 0, longitude: 0 },
+    () => 1_000_000,
+    () => true,
+    () => fields.every((field) => health[field] === true),
+  );
+  let sequence = 0;
+  const request = (action: string) => {
+    const payload = JSON.stringify({
+      version: 1,
+      deviceId: sim.deviceId,
+      epoch: sim.epoch,
+      scope: "isolated-simulator",
+      issuedAt: 1_000_000,
+      nonce: (++sequence).toString(16).padStart(32, "0"),
+      latitude: 0,
+      longitude: 0,
+      action,
+      ...(action === "configure"
+        ? { cruiseSpeedKt: 1, trueWindDirDeg: 10, trueWindSpeedKt: 1 }
+        : {}),
+    });
+    return {
+      payload,
+      signature: createHmac("sha256", key)
+        .update("operator\0")
+        .update(payload)
+        .digest(),
+    };
+  };
+  const send = (action: string) => {
+    const r = request(action);
+    return sim.execute("operator", r.payload, r.signature);
+  };
+  for (const name of fields) {
+    assert.equal(send("configure"), "OK", name);
+    health[name] = false;
+    const denied = request("configure");
+    assert.equal(
+      sim.execute("operator", denied.payload, denied.signature),
+      "SAFETY_STOP_ACTIVE",
+      name,
+    );
+    assert.equal(JSON.parse(send("observe")).emergencyStop, true, name);
+    assert.equal(send("reset"), "SAFETY_RECOVERY_DENIED", name);
+    assert.equal(send("stop"), "OK", name);
+    health[name] = true;
+    assert.equal(
+      sim.execute("operator", denied.payload, denied.signature),
+      "REPLAY",
+      name,
+    );
+    assert.equal(send("configure"), "SAFETY_STOP_ACTIVE", name);
+    assert.equal(send("reset"), "OK", name);
+    assert.equal(send("configure"), "OK", name);
+  }
+});
+
+test("missing, malformed or throwing simulated health fails closed", () => {
+  const key = randomBytes(32);
+  for (const health of [
+    undefined,
+    () => false,
+    () => "true" as unknown as boolean,
+    () => {
+      throw new Error("fault");
+    },
+  ]) {
+    const sim = new AuthenticatedSimulation(
+      new Map([
+        ["operator", { key, actions: ["configure"], expiresAt: 2_000_000 }],
+      ]),
+      { latitude: 0, longitude: 0 },
+      () => 1_000_000,
+      () => true,
+      health,
+    );
+    const payload = JSON.stringify({
+      version: 1,
+      deviceId: sim.deviceId,
+      epoch: sim.epoch,
+      scope: "isolated-simulator",
+      issuedAt: 1_000_000,
+      nonce: "a".repeat(32),
+      latitude: 0,
+      longitude: 0,
+      action: "configure",
+      cruiseSpeedKt: 1,
+      trueWindDirDeg: 10,
+      trueWindSpeedKt: 1,
+    });
+    const signature = createHmac("sha256", key)
+      .update("operator\0")
+      .update(payload)
+      .digest();
+    assert.equal(
+      sim.execute("operator", payload, signature),
+      "SAFETY_STOP_ACTIVE",
+    );
+  }
+});
+
+test("unauthenticated requests cannot trigger simulated health evaluation", () => {
+  const key = randomBytes(32);
+  let calls = 0;
+  const sim = new AuthenticatedSimulation(
+    new Map([
+      ["operator", { key, actions: ["observe"], expiresAt: 2_000_000 }],
+    ]),
+    { latitude: 0, longitude: 0 },
+    () => 1_000_000,
+    () => true,
+    () => {
+      calls++;
+      return false;
+    },
+  );
+  const payload = JSON.stringify({
+    version: 1,
+    deviceId: sim.deviceId,
+    epoch: sim.epoch,
+    scope: "isolated-simulator",
+    issuedAt: 1_000_000,
+    nonce: "a".repeat(32),
+    latitude: 0,
+    longitude: 0,
+    action: "observe",
+  });
+  assert.equal(
+    sim.execute("operator", payload, randomBytes(32)),
+    "UNAUTHENTICATED",
+  );
+  assert.equal(calls, 0);
+  const signature = createHmac("sha256", key)
+    .update("operator\0")
+    .update(payload)
+    .digest();
+  assert.equal(
+    JSON.parse(sim.execute("operator", payload, signature)).emergencyStop,
+    true,
+  );
+  assert.equal(calls, 1);
+});

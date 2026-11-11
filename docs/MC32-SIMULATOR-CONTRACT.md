@@ -37,6 +37,16 @@ enforcement path, including separate grants, incompatible versions, wrong
 devices, stale commands, replay, configuration bounds and safety-stop behavior.
 An HTTP stop is not an independently verified physical emergency stop.
 
+The simulator also takes an independent simulation-health callback. On every
+authenticated, validated, non-replayed request, a missing, failing or non-true
+health result latches the simulated stop, disables simulated drive and stops
+the simulation timer. Observe, stop and safety-stop remain available;
+configuration is inhibited. Restoring health does not clear the latch: an
+authorized reset also requires the separate recovery callback. Existing callers
+must provide explicit healthy test input to use configuration or reset. Faults
+are sampled at request boundaries; this is not an independent watchdog or a
+continuous health monitor, and the callback is not evidence about hardware.
+
 `executeContract` returns `org.openmarine.mc32.simulation-response` version 2.
 Version 2 introduces `SAFETY_RECOVERY_DENIED`; clients expecting the closed
 version 1 response contract must reject it. Callers must supply their expected

@@ -28,6 +28,7 @@ test("simulated stop recovery fails closed and consumes denied request nonces", 
       { latitude: 0, longitude: 0 },
       () => 1_000_000,
       ready,
+      () => true,
     );
     const request = (action: string, nonce: string) => {
       const body = JSON.stringify({
@@ -90,6 +91,7 @@ test("simulated stop recovery fails closed and consumes denied request nonces", 
     { latitude: 0, longitude: 0 },
     () => 1_000_000,
     () => healthy,
+    () => true,
   );
   const send = (action: string, nonce: string) => {
     const body = JSON.stringify({

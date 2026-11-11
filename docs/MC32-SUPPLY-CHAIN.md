@@ -30,11 +30,11 @@ can be supplied as the second argument after the BOM path: a JSON object mapping
 each lockfile path to a nonempty notice string. This checks presence only; it does
 not verify the notice, determine legal obligations, or grant rights. No reviewed
 legal notice register has been supplied. `node --test scripts/mc32-supply-chain.test.mjs`
-tests the actual lockfile and negative mutations. The baseline contains 837 entries
-and seven workspace links; the later lockfile has 840 entries and the current check reports
-893 failures including 39 firmware-source paths, missing
-notices and license/identity metadata. This is not a legal classification of each
-dependency's individual notice obligation.
+tests the actual lockfile and negative mutations. A previous 840-entry lockfile
+produced 893 findings, including 39 firmware-source paths; the current npm
+inventory contains 852 entries. The historical rights-oriented check is not part
+of project-phase acceptance. Its findings are not a legal classification of any
+individual package.
 
 ## Relevant material outside the npm inventory
 
@@ -63,11 +63,13 @@ Angular production findings. This historical assessment is preserved separately
 from the current lockfile audit below.
 
 At the current locked revision, `npm audit --omit=dev` reports zero findings.
-The full audit reports 38 findings (25 moderate, 11 high and 2 critical),
-including development dependencies. These counts can change as advisories are
-published. No affected dependency was upgraded in this execution and the current
-findings still require reachability and remediation review. This does not
-establish security clearance.
+The full audit reports 21 moderate findings and no high or critical findings.
+The earlier assessment reported 38 findings (25 moderate, 11 high and 2 critical).
+Angular build and CLI were updated within Angular 21, with targeted transitive,
+Vitest and PostCSS updates; no lifecycle scripts were run for the last update.
+Remaining advisories include paths for which npm proposes Angular 22 or a major
+typescript-eslint downgrade. Reachability and remediation still require review;
+counts can change as advisories are published. This is not a security clearance.
 
 An `npm audit fix --dry-run --json` on 2026-11-11 proposed 43 changes and 12
 additions, including `@hono/node-server` 1.19.14 to 2.1.7. It was not applied:

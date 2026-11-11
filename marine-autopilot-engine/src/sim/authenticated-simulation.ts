@@ -5,33 +5,15 @@ import {
   MC32_SAFETY_EVENT_CONTRACT,
   MC32_SIMULATION_CONTRACT,
   MC32_SIMULATION_VERSION,
+  validateMc32SimulationRequest,
   type Mc32Action,
   type Mc32Response,
   type Mc32SafetyEvent,
+  type Mc32SimulationRequest,
 } from "@omi/marine-data-contract";
 
-type SimulationAction =
-  "stop" | "reset" | "safety-stop" | "observe" | "configure";
-type RequestBase = {
-  version: 1;
-  deviceId: string;
-  epoch: string;
-  scope: "isolated-simulator";
-  issuedAt: number;
-  nonce: string;
-  latitude: number;
-  longitude: number;
-};
-export type SimulationRequest = RequestBase &
-  (
-    | { action: Exclude<SimulationAction, "configure"> }
-    | {
-        action: "configure";
-        cruiseSpeedKt: number;
-        trueWindDirDeg: number;
-        trueWindSpeedKt: number;
-      }
-  );
+type SimulationAction = Mc32Action;
+export type SimulationRequest = Mc32SimulationRequest;
 type SimulationGrant = {
   key: Buffer;
   actions: readonly SimulationAction[];
@@ -52,6 +34,7 @@ export class AuthenticatedSimulation {
     start: { latitude: number; longitude: number },
     private readonly now = Date.now,
     private readonly recoveryReady?: () => boolean,
+    private readonly health?: () => boolean,
   ) {
     if (
       keys.size === 0 ||
@@ -61,6 +44,7 @@ export class AuthenticatedSimulation {
           id.includes("\0") ||
           grant.key.length < 32 ||
           !Number.isSafeInteger(grant.expiresAt) ||
+          new Set(grant.actions).size !== grant.actions.length ||
           grant.actions.some(
             (action) =>
               action !== "stop" &&
@@ -205,77 +189,41 @@ export class AuthenticatedSimulation {
     } catch {
       return "INVALID_PAYLOAD";
     }
-    if (!command || typeof command !== "object" || Array.isArray(command))
-      return "INVALID_PAYLOAD";
-    if (
-      Object.keys(command).sort().join(",") !==
-      (command.action === "configure"
-        ? "action,cruiseSpeedKt,deviceId,epoch,issuedAt,latitude,longitude,nonce,scope,trueWindDirDeg,trueWindSpeedKt,version"
-        : "action,deviceId,epoch,issuedAt,latitude,longitude,nonce,scope,version")
-    )
-      return "INVALID_PAYLOAD";
-    if (
-      command.version !== 1 ||
-      command.epoch !== this.epoch ||
-      command.deviceId !== this.deviceId ||
-      command.scope !== "isolated-simulator" ||
-      (command.action !== "stop" &&
-        command.action !== "reset" &&
-        command.action !== "safety-stop" &&
-        command.action !== "observe" &&
-        command.action !== "configure") ||
-      !grant.actions.includes(command.action)
-    )
-      return "FORBIDDEN";
-    if (
-      !Number.isSafeInteger(now) ||
-      !Number.isSafeInteger(command.issuedAt) ||
-      typeof command.issuedAt !== "number" ||
-      Math.abs(now - command.issuedAt) > 30_000 ||
-      typeof command.nonce !== "string" ||
-      !/^[a-f0-9]{32}$/.test(command.nonce)
-    )
-      return "STALE_OR_INVALID";
-    if (
-      typeof command.latitude !== "number" ||
-      !Number.isFinite(command.latitude) ||
-      Math.abs(command.latitude) > 90 ||
-      typeof command.longitude !== "number" ||
-      !Number.isFinite(command.longitude) ||
-      Math.abs(command.longitude) > 180
-    )
-      return "INVALID_PAYLOAD";
-    if (
-      command.action === "configure" &&
-      (typeof command.cruiseSpeedKt !== "number" ||
-        !Number.isFinite(command.cruiseSpeedKt) ||
-        command.cruiseSpeedKt < 0 ||
-        command.cruiseSpeedKt > 30 ||
-        typeof command.trueWindDirDeg !== "number" ||
-        !Number.isFinite(command.trueWindDirDeg) ||
-        command.trueWindDirDeg < 0 ||
-        command.trueWindDirDeg >= 360 ||
-        typeof command.trueWindSpeedKt !== "number" ||
-        !Number.isFinite(command.trueWindSpeedKt) ||
-        command.trueWindSpeedKt < 0 ||
-        command.trueWindSpeedKt > 100)
-    )
-      return "INVALID_PAYLOAD";
+    const validation = validateMc32SimulationRequest(command, {
+      deviceId: this.deviceId,
+      epoch: this.epoch,
+      actions: grant.actions,
+      now,
+    });
+    if (validation) return validation;
+    const validated = command as SimulationRequest;
     for (const [nonce, expires] of this.used)
       if (expires < now) this.used.delete(nonce);
-    const nonceKey = `${principal}\0${command.nonce}`;
+    const nonceKey = `${principal}\0${validated.nonce}`;
     if (this.used.has(nonceKey)) return "REPLAY";
-    this.used.set(nonceKey, command.issuedAt + 30_000);
-    if (command.action === "configure" && this.world.isEmergencyStop())
+    this.used.set(nonceKey, validated.issuedAt + 30_000);
+    let healthy = false;
+    try {
+      healthy = this.health?.() === true;
+    } catch {
+      healthy = false;
+    }
+    if (!healthy) {
+      this.world.setDriveEnabled(false);
+      this.world.setEmergencyStop(true);
+      this.world.stop();
+    }
+    if (validated.action === "configure" && this.world.isEmergencyStop())
       return "SAFETY_STOP_ACTIVE";
-    if (command.action === "reset" && this.world.isEmergencyStop()) {
+    if (validated.action === "reset" && this.world.isEmergencyStop()) {
       try {
-        if (this.recoveryReady?.() !== true) return "SAFETY_RECOVERY_DENIED";
+        if (!healthy || this.recoveryReady?.() !== true)
+          return "SAFETY_RECOVERY_DENIED";
       } catch {
         return "SAFETY_RECOVERY_DENIED";
       }
     }
-    if (command.action === "observe")
+    if (validated.action === "observe")
       return JSON.stringify({
         version: 1,
         deviceId: this.deviceId,
@@ -284,21 +232,27 @@ export class AuthenticatedSimulation {
         state: this.world.getState(),
         emergencyStop: this.world.isEmergencyStop(),
       });
-    if (command.action === "safety-stop") {
+    if (validated.action === "safety-stop") {
       this.world.setDriveEnabled(false);
       this.world.setEmergencyStop(true);
       this.world.stop();
-    } else if (command.action === "stop") this.world.stop();
-    else if (command.action === "configure")
+    } else if (validated.action === "stop") this.world.stop();
+    else if (validated.action === "configure")
       this.world.reset({
-        origin: { latitude: command.latitude, longitude: command.longitude },
-        cruiseSpeedKt: command.cruiseSpeedKt as number,
-        trueWindDirDeg: command.trueWindDirDeg as number,
-        trueWindSpeedKt: command.trueWindSpeedKt as number,
+        origin: {
+          latitude: validated.latitude,
+          longitude: validated.longitude,
+        },
+        cruiseSpeedKt: validated.cruiseSpeedKt,
+        trueWindDirDeg: validated.trueWindDirDeg,
+        trueWindSpeedKt: validated.trueWindSpeedKt,
       });
     else
       this.world.reset({
-        origin: { latitude: command.latitude, longitude: command.longitude },
+        origin: {
+          latitude: validated.latitude,
+          longitude: validated.longitude,
+        },
       });
     return "OK";
   }
