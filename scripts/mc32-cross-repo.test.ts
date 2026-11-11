@@ -61,6 +61,10 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
     const app = { version: "1.0", capabilities: ["heading"] };
     const device = simulationObservationDeclaration(identity);
     const token = issueFixtureCredential(service, "sim", now + 10_000);
+    for (const versions of [["1.0", "invalid"], ["1.0", "1.0"]]) {
+      assert.equal(service.negotiate(token, app, { ...device, versions }).error, "MALFORMED_NEGOTIATION");
+      assert.ok(service.negotiate(token, app, device).session);
+    }
     assert.equal(
       service.negotiate(token, { ...app, version: "2.0" }, device).error,
       "INCOMPATIBLE_VERSION",

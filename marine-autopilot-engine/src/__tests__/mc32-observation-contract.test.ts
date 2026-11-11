@@ -44,6 +44,8 @@ test("simulation observation producer follows shared v1 contract through invalid
   }
   for (const [mutation, error] of [
     [{ versions: ["2.0"] }, "INCOMPATIBLE_VERSION"],
+    [{ versions: ["1.0", "bad"] }, "MALFORMED_NEGOTIATION"],
+    [{ versions: ["1.0", "1.0"] }, "MALFORMED_NEGOTIATION"],
     [{ capabilities: [] }, "UNKNOWN_CAPABILITY"],
     [{ capabilities: ["speed"] }, "NO_COMMON_CAPABILITY"],
     [{ deviceId: "" }, "MALFORMED_NEGOTIATION"],

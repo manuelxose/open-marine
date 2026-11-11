@@ -11,6 +11,8 @@ const exactKeys = (value: unknown, keys: readonly string[]): value is Record<str
   keys.every((key) => Object.hasOwn(value, key));
 const identifier = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= 128;
+const version = (value: unknown): value is string =>
+  typeof value === 'string' && value.length <= 16 && /^(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(value);
 const capabilities = (value: unknown): value is (keyof typeof MC32_OBSERVATION_UNITS)[] =>
   Array.isArray(value) &&
   value.length > 0 &&
@@ -24,9 +26,11 @@ export function negotiateMc32Observation(application: unknown, device: unknown):
     !exactKeys(device, ['deviceId', 'sourceId', 'versions', 'capabilities']) ||
     !identifier(device.deviceId) ||
     !identifier(device.sourceId) ||
+    !version(application.version) ||
     !Array.isArray(device.versions) ||
     device.versions.length === 0 ||
-    device.versions.some((version) => typeof version !== 'string')
+    device.versions.some((item) => !version(item)) ||
+    new Set(device.versions).size !== device.versions.length
   )
     return 'MALFORMED_NEGOTIATION';
   if (

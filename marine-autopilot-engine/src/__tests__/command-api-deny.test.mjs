@@ -9,6 +9,10 @@ test("all command requests are rejected without calling the engine", async () =>
   await api.start();
   const { port } = api.server.address();
   try {
+    const before = await fetch(`http://127.0.0.1:${port}/status`);
+    assert.equal(before.status, 200);
+    assert.deepEqual(await before.json(), { ok: true, autopilot: {} });
+    assert.equal(calls, 1);
     for (const [method, path, authorization] of [
       ["POST", "/sim/reset", ""],
       ["PUT", "/vessels/self/autopilots/_default/engage", ""],
@@ -19,8 +23,13 @@ test("all command requests are rejected without calling the engine", async () =>
         method, headers: { authorization }, body: "{}",
       });
       assert.equal(response.status, 403);
-      assert.equal(calls, 0);
+      assert.deepEqual(await response.json(), { error: "command execution disabled" });
+      assert.equal(calls, 1);
     }
+    const after = await fetch(`http://127.0.0.1:${port}/status`);
+    assert.equal(after.status, 200);
+    assert.deepEqual(await after.json(), { ok: true, autopilot: {} });
+    assert.equal(calls, 2);
   } finally {
     await api.stop();
   }

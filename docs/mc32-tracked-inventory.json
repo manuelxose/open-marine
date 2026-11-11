@@ -227,8 +227,8 @@
     {
       "path": "marine-autopilot-engine/src/__tests__/command-api-deny.test.mjs",
       "type": "file",
-      "bytes": 1289,
-      "sha256": "d4b1c5b14487a294459e49f7dab07004779daa68979eeb7b306d1b310012769c"
+      "bytes": 1784,
+      "sha256": "e13ea208a024ae16188113734c9789fd729362d5538a754d6d987a796210d554"
     },
     {
       "path": "marine-autopilot-engine/src/__tests__/command-api-sim-reset.test.ts",
@@ -257,8 +257,8 @@
     {
       "path": "marine-autopilot-engine/src/__tests__/mc32-observation-contract.test.ts",
       "type": "file",
-      "bytes": 4105,
-      "sha256": "316802e4f9fb7065e1e73f117fbfebc89495051642f96f0bce3224cde6866512"
+      "bytes": 4227,
+      "sha256": "320ac4baba883759df007bf72bc7f486f0997678b0dca1e0284d156744d31069"
     },
     {
       "path": "marine-autopilot-engine/src/__tests__/mc32-recovery.test.ts",
@@ -1265,8 +1265,8 @@
     {
       "path": "marine-data-contract/src/mc32-observation.ts",
       "type": "file",
-      "bytes": 3670,
-      "sha256": "d937acf4546c1535ccdaff9312f343dfe688c6e4ef970070d6ce3da99afed9c8"
+      "bytes": 3905,
+      "sha256": "7be4adceaf33605c31a1ecd97ae6b173c3ee0854c0385db2391b7fb03b0872b5"
     },
     {
       "path": "marine-data-contract/src/mc32-simulation-request.ts",
@@ -6047,8 +6047,8 @@
     {
       "path": "scripts/mc32-cross-repo.test.ts",
       "type": "file",
-      "bytes": 7263,
-      "sha256": "ae3067cadc6f009abb25d166b3fd2e12734199ecc00261bb07924c01b80ab351"
+      "bytes": 7507,
+      "sha256": "50f4e8d6e8d0210edb1ba25a5527cf2d2b9c4f584f6faf9edb5a98ad2fd2b0ae"
     },
     {
       "path": "scripts/mc32-safety-event.test.ts",
