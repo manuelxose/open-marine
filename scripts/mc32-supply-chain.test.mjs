@@ -57,6 +57,24 @@ test("gate rejects omitted components, unreviewed lockfile, binary and clearance
       ),
     );
   }
+  for (const file of [
+    "firmware/main.c",
+    "marine-autopilot-engine/pico2/main.py",
+    "scripts/pico2/hil-start.ps1",
+  ]) {
+    assert.ok(
+      check({ lockText: text, bom: actualBom, files: [file] }).includes(
+        `UNREVIEWED_FIRMWARE_SOURCE:${file}`,
+      ),
+    );
+  }
+  assert.ok(
+    !check({
+      lockText: text,
+      bom: actualBom,
+      files: ["docs/pico2/README.md"],
+    }).some((failure) => failure.startsWith("UNREVIEWED_FIRMWARE_SOURCE:")),
+  );
   assert.ok(
     failures.some((failure) =>
       failure.startsWith("MISSING_LICENSE_OR_IDENTITY:"),
@@ -70,6 +88,16 @@ test("missing workspace targets fail closed", () => {
     modified.packages["node_modules/marine-autopilot-engine"].resolved
   ];
   assert.throws(() => inventory(modified), /MISSING_WORKSPACE/);
+});
+
+test("CLI reports the actual Pico 2 source for review", () => {
+  const result = spawnSync(process.execPath, ["scripts/mc32-supply-chain.mjs"], {
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 1);
+  assert.ok(result.stderr.split(/\r?\n/).includes(
+    "UNREVIEWED_FIRMWARE_SOURCE:marine-autopilot-engine/pico2/main.py",
+   ));
 });
 
 test("CLI detects omission in an on-disk SBOM", () => {

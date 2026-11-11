@@ -4,11 +4,16 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
+import {
+  validateMc32Observation,
+  negotiateMc32Observation,
+} from "@omi/marine-data-contract";
 import { pathToFileURL } from "node:url";
 import { SimWorld } from "../marine-autopilot-engine/src/sim/sim-world.js";
 import { SimSensorSource } from "../marine-autopilot-engine/src/sim/sim-sensor-source.js";
 import {
   simulationHeadingObservation,
+  simulationSpeedObservation,
   simulationObservationDeclaration,
 } from "../marine-autopilot-engine/src/sim/mc32-observation.js";
 
@@ -17,6 +22,9 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
   assert.ok(root, "MC32_EMBARCARTE_PATH must point to the Embarcarte checkout");
   const { createTestIngestion } = await import(
     pathToFileURL(resolve(root, "scripts/mc32-test-ingestion.mjs")).href
+  );
+  const { fixtureIdentityKeys, issueFixtureCredential } = await import(
+    pathToFileURL(resolve(root, "scripts/mc32-identity-fixture.mjs")).href
   );
   const dir = mkdtempSync(join(tmpdir(), "mc32-cross-repo-"));
   const now = Date.parse("2026-01-01T00:00:01.000Z");
@@ -31,8 +39,17 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
         kind: "heading",
         capability: "observe",
       },
+      {
+        principal: "sim",
+        deviceId: "boat",
+        sourceId: "sim",
+        kind: "speed",
+        capability: "observe",
+      },
     ],
     () => now,
+    { validateMc32Observation, negotiateMc32Observation },
+    fixtureIdentityKeys,
   );
   try {
     const source = new SimSensorSource(
@@ -43,7 +60,7 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
     const sample = simulationHeadingObservation(snapshot, identity);
     const app = { version: "1.0", capabilities: ["heading"] };
     const device = simulationObservationDeclaration(identity);
-    const token = service.issue("sim", now + 10_000);
+    const token = issueFixtureCredential(service, "sim", now + 10_000);
     assert.equal(
       service.negotiate(token, { ...app, version: "2.0" }, device).error,
       "INCOMPATIBLE_VERSION",
@@ -68,7 +85,7 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
       "INVALID_CREDENTIAL",
     );
     const { session } = service.negotiate(token, app, device);
-    const otherToken = service.issue("sim", now + 10_000);
+    const otherToken = issueFixtureCredential(service, "sim", now + 10_000);
     const otherSession = service.negotiate(otherToken, app, device).session;
     assert.ok(otherSession);
     assert.equal(service.admit(otherToken, sample, session), "INVALID_SESSION");
@@ -94,6 +111,18 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
     assert.equal(
       service.admit(token, { ...sample, value: NaN }, session),
       "INVALID_VALUE",
+    );
+    assert.equal(
+      service.admit(token, { ...sample, id: "x".repeat(129) }, session),
+      "INVALID_ID",
+    );
+    assert.throws(
+      () =>
+        simulationHeadingObservation(snapshot, {
+          ...identity,
+          id: "x".repeat(129),
+        }),
+      /INVALID_SIMULATION_OBSERVATION/,
     );
     assert.equal(
       service.admit(
@@ -155,6 +184,30 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
         session,
       ),
       "ADMITTED",
+    );
+    const speedSession = service.negotiate(
+      token,
+      { version: "1.0", capabilities: ["speed"] },
+      device,
+    ).session;
+    assert.ok(speedSession);
+    const speed = simulationSpeedObservation(snapshot, {
+      ...identity,
+      id: "speed-1",
+    });
+    assert.equal(
+      service.admit(token, { ...speed, unit: "kn" }, speedSession),
+      "UNSUPPORTED_UNIT",
+    );
+    assert.equal(service.admit(token, speed, speedSession), "ADMITTED");
+    assert.equal(
+      service.readSpeed(token, speedSession).speed.metersPerSecond,
+      speed.value,
+    );
+    assert.equal(service.admit(token, speed, speedSession), "DUPLICATE");
+    assert.equal(
+      service.readSpeed(token, session).error,
+      "UNSUPPORTED_CAPABILITY",
     );
   } finally {
     service.close();

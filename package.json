@@ -26,6 +26,7 @@
     "build:charts": "npm run build -w marine-chart-engine",
     "build:tile-server": "npm run build -w marine-tile-server",
     "test": "npm run test --workspaces",
+    "test:mc32:cross": "tsx --test scripts/mc32-contract-pin.test.ts && tsx --test scripts/mc32-cross-repo.test.ts scripts/mc32-simulation-contract.test.ts scripts/mc32-safety-event.test.ts",
     "test:contract": "npm run test:run -w @omi/marine-data-contract",
     "test:gateway": "npm test -w marine-sensor-gateway",
     "test:autopilot": "npm test -w marine-autopilot-engine",

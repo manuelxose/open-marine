@@ -1,6 +1,6 @@
 /** Isolated simulation interchange; this contract is not a hardware safety claim. */
 export const MC32_SIMULATION_CONTRACT = 'org.openmarine.mc32.simulation-response';
-export const MC32_SIMULATION_VERSION = 1;
+export const MC32_SIMULATION_VERSION = 2;
 export const MC32_ACTIONS = ['observe', 'configure', 'stop', 'reset', 'safety-stop'] as const;
 export const MC32_ERRORS = [
   'UNAUTHENTICATED',
@@ -8,6 +8,8 @@ export const MC32_ERRORS = [
   'FORBIDDEN',
   'STALE_OR_INVALID',
   'SAFETY_STOP_ACTIVE',
+  'SAFETY_RECOVERY_DENIED',
+  'INCOMPATIBLE_RESPONSE_VERSION',
   'REPLAY',
 ] as const;
 export type Mc32Action = (typeof MC32_ACTIONS)[number];

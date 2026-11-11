@@ -248,11 +248,16 @@ test("observation and configuration have separate scoped permissions", () => {
       ],
       [
         "safety",
-        { key: safetyKey, actions: ["safety-stop"], expiresAt: 2_000_000 },
+        {
+          key: safetyKey,
+          actions: ["safety-stop", "reset"],
+          expiresAt: 2_000_000,
+        },
       ],
     ]),
     { latitude: 1, longitude: 2 },
     () => 1_000_000,
+    () => true,
   );
   const base = {
     version: 1 as const,
@@ -318,6 +323,22 @@ test("observation and configuration have separate scoped permissions", () => {
   assert.equal(
     observe(sim, "reader", readerKey, "5", 1_000_000).emergencyStop,
     true,
+  );
+  assert.equal(
+    send("safety", safetyKey, {
+      ...base,
+      action: "reset",
+      nonce: "6".repeat(32),
+    }),
+    "OK",
+  );
+  assert.equal(
+    send("config", configKey, { ...configure, nonce: "4".repeat(32) }),
+    "REPLAY",
+  );
+  assert.equal(
+    send("config", configKey, { ...configure, nonce: "7".repeat(32) }),
+    "OK",
   );
 });
 

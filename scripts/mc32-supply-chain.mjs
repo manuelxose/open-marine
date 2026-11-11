@@ -8,6 +8,8 @@ export const LOCK_SHA256 =
   "2ab3355d1a8ac360d419b9ea02c62fb57eb025164a689b48b764c65a4c69b01d";
 const binary =
   /\.(?:exe|dll|so|dylib|bin|hex|elf|wasm|apk|uf2|node|a|lib|o|obj|zip|tar|gz|xz|7z|img|iso|dfu|deb|rpm)$/i;
+const firmwareSource =
+  /(?:^|\/)(?:firmware|pico2)\/.*\.(?:py|c|h|cpp|hpp|rs|ino|sh|ps1|mk|toml|json)$/i;
 const digest = (text) => createHash("sha256").update(text).digest("hex");
 
 export function inventory(lock) {
@@ -88,6 +90,8 @@ export function check({
   }
   for (const file of files.filter((path) => binary.test(path)))
     failures.push(`UNREVIEWED_BINARY:${file}`);
+  for (const file of files.filter((path) => firmwareSource.test(path)))
+    failures.push(`UNREVIEWED_FIRMWARE_SOURCE:${file}`);
   for (const file of files.filter((path) =>
     /(?:^|\/)(?:vendor|third[-_]party|external)\//i.test(path),
   ))

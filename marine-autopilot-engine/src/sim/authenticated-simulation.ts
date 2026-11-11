@@ -51,6 +51,7 @@ export class AuthenticatedSimulation {
     keys: ReadonlyMap<string, SimulationGrant>,
     start: { latitude: number; longitude: number },
     private readonly now = Date.now,
+    private readonly recoveryReady?: () => boolean,
   ) {
     if (
       keys.size === 0 ||
@@ -98,6 +99,7 @@ export class AuthenticatedSimulation {
     payload: string,
     signature: Buffer,
     action: "safety-stop" | "reset",
+    expectedResponseVersion: number,
   ): { response: Mc32Response; event: Mc32SafetyEvent | null } {
     if (action !== "safety-stop" && action !== "reset")
       throw new Error("Unsupported safety action");
@@ -106,6 +108,7 @@ export class AuthenticatedSimulation {
       payload,
       signature,
       action,
+      expectedResponseVersion,
     );
     if (!response.ok) return { response, event: null };
     const request = JSON.parse(payload) as SimulationRequest;
@@ -128,6 +131,7 @@ export class AuthenticatedSimulation {
     payload: string,
     signature: Buffer,
     action: Mc32Action,
+    expectedResponseVersion: number,
   ): Mc32Response {
     const base = {
       contract: MC32_SIMULATION_CONTRACT,
@@ -136,6 +140,8 @@ export class AuthenticatedSimulation {
       deviceId: this.deviceId,
       epoch: this.epoch,
     } as const;
+    if (expectedResponseVersion !== MC32_SIMULATION_VERSION)
+      return { ...base, ok: false, error: "INCOMPATIBLE_RESPONSE_VERSION" };
     let request: { action?: unknown };
     try {
       if (typeof payload !== "string" || payload.length > 4096)
@@ -255,12 +261,20 @@ export class AuthenticatedSimulation {
         command.trueWindSpeedKt > 100)
     )
       return "INVALID_PAYLOAD";
-    if (command.action === "configure" && this.world.isEmergencyStop())
-      return "SAFETY_STOP_ACTIVE";
     for (const [nonce, expires] of this.used)
       if (expires < now) this.used.delete(nonce);
-    if (this.used.has(command.nonce)) return "REPLAY";
-    this.used.set(command.nonce, command.issuedAt + 30_000);
+    const nonceKey = `${principal}\0${command.nonce}`;
+    if (this.used.has(nonceKey)) return "REPLAY";
+    this.used.set(nonceKey, command.issuedAt + 30_000);
+    if (command.action === "configure" && this.world.isEmergencyStop())
+      return "SAFETY_STOP_ACTIVE";
+    if (command.action === "reset" && this.world.isEmergencyStop()) {
+      try {
+        if (this.recoveryReady?.() !== true) return "SAFETY_RECOVERY_DENIED";
+      } catch {
+        return "SAFETY_RECOVERY_DENIED";
+      }
+    }
     if (command.action === "observe")
       return JSON.stringify({
         version: 1,

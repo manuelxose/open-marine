@@ -3,7 +3,10 @@ import { createHmac, randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { validateMc32Response } from "@omi/marine-data-contract";
+import {
+  MC32_SIMULATION_VERSION,
+  validateMc32Response,
+} from "@omi/marine-data-contract";
 import { AuthenticatedSimulation } from "../marine-autopilot-engine/src/sim/authenticated-simulation.js";
 
 test("application consumes authenticated simulator responses and rejects incompatible mutations", async () => {
@@ -27,6 +30,7 @@ test("application consumes authenticated simulator responses and rejects incompa
     ]),
     { latitude: 0, longitude: 0 },
     () => now,
+    () => true,
   );
   const execute = sim.executeContract.bind(sim);
   const allowedCapabilities = [
@@ -40,6 +44,7 @@ test("application consumes authenticated simulator responses and rejects incompa
     deviceId: sim.deviceId,
     epoch: sim.epoch,
     allowedCapabilities,
+    responseVersion: MC32_SIMULATION_VERSION,
     execute,
     validateResponse: validateMc32Response,
   });
@@ -88,6 +93,35 @@ test("application consumes authenticated simulator responses and rejects incompa
     "reset",
     "safety-stop",
   ]);
+  const incompatibleConfig = request("configure", {
+    cruiseSpeedKt: 4,
+    trueWindDirDeg: 20,
+    trueWindSpeedKt: 10,
+  });
+  for (const unsupported of [1, undefined]) {
+    const refusal = execute(
+      "operator",
+      incompatibleConfig.body,
+      incompatibleConfig.signature,
+      "configure",
+      unsupported as number,
+    );
+    assert.equal(refusal.ok, false);
+    if (!refusal.ok)
+      assert.equal(refusal.error, "INCOMPATIBLE_RESPONSE_VERSION");
+    assert.deepEqual(send("observe").result.position, {
+      latitude: 0,
+      longitude: 0,
+    });
+  }
+  assert.equal(
+    client.request(
+      "operator",
+      incompatibleConfig.body,
+      incompatibleConfig.signature,
+    ).ok,
+    true,
+  );
   assert.equal(
     send("configure", {
       cruiseSpeedKt: 4,
@@ -96,7 +130,10 @@ test("application consumes authenticated simulator responses and rejects incompa
     }).ok,
     true,
   );
-  assert.deepEqual(send("observe").result.position, { latitude: 1, longitude: 2 });
+  assert.deepEqual(send("observe").result.position, {
+    latitude: 1,
+    longitude: 2,
+  });
   assert.equal(
     send("configure", {
       cruiseSpeedKt: -1,
@@ -154,6 +191,7 @@ test("application consumes authenticated simulator responses and rejects incompa
     deviceId: sim.deviceId,
     epoch: sim.epoch,
     allowedCapabilities: ["observe"],
+    responseVersion: MC32_SIMULATION_VERSION,
     execute: () => valid,
     validateResponse: validateMc32Response,
   });
@@ -173,7 +211,7 @@ test("application consumes authenticated simulator responses and rejects incompa
     true,
   );
   for (const defect of [
-    { version: 2 },
+    { version: 1 },
     { deviceId: "other" },
     { epoch: "other" },
     { extra: true },
@@ -185,6 +223,7 @@ test("application consumes authenticated simulator responses and rejects incompa
       deviceId: sim.deviceId,
       epoch: sim.epoch,
       allowedCapabilities,
+      responseVersion: MC32_SIMULATION_VERSION,
       execute: () => ({ ...valid, ...defect }),
       validateResponse: validateMc32Response,
     });
@@ -200,7 +239,13 @@ test("application consumes authenticated simulator responses and rejects incompa
   }
   const mismatch = request("safety-stop");
   assert.equal(
-    execute("operator", mismatch.body, mismatch.signature, "stop").error,
+    execute(
+      "operator",
+      mismatch.body,
+      mismatch.signature,
+      "stop",
+      MC32_SIMULATION_VERSION,
+    ).error,
     "INVALID_PAYLOAD",
   );
   assert.equal(send("observe").result.emergencyStop, false);
@@ -223,6 +268,7 @@ test("application consumes authenticated simulator responses and rejects incompa
     deviceId: observer.deviceId,
     epoch: observer.epoch,
     allowedCapabilities: ["observe"],
+    responseVersion: MC32_SIMULATION_VERSION,
     execute: observer.executeContract.bind(observer),
     validateResponse: validateMc32Response,
   });

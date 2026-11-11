@@ -19,13 +19,14 @@ bill of materials for operating systems, containers, Python or external chart da
 Run `node scripts/mc32-supply-chain.mjs` from the repository root. The gate reads
 the persisted BOM, compares it to a fresh lockfile-derived inventory, flags an
 unreviewed lockfile digest, missing package identity/license or notices, tracked or
-unignored binary files, and any claimed cleared status. An optional notice register
+unignored binary files, firmware or Pico 2 source paths, and any claimed cleared status. An optional notice register
 can be supplied as the second argument after the BOM path: a JSON object mapping
 each lockfile path to a nonempty notice string. This checks presence only; it does
 not verify the notice, determine legal obligations, or grant rights. No reviewed
 legal notice register has been supplied. `node --test scripts/mc32-supply-chain.test.mjs`
 tests the actual lockfile and negative mutations. The baseline contains 837 entries
-and seven workspace links; as tested the gate reports 852 failures including missing
+and seven workspace links; the later lockfile has 840 entries and the current check reports
+893 failures including 39 firmware-source paths, missing
 notices and license/identity metadata. This is not a legal classification of each
 dependency's individual notice obligation.
 
@@ -48,14 +49,29 @@ legal approval is asserted.
 
 ## Dependency audit, 2026-11-10
 
-`npm audit --omit=dev` reports two production findings: critical MapLibre GL JS
+Earlier triage recorded two production findings: critical MapLibre GL JS
 (GHSA-jrc7-96c5-q579) and moderate fast-xml-parser (GHSA-gh4j-gqv2-49f6).
-npm proposes major-version upgrades for both, which require separate compatibility
-review. Reachability has not been established. Compatible updates addressed the
-previous proxy-addr, body-parser, qs, multer and Angular production findings.
-The full audit reports 40 findings, including development dependencies. This
-does not establish security clearance.
+The earlier report proposed major upgrades and had not established reachability.
+Compatible updates had addressed earlier proxy-addr, body-parser, qs, multer and
+Angular production findings. This historical assessment is preserved separately
+from the current lockfile audit below.
+
+At the current locked revision, `npm audit --omit=dev` reports zero findings.
+The full audit reports 38 findings (25 moderate, 11 high and 2 critical),
+including development dependencies. These counts can change as advisories are
+published. No affected dependency was upgraded in this execution and the current
+findings still require reachability and remediation review. This does not
+establish security clearance.
+
+An `npm audit fix --dry-run --json` on 2026-11-11 proposed 43 changes and 12
+additions, including `@hono/node-server` 1.19.14 to 2.1.7. It was not applied:
+the broad lockfile and major-version changes require compatibility and supply
+review rather than being treated as a verified patch. The dry run does not
+predict a completed audit or licensing clearance.
 
 Files under `vendor`, `third-party`, `third_party` and `external` directories
 are now flagged for review, including extensionless files and source code. Other
 locations and binary signatures remain outside this path-based check.
+Source and build scripts under `firmware` or `pico2` are also enumerated for
+review. This is a path-and-extension scan, not a complete inventory of deployed
+firmware, its provenance or its legal rights.

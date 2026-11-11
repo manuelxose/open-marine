@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import {
+  MC32_SIMULATION_VERSION,
   validateMc32Response,
   validateMc32SafetyEvent,
 } from "@omi/marine-data-contract";
@@ -16,6 +17,7 @@ test("authenticated simulated safety events update the application and reject mu
     pathToFileURL(resolve(root, "scripts/mc32-simulation-client.mjs")).href
   );
   const now = 1000000;
+  let recoveryReady = true;
   const key = randomBytes(32);
   const sim = new AuthenticatedSimulation(
     new Map([
@@ -30,12 +32,14 @@ test("authenticated simulated safety events update the application and reject mu
     ]),
     { latitude: 0, longitude: 0 },
     () => now,
+    () => recoveryReady,
   );
   const makeClient = (executeSafety = sim.executeSafetyContract.bind(sim)) =>
     createSimulationClient({
       deviceId: sim.deviceId,
       epoch: sim.epoch,
       allowedCapabilities: ["observe", "safety-stop", "reset", "configure"],
+      responseVersion: MC32_SIMULATION_VERSION,
       execute: sim.executeContract.bind(sim),
       validateResponse: validateMc32Response,
       executeSafety,
@@ -79,6 +83,20 @@ test("authenticated simulated safety events update the application and reject mu
   );
   assert.equal(observe().ok, true);
   assert.equal(client.safetyState(), false);
+  for (const unsupported of [1, undefined]) {
+    const refusal = sim.executeSafetyContract(
+      "operator",
+      initial.body,
+      initial.signature,
+      "safety-stop",
+      unsupported as number,
+    );
+    assert.equal(refusal.response.ok, false);
+    if (!refusal.response.ok)
+      assert.equal(refusal.response.error, "INCOMPATIBLE_RESPONSE_VERSION");
+    assert.equal(refusal.event, null);
+    assert.equal(observe().result.emergencyStop, false);
+  }
   const stop = client.requestSafety(
     "operator",
     initial.body,
@@ -103,8 +121,29 @@ test("authenticated simulated safety events update the application and reject mu
   assert.equal(replay.response.error, "REPLAY");
   assert.equal(replay.event, null);
   assert.equal(client.safetyState(), true);
+  recoveryReady = false;
+  const refused = safety("reset");
+  assert.equal(refused.response.version, 2);
+  assert.equal(refused.response.error, "SAFETY_RECOVERY_DENIED");
+  assert.equal(refused.event, null);
+  assert.equal(client.safetyState(), true);
+  assert.equal(observe().result.emergencyStop, true);
+  recoveryReady = true;
   assert.equal(safety("reset").event.simulatedStop, false);
   assert.equal(client.safetyState(), false);
+  assert.equal(
+    client.request("operator", config.body, config.signature).error,
+    "REPLAY",
+  );
+  const freshConfig = signed("configure", {
+    cruiseSpeedKt: 1,
+    trueWindDirDeg: 1,
+    trueWindSpeedKt: 1,
+  });
+  assert.equal(
+    client.request("operator", freshConfig.body, freshConfig.signature).ok,
+    true,
+  );
   assert.equal(safety("safety-stop").event.simulatedStop, true);
   assert.equal(safety("reset").event.simulatedStop, false);
   const unauthorized = signed("safety-stop");
@@ -113,6 +152,7 @@ test("authenticated simulated safety events update the application and reject mu
     unauthorized.body,
     unauthorized.signature,
     "safety-stop",
+    MC32_SIMULATION_VERSION,
   );
   assert.equal(denied.response.ok, false);
   assert.equal(denied.event, null);
@@ -123,6 +163,7 @@ test("authenticated simulated safety events update the application and reject mu
         unauthorized.body,
         unauthorized.signature,
         "configure" as never,
+        MC32_SIMULATION_VERSION,
       ),
     /Unsupported safety action/,
   );
@@ -192,6 +233,7 @@ test("authenticated simulated safety events update the application and reject mu
         .update(body)
         .digest(),
       action,
+      MC32_SIMULATION_VERSION,
     );
   };
   assert.equal(limitedCommand("safety-stop").event?.simulatedStop, true);
