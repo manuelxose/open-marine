@@ -35,7 +35,7 @@ test("simulated health faults latch the real simulator until healthy authorized 
   );
   const session = openTestSession(sim, "operator", key);
   let sequence = 0;
-  const request = (action: string) => {
+  const request = (action: string, latitude = 0) => {
     const payload = JSON.stringify({
       version: 1,
       deviceId: sim.deviceId,
@@ -43,7 +43,7 @@ test("simulated health faults latch the real simulator until healthy authorized 
       scope: "isolated-simulator",
       issuedAt: 1_000_000,
       nonce: (++sequence).toString(16).padStart(32, "0"),
-      latitude: 0,
+      latitude,
       longitude: 0,
       action,
       ...(action === "configure"
@@ -55,20 +55,23 @@ test("simulated health faults latch the real simulator until healthy authorized 
       signature: signTestRequest("operator", key, payload, session),
     };
   };
-  const send = (action: string) => {
-    const r = request(action);
+  const send = (action: string, latitude = 0) => {
+    const r = request(action, latitude);
     return sim.execute("operator", r.payload, r.signature, session);
   };
   for (const name of fields) {
-    assert.equal(send("configure"), "OK", name);
+    assert.equal(send("configure", 3), "OK", name);
+    const before = JSON.parse(send("observe")).state;
     health[name] = false;
-    const denied = request("configure");
+    const denied = request("configure", 5);
     assert.equal(
       sim.execute("operator", denied.payload, denied.signature, session),
       "SAFETY_STOP_ACTIVE",
       name,
     );
-    assert.equal(JSON.parse(send("observe")).emergencyStop, true, name);
+    const stopped = JSON.parse(send("observe"));
+    assert.equal(stopped.emergencyStop, true, name);
+    assert.deepEqual(stopped.state, before, name);
     assert.equal(send("reset"), "SAFETY_RECOVERY_DENIED", name);
     assert.equal(send("stop"), "OK", name);
     health[name] = true;
@@ -79,7 +82,8 @@ test("simulated health faults latch the real simulator until healthy authorized 
     );
     assert.equal(send("configure"), "SAFETY_STOP_ACTIVE", name);
     assert.equal(send("reset"), "OK", name);
-    assert.equal(send("configure"), "OK", name);
+    assert.equal(send("configure", 5), "OK", name);
+    assert.equal(JSON.parse(send("observe")).state.lat, 5, name);
   }
 });
 

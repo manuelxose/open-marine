@@ -279,6 +279,61 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
         name,
       );
     }
+    const rejectedAuthentication: Array<[string, string, string, string]> = [
+      ["forged credential", "forged", session, "INVALID_CREDENTIAL"],
+      ["forged session", token, "forged", "INVALID_SESSION"],
+      ["session substitution", otherToken, session, "INVALID_SESSION"],
+      ["capability escalation", token, speedSession, "UNSUPPORTED_CAPABILITY"],
+    ];
+    const revoked = issueFixtureCredential(service, "sim", now + 1000);
+    const revokedSession = service.negotiate(revoked, app, device).session;
+    assert.ok(revokedSession);
+    const expired = issueFixtureCredential(service, "sim", now + 1);
+    const expiredSession = service.negotiate(expired, app, device).session;
+    assert.ok(expiredSession);
+    service.revoke(revoked);
+    now += 2;
+    rejectedAuthentication.push([
+      "expired credential",
+      expired,
+      expiredSession,
+      "EXPIRED_CREDENTIAL",
+    ]);
+    rejectedAuthentication.push([
+      "revoked credential",
+      revoked,
+      revokedSession,
+      "REVOKED",
+    ]);
+    for (const [
+      name,
+      credential,
+      candidateSession,
+      reason,
+    ] of rejectedAuthentication) {
+      now += 1;
+      const sample = simulationHeadingObservation(source.read(now), {
+        ...identity,
+        id: `authorization-${name}`,
+      });
+      const before = service.readHeading(token, session).heading;
+      assert.equal(
+        service.admit(credential, sample, candidateSession),
+        reason,
+        name,
+      );
+      assert.deepEqual(
+        service.readHeading(token, session).heading,
+        before,
+        name,
+      );
+      assert.equal(service.admit(token, sample, session), "ADMITTED", name);
+      assert.equal(
+        service.readHeading(token, session).heading.observedAt,
+        sample.observedAt,
+        name,
+      );
+    }
   } finally {
     service.close();
     rmSync(dir, { recursive: true, force: true });

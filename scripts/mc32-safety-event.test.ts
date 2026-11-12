@@ -192,6 +192,7 @@ test("authenticated simulated safety events update the application and reject mu
   assert.equal(secondClient.safetyState(), true);
   assert.equal(safety("reset").event.simulatedStop, false);
   const unauthorized = signed("safety-stop");
+  const originalSession = client.sessionId();
   const invalidSignature = randomBytes(32);
   const rejectedSignature = sim.executeSafetyContract(
     "operator",
@@ -232,6 +233,17 @@ test("authenticated simulated safety events update the application and reject mu
       ),
     /Unsupported safety action/,
   );
+  assert.equal(observe(client).result.emergencyStop, false);
+  const restored = sim.executeSafetyContract(
+    "operator",
+    unauthorized.body,
+    unauthorized.signature,
+    "safety-stop",
+    MC32_SIMULATION_VERSION,
+    originalSession,
+  );
+  assert.equal(restored.event?.simulatedStop, true);
+  assert.equal(safety("reset").event.simulatedStop, false);
   const interrupted = makeClient(
     (...args: Parameters<typeof sim.executeSafetyContract>) => {
       sim.executeSafetyContract(...args);
