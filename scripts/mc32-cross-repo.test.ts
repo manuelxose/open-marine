@@ -27,7 +27,7 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
     pathToFileURL(resolve(root, "scripts/mc32-identity-fixture.mjs")).href
   );
   const dir = mkdtempSync(join(tmpdir(), "mc32-cross-repo-"));
-  const now = Date.parse("2026-01-01T00:00:01.000Z");
+  let now = Date.parse("2026-01-01T00:00:01.000Z");
   const databasePath = join(dir, "events.sqlite");
   const service = createTestIngestion(
     databasePath,
@@ -61,8 +61,14 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
     const app = { version: "1.0", capabilities: ["heading"] };
     const device = simulationObservationDeclaration(identity);
     const token = issueFixtureCredential(service, "sim", now + 10_000);
-    for (const versions of [["1.0", "invalid"], ["1.0", "1.0"]]) {
-      assert.equal(service.negotiate(token, app, { ...device, versions }).error, "MALFORMED_NEGOTIATION");
+    for (const versions of [
+      ["1.0", "invalid"],
+      ["1.0", "1.0"],
+    ]) {
+      assert.equal(
+        service.negotiate(token, app, { ...device, versions }).error,
+        "MALFORMED_NEGOTIATION",
+      );
       assert.ok(service.negotiate(token, app, device).session);
     }
     assert.equal(
@@ -213,6 +219,66 @@ test("simulated Open Marine heading crosses the authenticated Embarcarte test bo
       service.readSpeed(token, session).error,
       "UNSUPPORTED_CAPABILITY",
     );
+    const mutations: Array<
+      [string, (observation: typeof sample) => object, string]
+    > = [
+      [
+        "device substitution",
+        (s) => ({ ...s, deviceId: "other" }),
+        "IDENTITY_MISMATCH",
+      ],
+      [
+        "source substitution",
+        (s) => ({ ...s, sourceId: "other" }),
+        "IDENTITY_MISMATCH",
+      ],
+      [
+        "unsupported version",
+        (s) => ({ ...s, version: "2.0" }),
+        "UNSUPPORTED_VERSION",
+      ],
+      [
+        "unsupported capability",
+        (s) => ({ ...s, kind: "speed" }),
+        "UNSUPPORTED_CAPABILITY",
+      ],
+      ["missing unit", ({ unit: _unit, ...s }) => s, "MISSING_FIELD"],
+      ["unsupported unit", (s) => ({ ...s, unit: "deg" }), "UNSUPPORTED_UNIT"],
+      [
+        "future timestamp",
+        (s) => ({ ...s, observedAt: new Date(now + 1).toISOString() }),
+        "FUTURE",
+      ],
+      [
+        "stale timestamp",
+        (s) => ({ ...s, observedAt: new Date(now - 60_001).toISOString() }),
+        "STALE",
+      ],
+    ];
+    for (const [name, mutate, reason] of mutations) {
+      now += 1;
+      const baseline = simulationHeadingObservation(source.read(now), {
+        ...identity,
+        id: `mutation-${name}`,
+      });
+      const before = service.readHeading(token, session).heading;
+      assert.equal(
+        service.admit(token, mutate(baseline), session),
+        reason,
+        name,
+      );
+      assert.deepEqual(
+        service.readHeading(token, session).heading,
+        before,
+        name,
+      );
+      assert.equal(service.admit(token, baseline, session), "ADMITTED", name);
+      assert.equal(
+        service.readHeading(token, session).heading.observedAt,
+        baseline.observedAt,
+        name,
+      );
+    }
   } finally {
     service.close();
     rmSync(dir, { recursive: true, force: true });

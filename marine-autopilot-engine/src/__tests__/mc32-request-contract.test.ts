@@ -12,7 +12,10 @@ test("shared request contract rejects mutations on the authenticated simulator p
   const now = 1_000_000;
   const sim = new AuthenticatedSimulation(
     new Map([
-      ["operator", { key, actions: ["configure"], expiresAt: now + 60000 }],
+      [
+        "operator",
+        { key, actions: ["observe", "configure"], expiresAt: now + 60000 },
+      ],
     ]),
     { latitude: 0, longitude: 0 },
     () => now,
@@ -68,21 +71,52 @@ test("shared request contract rejects mutations on the authenticated simulator p
     [{ trueWindSpeedKt: 101 }, "INVALID_PAYLOAD"],
   ];
   assert.equal(execute(fresh()), "OK");
+  const position = () => {
+    const observation = { ...fresh(), action: "observe" } as Record<
+      string,
+      unknown
+    >;
+    delete observation.cruiseSpeedKt;
+    delete observation.trueWindDirDeg;
+    delete observation.trueWindSpeedKt;
+    return JSON.parse(execute(observation)).state;
+  };
   for (const [defect, reason] of cases) {
-    const mutated = JSON.parse(JSON.stringify({ ...fresh(), ...defect }));
+    assert.equal(execute({ ...fresh(), latitude: 3, longitude: 4 }), "OK");
+    const restored = fresh();
+    const mutated = JSON.parse(JSON.stringify({ ...restored, ...defect }));
+    const before = position();
     assert.equal(validateMc32SimulationRequest(mutated, context), reason);
     assert.equal(execute(mutated), reason);
-    const restored = fresh();
+    assert.deepEqual(position(), before);
     assert.equal(validateMc32SimulationRequest(restored, context), null);
     assert.equal(execute(restored), "OK");
+    assert.notDeepEqual(position(), before);
   }
   const valid = fresh();
   const payload = JSON.stringify(valid);
+  const before = position();
   assert.equal(
     sim.execute("operator", payload, randomBytes(32)),
     "UNAUTHENTICATED",
   );
+  assert.equal(
+    sim.execute("unknown", payload, randomBytes(32)),
+    "UNAUTHENTICATED",
+  );
+  const unsupported = { ...valid, action: "physical-actuation" } as Record<
+    string,
+    unknown
+  >;
+  delete unsupported.cruiseSpeedKt;
+  delete unsupported.trueWindDirDeg;
+  delete unsupported.trueWindSpeedKt;
+  assert.equal(execute(unsupported), "FORBIDDEN");
+  assert.deepEqual(position(), before);
   assert.equal(execute(valid), "OK");
+  assert.equal(execute({ ...fresh(), latitude: 5, longitude: 6 }), "OK");
+  const after = position();
   assert.equal(execute(valid), "REPLAY");
+  assert.deepEqual(position(), after);
   assert.equal(execute(fresh()), "OK");
 });

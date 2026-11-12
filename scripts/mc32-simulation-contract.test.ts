@@ -135,14 +135,46 @@ test("application consumes authenticated simulator responses and rejects incompa
     latitude: 1,
     longitude: 2,
   });
+  const beforeInvalidConfiguration = send("observe").result;
   assert.equal(
     send("configure", {
       cruiseSpeedKt: -1,
+      latitude: 5,
       trueWindDirDeg: 20,
       trueWindSpeedKt: 10,
     }).error,
     "INVALID_PAYLOAD",
   );
+  assert.deepEqual(send("observe").result, beforeInvalidConfiguration);
+  const forgedConfiguration = request("configure", {
+    latitude: 5,
+    cruiseSpeedKt: 4,
+    trueWindDirDeg: 20,
+    trueWindSpeedKt: 10,
+  });
+  assert.equal(
+    client.request("operator", forgedConfiguration.body, randomBytes(32)).error,
+    "UNAUTHENTICATED",
+  );
+  assert.throws(
+    () =>
+      client.request(
+        "operator",
+        forgedConfiguration.body,
+        forgedConfiguration.signature,
+      ),
+    /CONTRACT_NOT_NEGOTIATED/,
+  );
+  assert.deepEqual(send("observe").result, beforeInvalidConfiguration);
+  assert.equal(
+    client.request(
+      "operator",
+      forgedConfiguration.body,
+      forgedConfiguration.signature,
+    ).ok,
+    true,
+  );
+  assert.equal(send("observe").result.position.latitude, 5);
   assert.equal(
     send("configure", {
       cruiseSpeedKt: 4,
@@ -226,6 +258,28 @@ test("application consumes authenticated simulator responses and rejects incompa
       allowedCapabilities,
       responseVersion: MC32_SIMULATION_VERSION,
       execute: () => ({ ...valid, ...defect }),
+      validateResponse: validateMc32Response,
+    });
+    const input = request("observe");
+    assert.throws(
+      () => corrupt.request("operator", input.body, input.signature),
+      /INVALID_RESPONSE/,
+    );
+    assert.equal(
+      client.request("operator", input.body, input.signature).ok,
+      true,
+    );
+  }
+  for (const error of ["SAFETY_STOP_ACTIVE", "SAFETY_RECOVERY_DENIED"]) {
+    const corrupt = createSimulationClient({
+      deviceId: sim.deviceId,
+      epoch: sim.epoch,
+      allowedCapabilities,
+      responseVersion: MC32_SIMULATION_VERSION,
+      execute: () => {
+        const { result: _result, ...base } = valid;
+        return { ...base, ok: false, error };
+      },
       validateResponse: validateMc32Response,
     });
     const input = request("observe");

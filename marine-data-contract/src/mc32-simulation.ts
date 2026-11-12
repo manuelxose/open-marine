@@ -59,7 +59,9 @@ export function validateMc32Response(
   if (v.ok === false)
     return (
       keys === 'action,contract,deviceId,epoch,error,ok,version' &&
-      MC32_ERRORS.includes(v.error as (typeof MC32_ERRORS)[number])
+      MC32_ERRORS.includes(v.error as (typeof MC32_ERRORS)[number]) &&
+      (v.error !== 'SAFETY_STOP_ACTIVE' || v.action === 'configure') &&
+      (v.error !== 'SAFETY_RECOVERY_DENIED' || v.action === 'reset')
     );
   if (v.ok !== true || keys !== 'action,contract,deviceId,epoch,ok,result,version') return false;
   if (v.action !== 'observe') return v.result === null;
