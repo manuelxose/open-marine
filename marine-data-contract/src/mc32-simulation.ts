@@ -1,6 +1,6 @@
 /** Isolated simulation interchange; this contract is not a hardware safety claim. */
 export const MC32_SIMULATION_CONTRACT = 'org.openmarine.mc32.simulation-response';
-export const MC32_SIMULATION_VERSION = 2;
+export const MC32_SIMULATION_VERSION = 3;
 export const MC32_ACTIONS = ['observe', 'configure', 'stop', 'reset', 'safety-stop'] as const;
 export const MC32_ERRORS = [
   'UNAUTHENTICATED',
@@ -11,8 +11,56 @@ export const MC32_ERRORS = [
   'SAFETY_RECOVERY_DENIED',
   'INCOMPATIBLE_RESPONSE_VERSION',
   'REPLAY',
+  'INVALID_SESSION',
 ] as const;
 export type Mc32Action = (typeof MC32_ACTIONS)[number];
+export const MC32_SESSION_CONTRACT = 'org.openmarine.mc32.command-session';
+export type Mc32Session = {
+  contract: typeof MC32_SESSION_CONTRACT;
+  version: 1;
+  id: string;
+  principal: string;
+  deviceId: string;
+  epoch: string;
+  expiresAt: number;
+  capabilities: Mc32Action[];
+};
+
+export function validateMc32Session(
+  value: unknown,
+  expected: {
+    principal: string;
+    deviceId: string;
+    epoch: string;
+    allowedCapabilities: readonly Mc32Action[];
+    now: number;
+  },
+): value is Mc32Session {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const session = value as Record<string, unknown>;
+  return (
+    Object.keys(session).sort().join(',') ===
+      'capabilities,contract,deviceId,epoch,expiresAt,id,principal,version' &&
+    session.contract === MC32_SESSION_CONTRACT &&
+    session.version === 1 &&
+    typeof session.id === 'string' &&
+    /^[a-f0-9]{64}$/.test(session.id) &&
+    session.principal === expected.principal &&
+    session.deviceId === expected.deviceId &&
+    session.epoch === expected.epoch &&
+    Number.isSafeInteger(expected.now) &&
+    typeof session.expiresAt === 'number' &&
+    Number.isSafeInteger(session.expiresAt) &&
+    session.expiresAt > expected.now &&
+    session.expiresAt <= expected.now + 30000 &&
+    Array.isArray(session.capabilities) &&
+    session.capabilities.includes('observe') &&
+    session.capabilities.every(
+      (action) => MC32_ACTIONS.includes(action) && expected.allowedCapabilities.includes(action),
+    ) &&
+    new Set(session.capabilities).size === session.capabilities.length
+  );
+}
 export type Mc32Response = {
   contract: typeof MC32_SIMULATION_CONTRACT;
   version: typeof MC32_SIMULATION_VERSION;

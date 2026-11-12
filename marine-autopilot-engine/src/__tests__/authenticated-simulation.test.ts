@@ -1,10 +1,43 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac, randomBytes } from "node:crypto";
+import { MC32_SIMULATION_VERSION } from "@omi/marine-data-contract";
 import {
   AuthenticatedSimulation,
   type SimulationRequest,
 } from "../sim/authenticated-simulation.js";
+
+function open(
+  sim: AuthenticatedSimulation,
+  principal: string,
+  key: Buffer,
+  now: number,
+) {
+  const body = JSON.stringify({
+    version: 1,
+    epoch: sim.epoch,
+    deviceId: sim.deviceId,
+    scope: "isolated-simulator",
+    action: "observe",
+    nonce: randomBytes(16).toString("hex"),
+    issuedAt: now,
+    latitude: 0,
+    longitude: 0,
+  });
+  const session = sim.openSession(
+    principal,
+    body,
+    createHmac("sha256", key)
+      .update(principal)
+      .update("\0")
+      .update(body)
+      .digest(),
+    1,
+    MC32_SIMULATION_VERSION,
+  ).session;
+  assert.ok(session);
+  return session.id;
+}
 
 function observe(
   sim: AuthenticatedSimulation,
@@ -68,6 +101,7 @@ test("authenticated simulation is scoped, fresh, single-use and isolated", () =>
     latitude: 42,
     longitude: -8,
   };
+  const session = open(sim, "operator", key, now);
   const signed = (input: unknown, principal = "operator") => {
     const body = JSON.stringify(input);
     return sim.execute(
@@ -77,7 +111,10 @@ test("authenticated simulation is scoped, fresh, single-use and isolated", () =>
         .update(principal)
         .update("\0")
         .update(body)
+        .update("\0")
+        .update(session)
         .digest(),
+      session,
     );
   };
   assert.throws(
@@ -167,6 +204,7 @@ test("a signed command cannot be replayed after instance restart", () => {
       () => true,
     );
   const first = make();
+  const session = open(first, "operator", key, 1_000_000);
   const body = JSON.stringify({
     version: 1,
     epoch: first.epoch,
@@ -181,10 +219,15 @@ test("a signed command cannot be replayed after instance restart", () => {
   const signature = createHmac("sha256", key)
     .update("operator\0")
     .update(body)
+    .update("\0")
+    .update(session)
     .digest();
-  assert.equal(first.execute("operator", body, signature), "OK");
+  assert.equal(first.execute("operator", body, signature, session), "OK");
   const second = make();
-  assert.equal(second.execute("operator", body, signature), "FORBIDDEN");
+  assert.equal(
+    second.execute("operator", body, signature, session),
+    "FORBIDDEN",
+  );
   assert.equal(observe(second, "operator", key, "e", 1_000_000).state.lat, 1);
 });
 
@@ -218,6 +261,7 @@ test("safety stop requires its own grant and is single-use", () => {
     latitude: 1,
     longitude: 2,
   });
+  const session = open(sim, "safety", key, 1_000_000);
   const send = (principal: string, secret: Buffer) =>
     sim.execute(
       principal,
@@ -226,7 +270,10 @@ test("safety stop requires its own grant and is single-use", () => {
         .update(principal)
         .update("\0")
         .update(body)
+        .update("\0")
+        .update(session)
         .digest(),
+      session,
     );
   assert.equal(send("observer", observerKey), "FORBIDDEN");
   assert.equal(
@@ -250,13 +297,17 @@ test("observation and configuration have separate scoped permissions", () => {
       ],
       [
         "config",
-        { key: configKey, actions: ["configure"], expiresAt: 2_000_000 },
+        {
+          key: configKey,
+          actions: ["configure", "observe"],
+          expiresAt: 2_000_000,
+        },
       ],
       [
         "safety",
         {
           key: safetyKey,
-          actions: ["safety-stop", "reset"],
+          actions: ["safety-stop", "reset", "observe"],
           expiresAt: 2_000_000,
         },
       ],
@@ -275,17 +326,19 @@ test("observation and configuration have separate scoped permissions", () => {
     latitude: 1,
     longitude: 2,
   };
+  const sessions = new Map([
+    ["config", open(sim, "config", configKey, 1_000_000)],
+    ["safety", open(sim, "safety", safetyKey, 1_000_000)],
+  ]);
   const send = (principal: string, secret: Buffer, command: object) => {
     const body = JSON.stringify(command);
-    return sim.execute(
-      principal,
-      body,
-      createHmac("sha256", secret)
-        .update(principal)
-        .update("\0")
-        .update(body)
-        .digest(),
-    );
+    const session = sessions.get(principal);
+    const mac = createHmac("sha256", secret)
+      .update(principal)
+      .update("\0")
+      .update(body);
+    if (session) mac.update("\0").update(session);
+    return sim.execute(principal, body, mac.digest(), session);
   };
   const configure = {
     ...base,
@@ -307,7 +360,7 @@ test("observation and configuration have separate scoped permissions", () => {
     action: "observe",
     nonce: "2".repeat(32),
   };
-  assert.equal(send("config", configKey, observationRequest), "FORBIDDEN");
+  assert.equal(send("safety", safetyKey, configure), "FORBIDDEN");
   const response = JSON.parse(send("reader", readerKey, observationRequest));
   assert.equal(response.version, 1);
   assert.equal(response.deviceId, sim.deviceId);
@@ -353,7 +406,12 @@ test("clock rollback cannot revive a pruned nonce", () => {
   const key = randomBytes(32);
   let now = 1_000_000;
   const sim = new AuthenticatedSimulation(
-    new Map([["operator", { key, actions: ["reset"], expiresAt: 2_000_000 }]]),
+    new Map([
+      [
+        "operator",
+        { key, actions: ["reset", "observe"], expiresAt: 2_000_000 },
+      ],
+    ]),
     { latitude: 1, longitude: 2 },
     () => now,
     undefined,
@@ -370,16 +428,24 @@ test("clock rollback cannot revive a pruned nonce", () => {
     latitude: 42,
     longitude: -8,
   };
+  let session = open(sim, "operator", key, now);
   const send = (value: typeof command) => {
     const body = JSON.stringify(value);
     return sim.execute(
       "operator",
       body,
-      createHmac("sha256", key).update("operator\0").update(body).digest(),
+      createHmac("sha256", key)
+        .update("operator\0")
+        .update(body)
+        .update("\0")
+        .update(session)
+        .digest(),
+      session,
     );
   };
   assert.equal(send(command), "OK");
   now += 31_000;
+  session = open(sim, "operator", key, now);
   assert.equal(
     send({ ...command, nonce: "b".repeat(32), issuedAt: now }),
     "OK",

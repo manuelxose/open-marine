@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { createHmac, randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { AuthenticatedSimulation } from "../sim/authenticated-simulation.js";
+import { openTestSession, signTestRequest } from "./mc32-test-session.js";
 
 test("simulated health faults latch the real simulator until healthy authorized recovery", () => {
   const key = randomBytes(32);
@@ -32,6 +33,7 @@ test("simulated health faults latch the real simulator until healthy authorized 
     () => true,
     () => fields.every((field) => health[field] === true),
   );
+  const session = openTestSession(sim, "operator", key);
   let sequence = 0;
   const request = (action: string) => {
     const payload = JSON.stringify({
@@ -50,22 +52,19 @@ test("simulated health faults latch the real simulator until healthy authorized 
     });
     return {
       payload,
-      signature: createHmac("sha256", key)
-        .update("operator\0")
-        .update(payload)
-        .digest(),
+      signature: signTestRequest("operator", key, payload, session),
     };
   };
   const send = (action: string) => {
     const r = request(action);
-    return sim.execute("operator", r.payload, r.signature);
+    return sim.execute("operator", r.payload, r.signature, session);
   };
   for (const name of fields) {
     assert.equal(send("configure"), "OK", name);
     health[name] = false;
     const denied = request("configure");
     assert.equal(
-      sim.execute("operator", denied.payload, denied.signature),
+      sim.execute("operator", denied.payload, denied.signature, session),
       "SAFETY_STOP_ACTIVE",
       name,
     );
@@ -74,7 +73,7 @@ test("simulated health faults latch the real simulator until healthy authorized 
     assert.equal(send("stop"), "OK", name);
     health[name] = true;
     assert.equal(
-      sim.execute("operator", denied.payload, denied.signature),
+      sim.execute("operator", denied.payload, denied.signature, session),
       "REPLAY",
       name,
     );
@@ -96,13 +95,17 @@ test("missing, malformed or throwing simulated health fails closed", () => {
   ]) {
     const sim = new AuthenticatedSimulation(
       new Map([
-        ["operator", { key, actions: ["configure"], expiresAt: 2_000_000 }],
+        [
+          "operator",
+          { key, actions: ["observe", "configure"], expiresAt: 2_000_000 },
+        ],
       ]),
       { latitude: 0, longitude: 0 },
       () => 1_000_000,
       () => true,
       health,
     );
+    const session = openTestSession(sim, "operator", key);
     const payload = JSON.stringify({
       version: 1,
       deviceId: sim.deviceId,
@@ -117,12 +120,9 @@ test("missing, malformed or throwing simulated health fails closed", () => {
       trueWindDirDeg: 10,
       trueWindSpeedKt: 1,
     });
-    const signature = createHmac("sha256", key)
-      .update("operator\0")
-      .update(payload)
-      .digest();
+    const signature = signTestRequest("operator", key, payload, session);
     assert.equal(
-      sim.execute("operator", payload, signature),
+      sim.execute("operator", payload, signature, session),
       "SAFETY_STOP_ACTIVE",
     );
   }

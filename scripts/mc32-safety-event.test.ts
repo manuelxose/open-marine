@@ -7,6 +7,7 @@ import {
   MC32_SIMULATION_VERSION,
   validateMc32Response,
   validateMc32SafetyEvent,
+  validateMc32Session,
 } from "@omi/marine-data-contract";
 import { AuthenticatedSimulation } from "../marine-autopilot-engine/src/sim/authenticated-simulation.js";
 
@@ -43,13 +44,16 @@ test("authenticated simulated safety events update the application and reject mu
       allowedCapabilities: ["observe", "safety-stop", "reset", "configure"],
       responseVersion: MC32_SIMULATION_VERSION,
       execute: sim.executeContract.bind(sim),
+      openSession: sim.openSession.bind(sim),
+      validateSession: validateMc32Session,
+      now: () => now,
       validateResponse: validateMc32Response,
       executeSafety,
       validateSafetyEvent: validateMc32SafetyEvent,
     });
   const client = makeClient();
   let sequence = 0;
-  const signed = (action: string, extra = {}) => {
+  const signed = (action: string, extra = {}, target = client) => {
     const body = JSON.stringify({
       version: 1,
       deviceId: sim.deviceId,
@@ -62,12 +66,12 @@ test("authenticated simulated safety events update the application and reject mu
       action,
       ...extra,
     });
+    const mac = createHmac("sha256", key).update("operator\0").update(body);
+    if (action !== "observe" && target.sessionId())
+      mac.update("\0").update(target.sessionId());
     return {
       body,
-      signature: createHmac("sha256", key)
-        .update("operator\0")
-        .update(body)
-        .digest(),
+      signature: mac.digest(),
     };
   };
   const observe = (target = client) => {
@@ -75,10 +79,10 @@ test("authenticated simulated safety events update the application and reject mu
     return target.request("operator", r.body, r.signature);
   };
   const safety = (action: string, target = client) => {
-    const r = signed(action);
+    const r = signed(action, {}, target);
     return target.requestSafety("operator", r.body, r.signature);
   };
-  const initial = signed("safety-stop");
+  let initial = signed("safety-stop");
   assert.throws(
     () => client.requestSafety("operator", initial.body, initial.signature),
     /CONTRACT_NOT_NEGOTIATED/,
@@ -99,6 +103,7 @@ test("authenticated simulated safety events update the application and reject mu
     assert.equal(refusal.event, null);
     assert.equal(observe().result.emergencyStop, false);
   }
+  initial = signed("safety-stop");
   const stop = client.requestSafety(
     "operator",
     initial.body,
@@ -125,7 +130,7 @@ test("authenticated simulated safety events update the application and reject mu
   assert.equal(client.safetyState(), true);
   recoveryReady = false;
   const refused = safety("reset");
-  assert.equal(refused.response.version, 2);
+  assert.equal(refused.response.version, MC32_SIMULATION_VERSION);
   assert.equal(refused.response.error, "SAFETY_RECOVERY_DENIED");
   assert.equal(refused.event, null);
   assert.equal(client.safetyState(), true);
@@ -133,8 +138,14 @@ test("authenticated simulated safety events update the application and reject mu
   recoveryReady = true;
   assert.equal(safety("reset").event.simulatedStop, false);
   assert.equal(client.safetyState(), false);
+  const reSignedConfig = createHmac("sha256", key)
+    .update("operator\0")
+    .update(config.body)
+    .update("\0")
+    .update(client.sessionId())
+    .digest();
   assert.equal(
-    client.request("operator", config.body, config.signature).error,
+    client.request("operator", config.body, reSignedConfig).error,
     "REPLAY",
   );
   const freshConfig = signed("configure", {
@@ -164,11 +175,15 @@ test("authenticated simulated safety events update the application and reject mu
   const secondClient = makeClient();
   assert.equal(observe(secondClient).result.emergencyStop, false);
   assert.equal(safety("safety-stop").event.simulatedStop, true);
-  const staleConfig = signed("configure", {
-    cruiseSpeedKt: 1,
-    trueWindDirDeg: 1,
-    trueWindSpeedKt: 1,
-  });
+  const staleConfig = signed(
+    "configure",
+    {
+      cruiseSpeedKt: 1,
+      trueWindDirDeg: 1,
+      trueWindSpeedKt: 1,
+    },
+    secondClient,
+  );
   assert.equal(
     secondClient.request("operator", staleConfig.body, staleConfig.signature)
       .error,
@@ -184,6 +199,7 @@ test("authenticated simulated safety events update the application and reject mu
     invalidSignature,
     "safety-stop",
     MC32_SIMULATION_VERSION,
+    client.sessionId(),
   );
   assert.equal(rejectedSignature.response.ok, false);
   if (!rejectedSignature.response.ok)
@@ -201,6 +217,7 @@ test("authenticated simulated safety events update the application and reject mu
     unauthorized.signature,
     "safety-stop",
     MC32_SIMULATION_VERSION,
+    client.sessionId(),
   );
   assert.equal(denied.response.ok, false);
   assert.equal(denied.event, null);
@@ -263,6 +280,28 @@ test("authenticated simulated safety events update the application and reject mu
     undefined,
     () => true,
   );
+  const limitedObservation = JSON.stringify({
+    version: 1,
+    deviceId: limited.deviceId,
+    epoch: limited.epoch,
+    scope: "isolated-simulator",
+    issuedAt: now,
+    nonce: (++sequence).toString(16).padStart(32, "0"),
+    latitude: 0,
+    longitude: 0,
+    action: "observe",
+  });
+  const opened = limited.openSession(
+    "limited",
+    limitedObservation,
+    createHmac("sha256", limitedKey)
+      .update("limited\0")
+      .update(limitedObservation)
+      .digest(),
+    1,
+    MC32_SIMULATION_VERSION,
+  );
+  assert.ok(opened.session);
   const limitedCommand = (action: "safety-stop" | "reset") => {
     const body = JSON.stringify({
       version: 1,
@@ -281,9 +320,12 @@ test("authenticated simulated safety events update the application and reject mu
       createHmac("sha256", limitedKey)
         .update("limited\0")
         .update(body)
+        .update("\0")
+        .update(opened.session.id)
         .digest(),
       action,
       MC32_SIMULATION_VERSION,
+      opened.session.id,
     );
   };
   assert.equal(limitedCommand("safety-stop").event?.simulatedStop, true);

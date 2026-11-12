@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   validateMc32SimulationRequest,
   MC32_SIMULATION_REQUEST_CONTRACT,
+  MC32_SIMULATION_VERSION,
 } from "@omi/marine-data-contract";
 import { AuthenticatedSimulation } from "../sim/authenticated-simulation.js";
 
@@ -43,12 +44,34 @@ test("shared request contract rejects mutations on the authenticated simulator p
     trueWindDirDeg: 20,
     trueWindSpeedKt: 10,
   });
+  const initial = { ...fresh(), action: "observe" } as Record<string, unknown>;
+  delete initial.cruiseSpeedKt;
+  delete initial.trueWindDirDeg;
+  delete initial.trueWindSpeedKt;
+  const initialPayload = JSON.stringify(initial);
+  const session = sim.openSession(
+    "operator",
+    initialPayload,
+    createHmac("sha256", key)
+      .update("operator\0")
+      .update(initialPayload)
+      .digest(),
+    1,
+    MC32_SIMULATION_VERSION,
+  ).session;
+  assert.ok(session);
   const execute = (request: unknown) => {
     const payload = JSON.stringify(request);
     return sim.execute(
       "operator",
       payload,
-      createHmac("sha256", key).update("operator\0").update(payload).digest(),
+      createHmac("sha256", key)
+        .update("operator\0")
+        .update(payload)
+        .update("\0")
+        .update(session.id)
+        .digest(),
+      session.id,
     );
   };
   assert.equal(

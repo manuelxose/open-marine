@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import {
   MC32_SIMULATION_VERSION,
   validateMc32Response,
+  validateMc32Session,
 } from "@omi/marine-data-contract";
 import { AuthenticatedSimulation } from "../marine-autopilot-engine/src/sim/authenticated-simulation.js";
 
@@ -48,6 +49,9 @@ test("application consumes authenticated simulator responses and rejects incompa
     responseVersion: MC32_SIMULATION_VERSION,
     execute,
     validateResponse: validateMc32Response,
+    openSession: sim.openSession.bind(sim),
+    validateSession: validateMc32Session,
+    now: () => now,
   });
   let nonce = 0;
   function request(action: string, extra = {}) {
@@ -63,22 +67,23 @@ test("application consumes authenticated simulator responses and rejects incompa
       action,
       ...extra,
     });
-    const signature = createHmac("sha256", key)
-      .update("operator\0")
-      .update(body)
-      .digest();
+    const hmac = createHmac("sha256", key).update("operator\0").update(body);
+    const sessionId = client.sessionId();
+    if (action !== "observe" && sessionId) hmac.update("\0").update(sessionId);
+    const signature = hmac.digest();
     return { body, signature };
   }
   const send = (action: string, extra = {}) => {
     const { body, signature } = request(action, extra);
     return client.request("operator", body, signature);
   };
-  const early = request("stop");
+  let early = request("stop");
   assert.throws(
     () => client.request("operator", early.body, early.signature),
     /CONTRACT_NOT_NEGOTIATED/,
   );
   assert.equal(send("observe").result.emergencyStop, false);
+  early = request("stop");
   assert.throws(
     () => client.request("other", early.body, early.signature),
     /CONTRACT_NOT_NEGOTIATED/,
@@ -94,7 +99,7 @@ test("application consumes authenticated simulator responses and rejects incompa
     "reset",
     "safety-stop",
   ]);
-  const incompatibleConfig = request("configure", {
+  let incompatibleConfig = request("configure", {
     cruiseSpeedKt: 4,
     trueWindDirDeg: 20,
     trueWindSpeedKt: 10,
@@ -106,6 +111,7 @@ test("application consumes authenticated simulator responses and rejects incompa
       incompatibleConfig.signature,
       "configure",
       unsupported as number,
+      client.sessionId(),
     );
     assert.equal(refusal.ok, false);
     if (!refusal.ok)
@@ -115,6 +121,11 @@ test("application consumes authenticated simulator responses and rejects incompa
       longitude: 0,
     });
   }
+  incompatibleConfig = request("configure", {
+    cruiseSpeedKt: 4,
+    trueWindDirDeg: 20,
+    trueWindSpeedKt: 10,
+  });
   assert.equal(
     client.request(
       "operator",
@@ -146,7 +157,7 @@ test("application consumes authenticated simulator responses and rejects incompa
     "INVALID_PAYLOAD",
   );
   assert.deepEqual(send("observe").result, beforeInvalidConfiguration);
-  const forgedConfiguration = request("configure", {
+  let forgedConfiguration = request("configure", {
     latitude: 5,
     cruiseSpeedKt: 4,
     trueWindDirDeg: 20,
@@ -166,6 +177,12 @@ test("application consumes authenticated simulator responses and rejects incompa
     /CONTRACT_NOT_NEGOTIATED/,
   );
   assert.deepEqual(send("observe").result, beforeInvalidConfiguration);
+  forgedConfiguration = request("configure", {
+    latitude: 5,
+    cruiseSpeedKt: 4,
+    trueWindDirDeg: 20,
+    trueWindSpeedKt: 10,
+  });
   assert.equal(
     client.request(
       "operator",
@@ -198,7 +215,12 @@ test("application consumes authenticated simulator responses and rejects incompa
   assert.equal(send("stop").ok, true);
   const forbidden = request("physical-actuation");
   assert.equal(
-    sim.execute("operator", forbidden.body, forbidden.signature),
+    sim.execute(
+      "operator",
+      forbidden.body,
+      forbidden.signature,
+      client.sessionId(),
+    ),
     "FORBIDDEN",
   );
   const once = request("stop");
@@ -208,7 +230,7 @@ test("application consumes authenticated simulator responses and rejects incompa
     "REPLAY",
   );
   assert.equal(send("stop").ok, true);
-  const bad = request("stop");
+  let bad = request("stop");
   assert.equal(
     client.request("operator", bad.body, randomBytes(32)).error,
     "UNAUTHENTICATED",
@@ -218,6 +240,7 @@ test("application consumes authenticated simulator responses and rejects incompa
     /CONTRACT_NOT_NEGOTIATED/,
   );
   assert.equal(send("observe").ok, true);
+  bad = request("stop");
   assert.equal(client.request("operator", bad.body, bad.signature).ok, true);
   const valid = send("observe");
   const restricted = createSimulationClient({
@@ -227,6 +250,9 @@ test("application consumes authenticated simulator responses and rejects incompa
     responseVersion: MC32_SIMULATION_VERSION,
     execute: () => valid,
     validateResponse: validateMc32Response,
+    openSession: () => ({ response: valid, session: null }),
+    validateSession: validateMc32Session,
+    now: () => now,
   });
   const restrictedInput = request("observe");
   assert.throws(
@@ -259,6 +285,9 @@ test("application consumes authenticated simulator responses and rejects incompa
       responseVersion: MC32_SIMULATION_VERSION,
       execute: () => ({ ...valid, ...defect }),
       validateResponse: validateMc32Response,
+      openSession: () => ({ response: { ...valid, ...defect }, session: null }),
+      validateSession: validateMc32Session,
+      now: () => now,
     });
     const input = request("observe");
     assert.throws(
@@ -281,6 +310,12 @@ test("application consumes authenticated simulator responses and rejects incompa
         return { ...base, ok: false, error };
       },
       validateResponse: validateMc32Response,
+      openSession: () => {
+        const { result: _result, ...base } = valid;
+        return { response: { ...base, ok: false, error }, session: null };
+      },
+      validateSession: validateMc32Session,
+      now: () => now,
     });
     const input = request("observe");
     assert.throws(
@@ -292,7 +327,7 @@ test("application consumes authenticated simulator responses and rejects incompa
       true,
     );
   }
-  const mismatch = request("safety-stop");
+  let mismatch = request("safety-stop");
   assert.equal(
     execute(
       "operator",
@@ -304,6 +339,7 @@ test("application consumes authenticated simulator responses and rejects incompa
     "INVALID_PAYLOAD",
   );
   assert.equal(send("observe").result.emergencyStop, false);
+  mismatch = request("safety-stop");
   assert.equal(
     client.request("operator", mismatch.body, mismatch.signature).ok,
     true,
@@ -330,6 +366,9 @@ test("application consumes authenticated simulator responses and rejects incompa
       return observer.executeContract(...args);
     },
     validateResponse: validateMc32Response,
+    openSession: observer.openSession.bind(observer),
+    validateSession: validateMc32Session,
+    now: () => now,
   });
   const observerRequest = (action: string, extra = {}) => {
     const body = JSON.stringify({
@@ -364,7 +403,7 @@ test("application consumes authenticated simulator responses and rejects incompa
     /CAPABILITY_NOT_GRANTED/,
   );
   assert.throws(() => observerRequest("reset"), /CAPABILITY_NOT_GRANTED/);
-  assert.equal(observerDispatches, 1);
+  assert.equal(observerDispatches, 0);
   const bypass = JSON.stringify({
     version: 1,
     deviceId: observer.deviceId,
@@ -382,6 +421,8 @@ test("application consumes authenticated simulator responses and rejects incompa
   const bypassSignature = createHmac("sha256", observerKey)
     .update("observer\0")
     .update(bypass)
+    .update("\0")
+    .update(observerClient.sessionId())
     .digest();
   assert.equal(
     observer.executeContract(
@@ -390,6 +431,7 @@ test("application consumes authenticated simulator responses and rejects incompa
       bypassSignature,
       "configure",
       MC32_SIMULATION_VERSION,
+      observerClient.sessionId(),
     ).error,
     "FORBIDDEN",
   );

@@ -1,7 +1,9 @@
 import { strict as assert } from "node:assert";
-import { createHmac, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { AuthenticatedSimulation } from "../sim/authenticated-simulation.js";
+import { MC32_SIMULATION_VERSION } from "@omi/marine-data-contract";
+import { openTestSession, signTestRequest } from "./mc32-test-session.js";
 
 test("simulated stop recovery fails closed and consumes denied request nonces", () => {
   const key = randomBytes(32);
@@ -30,6 +32,7 @@ test("simulated stop recovery fails closed and consumes denied request nonces", 
       ready,
       () => true,
     );
+    const session = openTestSession(sim, "operator", key);
     const request = (action: string, nonce: string) => {
       const body = JSON.stringify({
         version: 1,
@@ -44,25 +47,25 @@ test("simulated stop recovery fails closed and consumes denied request nonces", 
       });
       return {
         body,
-        signature: createHmac("sha256", key)
-          .update("operator\0")
-          .update(body)
-          .digest(),
+        signature: signTestRequest("operator", key, body, session),
       };
     };
     const stop = request("safety-stop", "a");
-    assert.equal(sim.execute("operator", stop.body, stop.signature), "OK");
+    assert.equal(
+      sim.execute("operator", stop.body, stop.signature, session),
+      "OK",
+    );
     const reset = request("reset", "b");
     assert.equal(
       sim.execute("operator", reset.body, randomBytes(32)),
       "UNAUTHENTICATED",
     );
     assert.equal(
-      sim.execute("operator", reset.body, reset.signature),
+      sim.execute("operator", reset.body, reset.signature, session),
       "SAFETY_RECOVERY_DENIED",
     );
     assert.equal(
-      sim.execute("operator", reset.body, reset.signature),
+      sim.execute("operator", reset.body, reset.signature, session),
       "REPLAY",
     );
     const secondReset = request("reset", "d");
@@ -71,17 +74,19 @@ test("simulated stop recovery fails closed and consumes denied request nonces", 
       secondReset.body,
       secondReset.signature,
       "reset",
-      2,
+      MC32_SIMULATION_VERSION,
+      session,
     );
-    assert.equal(denied.response.version, 2);
+    assert.equal(denied.response.version, 3);
     assert.equal(denied.response.ok, false);
     if (!denied.response.ok)
       assert.equal(denied.response.error, "SAFETY_RECOVERY_DENIED");
     assert.equal(denied.event, null);
     const observe = request("observe", "c");
     assert.equal(
-      JSON.parse(sim.execute("operator", observe.body, observe.signature))
-        .emergencyStop,
+      JSON.parse(
+        sim.execute("operator", observe.body, observe.signature, session),
+      ).emergencyStop,
       true,
     );
   }
@@ -93,6 +98,7 @@ test("simulated stop recovery fails closed and consumes denied request nonces", 
     () => healthy,
     () => true,
   );
+  const session = openTestSession(sim, "operator", key);
   const send = (action: string, nonce: string) => {
     const body = JSON.stringify({
       version: 1,
@@ -108,7 +114,8 @@ test("simulated stop recovery fails closed and consumes denied request nonces", 
     return sim.execute(
       "operator",
       body,
-      createHmac("sha256", key).update("operator\0").update(body).digest(),
+      signTestRequest("operator", key, body, session),
+      session,
     );
   };
   assert.equal(send("safety-stop", "a"), "OK");
@@ -126,16 +133,28 @@ test("nonce replay is isolated per signing principal", () => {
     new Map([
       [
         "first",
-        { key: firstKey, actions: ["stop" as const], expiresAt: 2_000_000 },
+        {
+          key: firstKey,
+          actions: ["stop" as const, "observe" as const],
+          expiresAt: 2_000_000,
+        },
       ],
       [
         "second",
-        { key: secondKey, actions: ["stop" as const], expiresAt: 2_000_000 },
+        {
+          key: secondKey,
+          actions: ["stop" as const, "observe" as const],
+          expiresAt: 2_000_000,
+        },
       ],
     ]),
     { latitude: 0, longitude: 0 },
     () => 1_000_000,
   );
+  const sessions = new Map([
+    ["first", openTestSession(sim, "first", firstKey)],
+    ["second", openTestSession(sim, "second", secondKey)],
+  ]);
   const body = JSON.stringify({
     version: 1,
     deviceId: sim.deviceId,
@@ -151,11 +170,8 @@ test("nonce replay is isolated per signing principal", () => {
     sim.execute(
       principal,
       body,
-      createHmac("sha256", key)
-        .update(principal)
-        .update("\0")
-        .update(body)
-        .digest(),
+      signTestRequest(principal, key, body, sessions.get(principal)!),
+      sessions.get(principal),
     );
   assert.equal(send("first", firstKey), "OK");
   assert.equal(send("second", secondKey), "OK");
