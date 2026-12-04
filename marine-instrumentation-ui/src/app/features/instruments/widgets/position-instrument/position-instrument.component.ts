@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { toSignal } from '@angular/core/rxjs-interop';
 import { PATHS } from '@omi/marine-data-contract';
 import { DatapointStoreService } from '../../../../state/datapoints/datapoint-store.service';
@@ -9,9 +9,7 @@ function formatCoord(decimal: number, isLat: boolean): string {
   const abs = Math.abs(decimal);
   const deg = Math.floor(abs);
   const min = (abs - deg) * 60;
-  const suffix = isLat
-    ? decimal >= 0 ? 'N' : 'S'
-    : decimal >= 0 ? 'E' : 'W';
+  const suffix = isLat ? (decimal >= 0 ? 'N' : 'S') : decimal >= 0 ? 'E' : 'W';
   const pad = isLat ? 2 : 3;
   return `${String(deg).padStart(pad, '0')}° ${min.toFixed(3)}' ${suffix}`;
 }
@@ -19,7 +17,7 @@ function formatCoord(decimal: number, isLat: boolean): string {
 @Component({
   selector: 'app-position-instrument',
   standalone: true,
-  imports: [CommonModule, AppInstrumentCardComponent],
+  imports: [AppInstrumentCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-instrument-card
@@ -33,7 +31,9 @@ function formatCoord(decimal: number, isLat: boolean): string {
   `,
   styles: [
     `
-    :host { display: block; }
+      :host {
+        display: block;
+      }
     `,
   ],
 })

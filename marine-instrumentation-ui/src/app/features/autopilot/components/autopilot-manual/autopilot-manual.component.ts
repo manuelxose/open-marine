@@ -10,7 +10,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { toSignal } from '@angular/core/rxjs-interop';
 import { LanguageService } from '../../../../core/services/language.service';
 import { AUTOPILOT_MANUAL, ManualBlock, ManualSection } from './autopilot-manual.content';
@@ -23,7 +23,7 @@ import { AUTOPILOT_MANUAL, ManualBlock, ManualSection } from './autopilot-manual
 @Component({
   selector: 'app-autopilot-manual',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="man" role="dialog" aria-modal="true" (click)="onBackdrop($event)">
@@ -36,7 +36,9 @@ import { AUTOPILOT_MANUAL, ManualBlock, ManualSection } from './autopilot-manual
               <span class="man__subtitle">{{ doc().subtitle }}</span>
             </div>
           </div>
-          <button class="man__close" (click)="close.emit()" [attr.aria-label]="doc().ui.close">✕</button>
+          <button class="man__close" (click)="close.emit()" [attr.aria-label]="doc().ui.close">
+            ✕
+          </button>
         </header>
 
         <div class="man__search">
@@ -53,49 +55,69 @@ import { AUTOPILOT_MANUAL, ManualBlock, ManualSection } from './autopilot-manual
           <!-- Table of contents -->
           <nav class="man__toc">
             <span class="man__toc-hd">{{ doc().ui.contents }}</span>
-            <button
-              class="man__toc-item"
-              *ngFor="let s of sections()"
-              (click)="scrollTo(s.id)"
-            >
-              <span class="man__toc-icon">{{ s.icon }}</span>{{ s.title }}
-            </button>
+            @for (s of sections(); track s) {
+              <button class="man__toc-item" (click)="scrollTo(s.id)">
+                <span class="man__toc-icon">{{ s.icon }}</span
+                >{{ s.title }}
+              </button>
+            }
           </nav>
 
           <!-- Sections -->
           <div class="man__content" #content>
-            <p class="man__empty" *ngIf="!sections().length">{{ doc().ui.empty }}</p>
+            @if (!sections().length) {
+              <p class="man__empty">{{ doc().ui.empty }}</p>
+            }
 
-            <section class="man__sec" *ngFor="let s of sections()" [attr.id]="'man-' + s.id">
-              <h3 class="man__sec-hd"><span class="man__sec-icon">{{ s.icon }}</span>{{ s.title }}</h3>
-
-              <ng-container *ngFor="let b of s.blocks" [ngSwitch]="b.k">
-                <p class="man__p" *ngSwitchCase="'p'">{{ textOf(b) }}</p>
-
-                <ul class="man__ul" *ngSwitchCase="'ul'">
-                  <li *ngFor="let it of itemsOf(b)">{{ it }}</li>
-                </ul>
-
-                <ol class="man__steps" *ngSwitchCase="'steps'">
-                  <li *ngFor="let it of itemsOf(b)">{{ it }}</li>
-                </ol>
-
-                <div class="man__note" *ngSwitchCase="'note'">
-                  <span class="man__note-icon">ℹ️</span><span>{{ textOf(b) }}</span>
-                </div>
-
-                <div class="man__warn" *ngSwitchCase="'warn'">
-                  <span class="man__note-icon">⚠️</span><span>{{ textOf(b) }}</span>
-                </div>
-
-                <dl class="man__spec" *ngSwitchCase="'spec'">
-                  <div class="man__spec-row" *ngFor="let r of rowsOf(b)">
-                    <dt>{{ r.label }}</dt>
-                    <dd>{{ r.value }}</dd>
-                  </div>
-                </dl>
-              </ng-container>
-            </section>
+            @for (s of sections(); track s) {
+              <section class="man__sec" [attr.id]="'man-' + s.id">
+                <h3 class="man__sec-hd">
+                  <span class="man__sec-icon">{{ s.icon }}</span
+                  >{{ s.title }}
+                </h3>
+                @for (b of s.blocks; track b) {
+                  @switch (b.k) {
+                    @case ('p') {
+                      <p class="man__p">{{ textOf(b) }}</p>
+                    }
+                    @case ('ul') {
+                      <ul class="man__ul">
+                        @for (it of itemsOf(b); track it) {
+                          <li>{{ it }}</li>
+                        }
+                      </ul>
+                    }
+                    @case ('steps') {
+                      <ol class="man__steps">
+                        @for (it of itemsOf(b); track it) {
+                          <li>{{ it }}</li>
+                        }
+                      </ol>
+                    }
+                    @case ('note') {
+                      <div class="man__note">
+                        <span class="man__note-icon">ℹ️</span><span>{{ textOf(b) }}</span>
+                      </div>
+                    }
+                    @case ('warn') {
+                      <div class="man__warn">
+                        <span class="man__note-icon">⚠️</span><span>{{ textOf(b) }}</span>
+                      </div>
+                    }
+                    @case ('spec') {
+                      <dl class="man__spec">
+                        @for (r of rowsOf(b); track r) {
+                          <div class="man__spec-row">
+                            <dt>{{ r.label }}</dt>
+                            <dd>{{ r.value }}</dd>
+                          </div>
+                        }
+                      </dl>
+                    }
+                  }
+                }
+              </section>
+            }
           </div>
         </div>
       </div>

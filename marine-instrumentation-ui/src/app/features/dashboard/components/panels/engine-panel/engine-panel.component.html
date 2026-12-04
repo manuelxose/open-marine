@@ -2,22 +2,28 @@
   <omi-gb-bezel class="panel-bezel" [quality]="panelQuality">
     <div class="engine-content">
       <!-- RPM Hero Display -->
-      <div class="rpm-hero" *ngIf="vm.metrics[0] as rpmMetric">
-        <span class="rpm-label">{{ rpmMetric.label | translate }}</span>
-        <div class="rpm-value-group">
-          <span class="rpm-value">{{ displayValue(rpmMetric.value) }}</span>
-          <span class="rpm-unit" *ngIf="showUnit(rpmMetric.value)">{{ rpmMetric.unit }}</span>
+      @if (vm.metrics[0]; as rpmMetric) {
+        <div class="rpm-hero">
+          <span class="rpm-label">{{ rpmMetric.label | translate }}</span>
+          <div class="rpm-value-group">
+            <span class="rpm-value">{{ displayValue(rpmMetric.value) }}</span>
+            @if (showUnit(rpmMetric.value)) {
+              <span class="rpm-unit">{{ rpmMetric.unit }}</span>
+            }
+          </div>
+          @if (vm.series && vm.series.length > 0) {
+            <div class="rpm-trend">
+              <app-shared-sparkline
+                [data]="vm.series"
+                [width]="200"
+                [height]="40"
+                stroke="var(--nord-13)"
+                mode="scope"
+              ></app-shared-sparkline>
+            </div>
+          }
         </div>
-        <div class="rpm-trend" *ngIf="vm.series && vm.series.length > 0">
-          <app-shared-sparkline
-            [data]="vm.series"
-            [width]="200"
-            [height]="40"
-            stroke="var(--nord-13)"
-            mode="scope"
-          ></app-shared-sparkline>
-        </div>
-      </div>
+      }
 
       <!-- Fuel Level Bar -->
       <div class="fuel-bar-container">
@@ -36,13 +42,17 @@
 
       <!-- Secondary Metrics -->
       <div class="engine-metrics">
-        <div class="engine-metric" *ngFor="let m of vm.metrics | slice: 1; trackBy: trackByMetric">
-          <span class="engine-metric-label">{{ m.label | translate }}</span>
-          <div class="engine-metric-reading">
-            <span class="engine-metric-value">{{ displayValue(m.value) }}</span>
-            <span class="engine-metric-unit" *ngIf="showUnit(m.value)">{{ m.unit }}</span>
+        @for (m of vm.metrics | slice: 1; track trackByMetric($index, m)) {
+          <div class="engine-metric">
+            <span class="engine-metric-label">{{ m.label | translate }}</span>
+            <div class="engine-metric-reading">
+              <span class="engine-metric-value">{{ displayValue(m.value) }}</span>
+              @if (showUnit(m.value)) {
+                <span class="engine-metric-unit">{{ m.unit }}</span>
+              }
+            </div>
           </div>
-        </div>
+        }
       </div>
     </div>
   </omi-gb-bezel>

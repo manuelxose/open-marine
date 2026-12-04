@@ -5,7 +5,10 @@ import { combineLatest, map, scan, startWith, timer } from 'rxjs';
 import { PATHS } from '@omi/marine-data-contract';
 import { DatapointStoreService } from '../../../../state/datapoints/datapoint-store.service';
 import { GbInstrumentBezelComponent } from '../../../../shared/components/gb-instrument-bezel/gb-instrument-bezel.component';
-import { DataQualityService, type DataQuality } from '../../../../shared/services/data-quality.service';
+import {
+  DataQualityService,
+  type DataQuality,
+} from '../../../../shared/services/data-quality.service';
 
 interface DepthPoint {
   value: number;
@@ -55,25 +58,37 @@ interface DepthView {
               </linearGradient>
 
               <pattern id="gridPattern" width="20" height="20" patternUnits="userSpaceOnUse">
-                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="color-mix(in srgb, var(--gb-text-value) 8%, transparent)" stroke-width="0.5" />
+                <path
+                  d="M 20 0 L 0 0 0 20"
+                  fill="none"
+                  stroke="color-mix(in srgb, var(--gb-text-value) 8%, transparent)"
+                  stroke-width="0.5"
+                />
               </pattern>
             </defs>
 
             <rect x="0" y="0" width="100" height="100" fill="url(#gridPattern)" />
 
             <g class="grid-group">
-              <ng-container *ngFor="let tick of view().scaleTicks">
-                <line
-                  x1="0"
-                  [attr.y1]="(tick / view().scaleMax) * 100"
-                  x2="100"
-                  [attr.y2]="(tick / view().scaleMax) * 100"
-                  class="grid-line"
-                />
-                <text x="98" [attr.y]="(tick / view().scaleMax) * 100 - 2" class="grid-label" text-anchor="end">
-                  {{ tick }}m
-                </text>
-              </ng-container>
+              @for (tick of view().scaleTicks; track tick) {
+                <ng-container>
+                  <line
+                    x1="0"
+                    [attr.y1]="(tick / view().scaleMax) * 100"
+                    x2="100"
+                    [attr.y2]="(tick / view().scaleMax) * 100"
+                    class="grid-line"
+                  />
+                  <text
+                    x="98"
+                    [attr.y]="(tick / view().scaleMax) * 100 - 2"
+                    class="grid-label"
+                    text-anchor="end"
+                  >
+                    {{ tick }}m
+                  </text>
+                </ng-container>
+              }
             </g>
 
             <path
@@ -82,26 +97,38 @@ interface DepthView {
               class="sonar-fill"
             />
 
-            <path [attr.d]="view().graphLinePath" class="sonar-bottom-line" [class.alarm-stroke]="view().isShallow" />
+            <path
+              [attr.d]="view().graphLinePath"
+              class="sonar-bottom-line"
+              [class.alarm-stroke]="view().isShallow"
+            />
             <line x1="0" y1="0" x2="100" y2="0" class="surface-line" />
           </svg>
         </div>
 
         <div class="data-overlay">
           <div class="primary-readout" [class.danger]="view().isShallow">
-            <span class="value gb-display-value gb-display-value--xl">{{ view().currentValue }}</span>
+            <span class="value gb-display-value gb-display-value--xl">{{
+              view().currentValue
+            }}</span>
             <span class="unit gb-display-unit">{{ view().unit }}</span>
           </div>
 
           <div class="status-badges">
             <div class="badge scale-badge gb-display-unit">RNG: {{ view().scaleMax }}m</div>
-            <div *ngIf="view().isShallow" class="badge alarm-badge gb-display-unit">SHALLOW</div>
+            @if (view().isShallow) {
+              <div class="badge alarm-badge gb-display-unit">SHALLOW</div>
+            }
           </div>
         </div>
 
         <div class="meta-row">
-          <span class="gb-instrument-label" *ngIf="view().source">{{ view().source }}</span>
-          <span class="gb-display-unit" *ngIf="view().age !== null">{{ view().age | number:'1.1-1' }}s</span>
+          @if (view().source) {
+            <span class="gb-instrument-label">{{ view().source }}</span>
+          }
+          @if (view().age !== null) {
+            <span class="gb-display-unit">{{ view().age | number: '1.1-1' }}s</span>
+          }
         </div>
       </div>
     </omi-gb-bezel>
@@ -150,7 +177,9 @@ export class DepthWidgetComponent {
       const quality: DataQuality = isShallow && baseQuality === 'good' ? 'warn' : baseQuality;
 
       const maxHistValue = Math.max(...history.map((p) => p.value), 0.1);
-      const scaleMax = this.STANDARD_RANGES.find((value) => value >= maxHistValue * 1.1) ?? Math.ceil(maxHistValue);
+      const scaleMax =
+        this.STANDARD_RANGES.find((value) => value >= maxHistValue * 1.1) ??
+        Math.ceil(maxHistValue);
       const scaleTicks = [0.25, 0.5, 0.75].map((factor) => Math.round(scaleMax * factor));
 
       const stepX = 100 / (this.HISTORY_POINTS - 1);
@@ -177,7 +206,9 @@ export class DepthWidgetComponent {
         scaleMax,
         scaleTicks,
         isShallow,
-        ariaLabel: isStale ? 'Depth sonar. Data stale.' : `Depth sonar ${current.value.toFixed(1)} meters.`,
+        ariaLabel: isStale
+          ? 'Depth sonar. Data stale.'
+          : `Depth sonar ${current.value.toFixed(1)} meters.`,
       } satisfies DepthView;
     }),
   );

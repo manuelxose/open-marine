@@ -11,7 +11,7 @@ import {
   PLATFORM_ID,
   inject,
 } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import type { HistoryPoint } from '../../../core/models/datapoint.models';
 
 /**
@@ -24,7 +24,7 @@ import type { HistoryPoint } from '../../../core/models/datapoint.models';
 @Component({
   selector: 'app-shared-sparkline',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './sparkline.component.html',
   styleUrls: ['./sparkline.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

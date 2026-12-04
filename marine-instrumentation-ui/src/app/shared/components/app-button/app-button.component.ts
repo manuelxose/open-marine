@@ -1,14 +1,15 @@
 import { Component, EventEmitter, Input, Output, booleanAttribute } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { AppIconComponent, IconName } from '../app-icon/app-icon.component';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'warning' | 'ghost' | 'outline' | 'link';
+export type ButtonVariant =
+  'primary' | 'secondary' | 'danger' | 'warning' | 'ghost' | 'outline' | 'link';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 @Component({
   selector: 'app-button',
   standalone: true,
-  imports: [CommonModule, AppIconComponent],
+  imports: [AppIconComponent],
   template: `
     <button
       type="button"
@@ -19,19 +20,27 @@ export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
       [disabled]="disabled || loading"
       (click)="onClick($event)"
     >
-      <span *ngIf="loading" class="spinner" aria-hidden="true"></span>
-      <app-icon *ngIf="leftIcon && !loading" [name]="leftIcon" [size]="iconSize"></app-icon>
-      <span class="label" *ngIf="label || (loading && loadingLabel)">{{ loading ? (loadingLabel || label) : label }}</span>
+      @if (loading) {
+        <span class="spinner" aria-hidden="true"></span>
+      }
+      @if (leftIcon && !loading) {
+        <app-icon [name]="leftIcon" [size]="iconSize"></app-icon>
+      }
+      @if (label || (loading && loadingLabel)) {
+        <span class="label">{{ loading ? loadingLabel || label : label }}</span>
+      }
       <ng-content></ng-content>
-      <app-icon *ngIf="iconRight && !loading" [name]="iconRight" [size]="iconSize"></app-icon>
+      @if (iconRight && !loading) {
+        <app-icon [name]="iconRight" [size]="iconSize"></app-icon>
+      }
     </button>
   `,
-  styleUrls: ['./app-button.component.css']
+  styleUrls: ['./app-button.component.css'],
 })
 export class AppButtonComponent {
   @Input() variant: ButtonVariant = 'primary';
   @Input() size: ButtonSize = 'md';
-  
+
   @Input({ transform: booleanAttribute }) disabled = false;
   @Input({ transform: booleanAttribute }) loading = false;
   @Input({ transform: booleanAttribute }) active = false;
@@ -47,11 +56,16 @@ export class AppButtonComponent {
 
   get iconSize(): number {
     switch (this.size) {
-      case 'xs': return 14;
-      case 'sm': return 16;
-      case 'lg': return 24;
-      case 'xl': return 28;
-      default: return 20; // md
+      case 'xs':
+        return 14;
+      case 'sm':
+        return 16;
+      case 'lg':
+        return 24;
+      case 'xl':
+        return 28;
+      default:
+        return 20; // md
     }
   }
 

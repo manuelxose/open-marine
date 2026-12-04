@@ -6,7 +6,7 @@ import {
   OnDestroy,
   inject,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Subscription } from 'rxjs';
 import { PATHS } from '@omi/marine-data-contract';
 import { DatapointStoreService } from '../../../../state/datapoints/datapoint-store.service';
@@ -17,7 +17,7 @@ type DataQuality = 'good' | 'stale' | 'missing';
 @Component({
   selector: 'omi-instrument-widget',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -31,16 +31,19 @@ type DataQuality = 'good' | 'stale' | 'missing';
 
       <div class="instrument-tile__gauge">
         <!-- Linear bar for analog-linear -->
-        <div
-          class="instrument-tile__bar-track"
-          *ngIf="config.displayType === 'analog-linear' && config.minValue != null && config.maxValue != null"
-        >
-          <div
-            class="instrument-tile__bar-fill"
-            [style.width.%]="barPercent"
-            [attr.data-level]="barLevel"
-          ></div>
-        </div>
+        @if (
+          config.displayType === 'analog-linear' &&
+          config.minValue != null &&
+          config.maxValue != null
+        ) {
+          <div class="instrument-tile__bar-track">
+            <div
+              class="instrument-tile__bar-fill"
+              [style.width.%]="barPercent"
+              [attr.data-level]="barLevel"
+            ></div>
+          </div>
+        }
       </div>
 
       <div class="instrument-tile__value-group">
@@ -246,16 +249,11 @@ export class InstrumentWidgetComponent implements OnInit, OnDestroy {
   }
 
   get barPercent(): number {
-    if (
-      this.rawValue === null ||
-      this.config.minValue == null ||
-      this.config.maxValue == null
-    )
+    if (this.rawValue === null || this.config.minValue == null || this.config.maxValue == null)
       return 0;
     const range = this.config.maxValue - this.config.minValue;
     if (range <= 0) return 0;
-    const pct =
-      ((this.rawValue - this.config.minValue) / range) * 100;
+    const pct = ((this.rawValue - this.config.minValue) / range) * 100;
     return Math.max(0, Math.min(100, pct));
   }
 
@@ -263,8 +261,7 @@ export class InstrumentWidgetComponent implements OnInit, OnDestroy {
     if (this.rawValue === null) return 'ok';
     if (
       (this.config.dangerLow != null && this.rawValue <= this.config.dangerLow) ||
-      (this.config.dangerHigh != null &&
-        this.rawValue >= this.config.dangerHigh)
+      (this.config.dangerHigh != null && this.rawValue >= this.config.dangerHigh)
     )
       return 'danger';
     if (
@@ -292,9 +289,10 @@ export class InstrumentWidgetComponent implements OnInit, OnDestroy {
           return;
         }
         this.rawValue = this.toDisplayUnits(val);
-        this.timestamp = typeof dp.timestamp === 'string'
-          ? Date.parse(dp.timestamp)
-          : (dp.timestamp as unknown as number);
+        this.timestamp =
+          typeof dp.timestamp === 'string'
+            ? Date.parse(dp.timestamp)
+            : (dp.timestamp as unknown as number);
 
         const age = Date.now() - this.timestamp;
         this.quality = age > this.STALE_MS ? 'stale' : 'good';

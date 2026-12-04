@@ -31,34 +31,53 @@
           filter="url(#glowBatt)"
         />
 
-        <text x="100" y="95" class="value-main" [attr.fill]="view().statusColor">{{ view().voltage }}</text>
+        <text x="100" y="95" class="value-main" [attr.fill]="view().statusColor">
+          {{ view().voltage }}
+        </text>
         <text x="100" y="115" class="unit-label">VOLTS</text>
 
-        <path
-          *ngIf="view().isCharging && !view().isStale"
-          d="M100 60 L105 50 L95 50 Z"
-          fill="var(--gb-data-good)"
-          transform="translate(0, -10)"
-        />
+        @if (view().isCharging && !view().isStale) {
+          <path
+            d="M100 60 L105 50 L95 50 Z"
+            fill="var(--gb-data-good)"
+            transform="translate(0, -10)"
+          />
+        }
       </svg>
     </div>
 
     <div class="bottom-stats">
       <div class="stat-item">
         <span class="label gb-instrument-label">CURRENT</span>
-        <span class="val gb-display-value gb-display-value--sm" [class.charging]="view().isCharging" [class.discharging]="!view().isCharging">
-          {{ view().current }}<ng-container *ngIf="view().current !== '---'"> A</ng-container>
+        <span
+          class="val gb-display-value gb-display-value--sm"
+          [class.charging]="view().isCharging"
+          [class.discharging]="!view().isCharging"
+        >
+          {{ view().current }}
+          @if (view().current !== '---') {
+            A
+          }
         </span>
       </div>
       <div class="stat-item">
         <span class="label gb-instrument-label">SOC</span>
-        <span class="val gb-display-value gb-display-value--sm">{{ view().socStr }}<ng-container *ngIf="view().socStr !== '---'">%</ng-container></span>
+        <span class="val gb-display-value gb-display-value--sm"
+          >{{ view().socStr }}
+          @if (view().socStr !== '---') {
+            %
+          }
+        </span>
       </div>
     </div>
 
     <div class="meta-row">
-      <span class="gb-instrument-label" *ngIf="view().source">{{ view().source }}</span>
-      <span class="gb-display-unit" *ngIf="view().age !== null">{{ view().age | number:'1.1-1' }}s</span>
+      @if (view().source) {
+        <span class="gb-instrument-label">{{ view().source }}</span>
+      }
+      @if (view().age !== null) {
+        <span class="gb-display-unit">{{ view().age | number: '1.1-1' }}s</span>
+      }
     </div>
   </div>
 </omi-gb-bezel>

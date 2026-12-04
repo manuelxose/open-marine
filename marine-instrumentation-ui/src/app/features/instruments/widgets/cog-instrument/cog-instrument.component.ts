@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { toSignal } from '@angular/core/rxjs-interop';
 import { PATHS } from '@omi/marine-data-contract';
 import { DatapointStoreService } from '../../../../state/datapoints/datapoint-store.service';
@@ -8,7 +8,7 @@ import { AppInstrumentCardComponent } from '../../../../shared/components/app-in
 @Component({
   selector: 'app-cog-instrument',
   standalone: true,
-  imports: [CommonModule, AppInstrumentCardComponent],
+  imports: [AppInstrumentCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-instrument-card
@@ -21,7 +21,9 @@ import { AppInstrumentCardComponent } from '../../../../shared/components/app-in
   `,
   styles: [
     `
-    :host { display: block; }
+      :host {
+        display: block;
+      }
     `,
   ],
 })

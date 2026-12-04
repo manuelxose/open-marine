@@ -13,152 +13,156 @@ import { PATHS } from '@omi/marine-data-contract';
   imports: [CommonModule, DegreesPipe, TranslatePipe],
   template: `
     <div class="ap-console-wrapper">
-      <div class="disconnected-overlay" *ngIf="!(facade.isConnected$ | async)">
-        <span class="icon">⚠️</span>
-        <span class="text">{{ 'autopilot.disconnected' | translate }}</span>
-      </div>
+      @if (!(facade.isConnected$ | async)) {
+        <div class="disconnected-overlay">
+          <span class="icon">⚠️</span>
+          <span class="text">{{ 'autopilot.disconnected' | translate }}</span>
+        </div>
+      }
 
-      <div
-        class="ap-console"
-        *ngIf="facade.state$ | async as state"
-        [class.disabled]="!(facade.isConnected$ | async)"
-      >
-        <!-- Status Badge + Engage Button -->
-        <div class="ap-header">
-          <div class="ap-status" [class.engaged]="state !== 'standby'">
-            <div class="status-indicator"></div>
-            <div class="status-text">
-              <span class="label">{{ 'autopilot.console.status' | translate }}</span>
-              <span class="value">{{ stateLabelKey(state) | translate }}</span>
+      @if (facade.state$ | async; as state) {
+        <div class="ap-console" [class.disabled]="!(facade.isConnected$ | async)">
+          <!-- Status Badge + Engage Button -->
+          <div class="ap-header">
+            <div class="ap-status" [class.engaged]="state !== 'standby'">
+              <div class="status-indicator"></div>
+              <div class="status-text">
+                <span class="label">{{ 'autopilot.console.status' | translate }}</span>
+                <span class="value">{{ stateLabelKey(state) | translate }}</span>
+              </div>
+            </div>
+            <button
+              class="engage-btn"
+              [class.engage-btn--engaged]="state !== 'standby' && state !== 'fault'"
+              [class.engage-btn--fault]="state === 'fault'"
+              (click)="onEngageToggle(state)"
+              [attr.aria-label]="engageLabelKey(state) | translate"
+            >
+              {{ engageLabelKey(state) | translate }}
+            </button>
+          </div>
+          <!-- Panel-level ALERTS band (fault/hazard/no-go/off-course) lives on the
+          autopilot page; the console keeps only control-local command feedback. -->
+          @if (facade.commandError$ | async; as commandError) {
+            <div class="ap-command-error">
+              {{ 'autopilot.command_rejected' | translate }} · {{ commandError }}
+            </div>
+          }
+          <!-- Target Display -->
+          <div class="ap-display">
+            <span class="ap-display__label">{{ 'autopilot.console.target' | translate }}</span>
+            <div class="ap-display__value-row">
+              @switch (state) {
+                @case ('wind') {
+                  <span class="ap-display__value gb-display-value--xl">
+                    {{ facade.targetWindAngle$ | async | degrees }}
+                  </span>
+                }
+                @default {
+                  <span class="ap-display__value gb-display-value--xl">
+                    {{ facade.targetHeadingTrue$ | async | degrees }}
+                  </span>
+                }
+              }
+              <span class="ap-display__unit gb-display-unit">{{
+                state === 'wind' ? '°AWA' : '°T'
+              }}</span>
             </div>
           </div>
-          <button
-            class="engage-btn"
-            [class.engage-btn--engaged]="state !== 'standby' && state !== 'fault'"
-            [class.engage-btn--fault]="state === 'fault'"
-            (click)="onEngageToggle(state)"
-            [attr.aria-label]="engageLabelKey(state) | translate"
-          >
-            {{ engageLabelKey(state) | translate }}
-          </button>
-        </div>
-
-        <!-- Panel-level ALERTS band (fault/hazard/no-go/off-course) lives on the
-             autopilot page; the console keeps only control-local command feedback. -->
-        <div class="ap-command-error" *ngIf="facade.commandError$ | async as commandError">
-          {{ 'autopilot.command_rejected' | translate }} · {{ commandError }}
-        </div>
-
-        <!-- Target Display -->
-        <div class="ap-display">
-          <span class="ap-display__label">{{ 'autopilot.console.target' | translate }}</span>
-          <div class="ap-display__value-row">
-            <ng-container [ngSwitch]="state">
-              <span *ngSwitchCase="'wind'" class="ap-display__value gb-display-value--xl">
-                {{ facade.targetWindAngle$ | async | degrees }}
-              </span>
-              <span *ngSwitchDefault class="ap-display__value gb-display-value--xl">
-                {{ facade.targetHeadingTrue$ | async | degrees }}
-              </span>
-            </ng-container>
-            <span class="ap-display__unit gb-display-unit">{{
-              state === 'wind' ? '°AWA' : '°T'
-            }}</span>
+          <!-- Dodge Buttons (±1° / ±10°) -->
+          @if (state === 'auto' || state === 'wind') {
+            <div class="ap-dodge">
+              <button
+                class="dodge-btn dodge-btn--port-big"
+                (click)="facade.adjustTarget(-10)"
+                aria-label="-10°"
+              >
+                ◀◀ 10°
+              </button>
+              <button
+                class="dodge-btn dodge-btn--port-small"
+                (click)="facade.adjustTarget(-1)"
+                aria-label="-1°"
+              >
+                ◀ 1°
+              </button>
+              <button
+                class="dodge-btn dodge-btn--stbd-small"
+                (click)="facade.adjustTarget(1)"
+                aria-label="+1°"
+              >
+                1° ▶
+              </button>
+              <button
+                class="dodge-btn dodge-btn--stbd-big"
+                (click)="facade.adjustTarget(10)"
+                aria-label="+10°"
+              >
+                10° ▶▶
+              </button>
+            </div>
+          }
+          <!-- Mode Selector -->
+          <div class="ap-modes" role="tablist">
+            <button
+              role="tab"
+              class="mode-btn"
+              [class.active]="state === 'auto'"
+              [attr.aria-selected]="state === 'auto'"
+              (click)="facade.engageAuto()"
+            >
+              {{ 'autopilot.console.modes.auto' | translate }}
+            </button>
+            <button
+              role="tab"
+              class="mode-btn"
+              [class.active]="state === 'wind'"
+              [attr.aria-selected]="state === 'wind'"
+              (click)="facade.engageWind()"
+            >
+              {{ 'autopilot.console.modes.wind' | translate }}
+            </button>
+            <button
+              role="tab"
+              class="mode-btn"
+              [class.active]="state === 'route'"
+              [attr.aria-selected]="state === 'route'"
+              (click)="facade.engageRoute()"
+            >
+              {{ 'autopilot.console.modes.route' | translate }}
+            </button>
           </div>
-        </div>
-
-        <!-- Dodge Buttons (±1° / ±10°) -->
-        <div class="ap-dodge" *ngIf="state === 'auto' || state === 'wind'">
-          <button
-            class="dodge-btn dodge-btn--port-big"
-            (click)="facade.adjustTarget(-10)"
-            aria-label="-10°"
-          >
-            ◀◀ 10°
-          </button>
-          <button
-            class="dodge-btn dodge-btn--port-small"
-            (click)="facade.adjustTarget(-1)"
-            aria-label="-1°"
-          >
-            ◀ 1°
-          </button>
-          <button
-            class="dodge-btn dodge-btn--stbd-small"
-            (click)="facade.adjustTarget(1)"
-            aria-label="+1°"
-          >
-            1° ▶
-          </button>
-          <button
-            class="dodge-btn dodge-btn--stbd-big"
-            (click)="facade.adjustTarget(10)"
-            aria-label="+10°"
-          >
-            10° ▶▶
-          </button>
-        </div>
-
-        <!-- Mode Selector -->
-        <div class="ap-modes" role="tablist">
-          <button
-            role="tab"
-            class="mode-btn"
-            [class.active]="state === 'auto'"
-            [attr.aria-selected]="state === 'auto'"
-            (click)="facade.engageAuto()"
-          >
-            {{ 'autopilot.console.modes.auto' | translate }}
-          </button>
-          <button
-            role="tab"
-            class="mode-btn"
-            [class.active]="state === 'wind'"
-            [attr.aria-selected]="state === 'wind'"
-            (click)="facade.engageWind()"
-          >
-            {{ 'autopilot.console.modes.wind' | translate }}
-          </button>
-          <button
-            role="tab"
-            class="mode-btn"
-            [class.active]="state === 'route'"
-            [attr.aria-selected]="state === 'route'"
-            (click)="facade.engageRoute()"
-          >
-            {{ 'autopilot.console.modes.route' | translate }}
-          </button>
-        </div>
-
-        <!-- Rudder Indicator -->
-        <div class="ap-rudder">
-          <span class="rudder-label">{{ 'autopilot.console.rudder' | translate }}</span>
-          <div class="rudder-track">
-            <div class="rudder-center"></div>
-            <div
-              class="rudder-indicator"
-              [style.transform]="'translateX(' + rudderAngle * 2 + 'px)'"
-            ></div>
+          <!-- Rudder Indicator -->
+          <div class="ap-rudder">
+            <span class="rudder-label">{{ 'autopilot.console.rudder' | translate }}</span>
+            <div class="rudder-track">
+              <div class="rudder-center"></div>
+              <div
+                class="rudder-indicator"
+                [style.transform]="'translateX(' + rudderAngle * 2 + 'px)'"
+              ></div>
+            </div>
+            <span class="rudder-value gb-display-value--sm"
+              >{{ rudderAngle | number: '1.0-1' }}°</span
+            >
           </div>
-          <span class="rudder-value gb-display-value--sm"
-            >{{ rudderAngle | number: '1.0-1' }}°</span
-          >
+          <!-- Route leg indicator (TRACK mode) -->
+          @if (state === 'route' && (facade.routeLength$ | async); as rLen) {
+            <div class="ap-route-leg">
+              @if (facade.routeComplete$ | async) {
+                <span class="ap-route-leg__complete">{{
+                  'autopilot.console.route_complete' | translate
+                }}</span>
+              } @else {
+                <span class="ap-route-leg__label">{{ 'autopilot.console.leg' | translate }}</span>
+                <span class="ap-route-leg__value"
+                  >{{ facade.routeActiveLeg$ | async }}/{{ rLen }}</span
+                >
+              }
+            </div>
+          }
         </div>
-
-        <!-- Route leg indicator (TRACK mode) -->
-        <div
-          class="ap-route-leg"
-          *ngIf="state === 'route' && (facade.routeLength$ | async) as rLen"
-        >
-          <ng-container *ngIf="facade.routeComplete$ | async; else legProgress">
-            <span class="ap-route-leg__complete">{{ 'autopilot.console.route_complete' | translate }}</span>
-          </ng-container>
-          <ng-template #legProgress>
-            <span class="ap-route-leg__label">{{ 'autopilot.console.leg' | translate }}</span>
-            <span class="ap-route-leg__value">{{ facade.routeActiveLeg$ | async }}/{{ rLen }}</span>
-          </ng-template>
-        </div>
-      </div>
+      }
       <!-- Close ap-console -->
     </div>
     <!-- Close ap-console-wrapper -->

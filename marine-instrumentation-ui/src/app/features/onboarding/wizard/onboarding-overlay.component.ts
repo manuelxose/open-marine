@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, inject, Signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
@@ -13,7 +13,6 @@ import { TourStepComponent } from './steps/tour-step.component';
   selector: 'app-onboarding-overlay',
   standalone: true,
   imports: [
-    CommonModule,
     TranslatePipe,
     WelcomeStepComponent,
     PreferencesStepComponent,
@@ -38,10 +37,18 @@ import { TourStepComponent } from './steps/tour-step.component';
         <!-- Step content -->
         <div class="step-content">
           @switch (currentStep()) {
-            @case (0) { <app-welcome-step (next)="next()" (skip)="skip()" /> }
-            @case (1) { <app-preferences-step (next)="next()" (back)="back()" /> }
-            @case (2) { <app-connection-step (next)="next()" (back)="back()" /> }
-            @case (3) { <app-tour-step (startTour)="startTour()" (skip)="finish()" /> }
+            @case (0) {
+              <app-welcome-step (next)="next()" (skip)="skip()" />
+            }
+            @case (1) {
+              <app-preferences-step (next)="next()" (back)="back()" />
+            }
+            @case (2) {
+              <app-connection-step (next)="next()" (back)="back()" />
+            }
+            @case (3) {
+              <app-tour-step (startTour)="startTour()" (skip)="finish()" />
+            }
           }
         </div>
 
@@ -67,8 +74,8 @@ export class OnboardingOverlayComponent {
   ];
 
   readonly currentStep: Signal<number | undefined> = toSignal(
-    this.onboarding.state$.pipe(map(s => s.currentStep)),
-    { initialValue: 0 }
+    this.onboarding.state$.pipe(map((s) => s.currentStep)),
+    { initialValue: 0 },
   );
 
   next(): void {

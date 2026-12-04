@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { AppButtonComponent } from '../../../../shared/components/app-button/app-button.component';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { GpxParser, GpxParseResult } from '../../utils/gpx-parser';
@@ -7,11 +7,11 @@ import { GpxParser, GpxParseResult } from '../../utils/gpx-parser';
 @Component({
   selector: 'app-gpx-import',
   standalone: true,
-  imports: [CommonModule, AppButtonComponent, AppIconComponent],
+  imports: [AppButtonComponent, AppIconComponent],
   template: `
     <div class="gpx-import">
-      <div 
-        class="dropzone" 
+      <div
+        class="dropzone"
         [class.dragging]="dragging"
         (dragover)="onDragOver($event)"
         (dragleave)="onDragLeave($event)"
@@ -20,104 +20,116 @@ import { GpxParser, GpxParseResult } from '../../utils/gpx-parser';
         <app-icon name="arrow-up" size="48" class="upload-icon"></app-icon>
         <p>Drag & Drop GPX file here</p>
         <p class="or">OR</p>
-        <input 
-          type="file" 
-          #fileInput 
-          accept=".gpx,application/gpx+xml" 
-          (change)="onFileSelected($event)" 
-          style="display: none" 
+        <input
+          type="file"
+          #fileInput
+          accept=".gpx,application/gpx+xml"
+          (change)="onFileSelected($event)"
+          style="display: none"
         />
         <app-button variant="secondary" (click)="fileInput.click()">Browse File</app-button>
       </div>
 
-      <div *ngIf="error" class="error-msg">
-        <app-icon name="alert-triangle" size="16"></app-icon>
-        <span>{{ error }}</span>
-      </div>
-
-      <div *ngIf="readingProgress !== null || isParsing" class="progress-section">
-        <div class="progress-row">
-          <span>Parsing GPX...</span>
-          <span>{{ readingProgress ?? 100 }}%</span>
+      @if (error) {
+        <div class="error-msg">
+          <app-icon name="alert-triangle" size="16"></app-icon>
+          <span>{{ error }}</span>
         </div>
-        <div class="progress-bar">
-          <div class="progress-fill" [style.width.%]="readingProgress ?? 100"></div>
-        </div>
-      </div>
+      }
 
-      <div *ngIf="parseResult" class="preview-section">
-        <h4>Content Preview</h4>
-        <div class="preview-list">
+      @if (readingProgress !== null || isParsing) {
+        <div class="progress-section">
+          <div class="progress-row">
+            <span>Parsing GPX...</span>
+            <span>{{ readingProgress ?? 100 }}%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" [style.width.%]="readingProgress ?? 100"></div>
+          </div>
+        </div>
+      }
+
+      @if (parseResult) {
+        <div class="preview-section">
+          <h4>Content Preview</h4>
+          <div class="preview-list">
             <label class="preview-item" [class.disabled]="parseResult.waypoints.length === 0">
-                <input 
-                  type="checkbox"
-                  [checked]="selected.waypoints"
-                  [disabled]="parseResult.waypoints.length === 0"
-                  (change)="toggleSelection('waypoints', $event)"
-                />
-                <span class="preview-label">Waypoints</span>
-                <span class="preview-count">{{ parseResult.waypoints.length }}</span>
+              <input
+                type="checkbox"
+                [checked]="selected.waypoints"
+                [disabled]="parseResult.waypoints.length === 0"
+                (change)="toggleSelection('waypoints', $event)"
+              />
+              <span class="preview-label">Waypoints</span>
+              <span class="preview-count">{{ parseResult.waypoints.length }}</span>
             </label>
             <label class="preview-item" [class.disabled]="parseResult.routes.length === 0">
-                <input 
-                  type="checkbox"
-                  [checked]="selected.routes"
-                  [disabled]="parseResult.routes.length === 0"
-                  (change)="toggleSelection('routes', $event)"
-                />
-                <span class="preview-label">Routes</span>
-                <span class="preview-count">{{ parseResult.routes.length }}</span>
+              <input
+                type="checkbox"
+                [checked]="selected.routes"
+                [disabled]="parseResult.routes.length === 0"
+                (change)="toggleSelection('routes', $event)"
+              />
+              <span class="preview-label">Routes</span>
+              <span class="preview-count">{{ parseResult.routes.length }}</span>
             </label>
             <label class="preview-item" [class.disabled]="parseResult.tracks.length === 0">
-                <input 
-                  type="checkbox"
-                  [checked]="selected.tracks"
-                  [disabled]="parseResult.tracks.length === 0"
-                  (change)="toggleSelection('tracks', $event)"
-                />
-                <span class="preview-label">Tracks</span>
-                <span class="preview-count">{{ parseResult.tracks.length }}</span>
+              <input
+                type="checkbox"
+                [checked]="selected.tracks"
+                [disabled]="parseResult.tracks.length === 0"
+                (change)="toggleSelection('tracks', $event)"
+              />
+              <span class="preview-label">Tracks</span>
+              <span class="preview-count">{{ parseResult.tracks.length }}</span>
             </label>
-        </div>
-
-        <div class="actions">
+          </div>
+          <div class="actions">
             <app-button variant="ghost" (click)="cancel()">Cancel</app-button>
-            <app-button 
-                variant="primary" 
-                (click)="confirm()" 
-                [disabled]="selectedCount === 0 || isImporting || isParsing"
+            <app-button
+              variant="primary"
+              (click)="confirm()"
+              [disabled]="selectedCount === 0 || isImporting || isParsing"
             >
-                Import {{ selectedCount }} Items
+              Import {{ selectedCount }} Items
             </app-button>
+          </div>
         </div>
-      </div>
+      }
     </div>
   `,
-  styles: [`
-    .gpx-import {
-      display: flex;
-      flex-direction: column;
-      gap: 1.5rem;
-    }
-    .dropzone {
-      border: 2px dashed var(--border);
-      border-radius: 8px;
-      padding: 3rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 1rem;
-      background: var(--gb-bg-panel);
-      transition: all 0.2s;
-    }
-    .dropzone.dragging {
-      border-color: var(--gb-needle-secondary);
-      background: var(--surface-3);
-    }
-    .upload-icon { color: var(--gb-text-muted); }
-    .or { font-size: 0.75rem; color: var(--gb-text-muted); margin: 0; }
-    
-    .error-msg {
+  styles: [
+    `
+      .gpx-import {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+      .dropzone {
+        border: 2px dashed var(--border);
+        border-radius: 8px;
+        padding: 3rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+        background: var(--gb-bg-panel);
+        transition: all 0.2s;
+      }
+      .dropzone.dragging {
+        border-color: var(--gb-needle-secondary);
+        background: var(--surface-3);
+      }
+      .upload-icon {
+        color: var(--gb-text-muted);
+      }
+      .or {
+        font-size: 0.75rem;
+        color: var(--gb-text-muted);
+        margin: 0;
+      }
+
+      .error-msg {
         color: var(--error);
         background: var(--surface-error);
         padding: 0.75rem;
@@ -126,22 +138,25 @@ import { GpxParser, GpxParseResult } from '../../utils/gpx-parser';
         align-items: center;
         gap: 0.5rem;
         font-size: 0.875rem;
-    }
+      }
 
-    .preview-section {
+      .preview-section {
         border-top: 1px solid var(--border);
         padding-top: 1rem;
         animation: fadeIn 0.3s ease;
-    }
-    h4 { margin: 0 0 1rem 0; font-size: 1rem; }
-    
-    .preview-list {
+      }
+      h4 {
+        margin: 0 0 1rem 0;
+        font-size: 1rem;
+      }
+
+      .preview-list {
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
         margin-bottom: 1.5rem;
-    }
-    .preview-item {
+      }
+      .preview-item {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -151,55 +166,62 @@ import { GpxParser, GpxParseResult } from '../../utils/gpx-parser';
         background: var(--gb-bg-panel);
         border: 1px solid var(--border);
         font-size: 0.9rem;
-    }
-    .preview-item input {
+      }
+      .preview-item input {
         accent-color: var(--gb-needle-secondary);
-    }
-    .preview-label {
+      }
+      .preview-label {
         flex: 1;
         font-weight: 600;
         color: var(--gb-text-value);
-    }
-    .preview-count {
+      }
+      .preview-count {
         font-size: 0.85rem;
         color: var(--gb-text-muted);
-    }
-    .preview-item.disabled {
+      }
+      .preview-item.disabled {
         opacity: 0.5;
-    }
+      }
 
-    .actions {
+      .actions {
         display: flex;
         justify-content: flex-end;
         gap: 1rem;
-    }
-    .progress-section {
+      }
+      .progress-section {
         border-top: 1px solid var(--border);
         padding-top: 1rem;
-    }
-    .progress-row {
+      }
+      .progress-row {
         display: flex;
         justify-content: space-between;
         font-size: 0.85rem;
         color: var(--gb-text-muted);
         margin-bottom: 0.5rem;
-    }
-    .progress-bar {
+      }
+      .progress-bar {
         height: 6px;
         background: var(--surface-3);
         border-radius: 999px;
         overflow: hidden;
-    }
-    .progress-fill {
+      }
+      .progress-fill {
         height: 100%;
         background: var(--gb-needle-secondary);
         transition: width 0.2s ease;
-    }
-    @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(10px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-  `],
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    `,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GpxImportComponent {
@@ -234,7 +256,7 @@ export class GpxImportComponent {
     e.preventDefault();
     this.dragging = false;
     this.error = null;
-    
+
     if (e.dataTransfer?.files?.length) {
       const file = e.dataTransfer.files[0];
       if (file) {
@@ -273,23 +295,23 @@ export class GpxImportComponent {
       }
     };
     reader.onload = (e) => {
-        try {
-            const xml = e.target?.result as string;
-            this.isParsing = true;
-            this.parseResult = GpxParser.parse(xml);
-            this.error = null;
-        } catch (err) {
-            this.error = 'Failed to parse GPX file. Is it valid XML?';
-            console.error(err);
-        } finally {
-            this.isParsing = false;
-            this.readingProgress = 100;
-        }
+      try {
+        const xml = e.target?.result as string;
+        this.isParsing = true;
+        this.parseResult = GpxParser.parse(xml);
+        this.error = null;
+      } catch (err) {
+        this.error = 'Failed to parse GPX file. Is it valid XML?';
+        console.error(err);
+      } finally {
+        this.isParsing = false;
+        this.readingProgress = 100;
+      }
     };
     reader.onerror = () => {
-        this.error = 'Error reading file';
-        this.readingProgress = null;
-        this.isParsing = false;
+      this.error = 'Error reading file';
+      this.readingProgress = null;
+      this.isParsing = false;
     };
     reader.readAsText(file);
   }
@@ -309,10 +331,7 @@ export class GpxImportComponent {
     return count;
   }
 
-  toggleSelection(
-    key: 'waypoints' | 'routes' | 'tracks',
-    event: Event
-  ) {
+  toggleSelection(key: 'waypoints' | 'routes' | 'tracks', event: Event) {
     const checked = (event.target as HTMLInputElement).checked;
     this.selected = { ...this.selected, [key]: checked };
   }
@@ -330,10 +349,10 @@ export class GpxImportComponent {
   }
 
   cancel() {
-      this.parseResult = null;
-      this.readingProgress = null;
-      this.isParsing = false;
-      this.error = null;
-      this.cancelImport.emit();
+    this.parseResult = null;
+    this.readingProgress = null;
+    this.isParsing = false;
+    this.error = null;
+    this.cancelImport.emit();
   }
 }

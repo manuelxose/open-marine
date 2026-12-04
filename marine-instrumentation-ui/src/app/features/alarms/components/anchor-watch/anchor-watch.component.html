@@ -10,11 +10,14 @@
     <!-- Simple visual circular representation -->
     <div class="radar-scope" [class.active]="isSet">
       <div class="anchor-center">⚓</div>
-      <div class="vessel-dot" 
-           [style.transform]="'translate(0, -' + (currentDistance/radius * 40) + 'px)'"
-           *ngIf="isSet">
-           ⛵
-      </div>
+      @if (isSet) {
+        <div
+          class="vessel-dot"
+          [style.transform]="'translate(0, -' + (currentDistance / radius) * 40 + 'px)'"
+        >
+          ⛵
+        </div>
+      }
       <div class="radius-circle"></div>
     </div>
   </div>
@@ -22,7 +25,7 @@
   <div class="metrics">
     <div class="metric">
       <label>DISTANCE</label>
-      <div class="value">{{ currentDistance | number:'1.0-1' }} <small>m</small></div>
+      <div class="value">{{ currentDistance | number: '1.0-1' }} <small>m</small></div>
     </div>
     <div class="metric">
       <label>RADIUS</label>
@@ -31,32 +34,31 @@
   </div>
 
   <div class="controls">
-    <div class="slider-container" *ngIf="isSet || !isSet">
-        <app-slider 
-            [min]="10" 
-            [max]="200" 
-            [step]="5"
-            [(ngModel)]="radius"
-            (ngModelChange)="onRadiusChange($event)">
+    @if (isSet || !isSet) {
+      <div class="slider-container">
+        <app-slider
+          [min]="10"
+          [max]="200"
+          [step]="5"
+          [(ngModel)]="radius"
+          (ngModelChange)="onRadiusChange($event)"
+        >
         </app-slider>
-    </div>
+      </div>
+    }
 
     <div class="actions">
-      <app-button 
-        *ngIf="!isSet" 
-        variant="primary" 
-        class="full-width"
-        (click)="dropAnchor()">
-        DROP ANCHOR
-      </app-button>
+      @if (!isSet) {
+        <app-button variant="primary" class="full-width" (click)="dropAnchor()">
+          DROP ANCHOR
+        </app-button>
+      }
 
-      <app-button 
-        *ngIf="isSet" 
-        variant="outline" 
-        class="full-width"
-        (click)="raiseAnchor()">
-        RAISE ANCHOR
-      </app-button>
+      @if (isSet) {
+        <app-button variant="outline" class="full-width" (click)="raiseAnchor()">
+          RAISE ANCHOR
+        </app-button>
+      }
     </div>
   </div>
 </div>

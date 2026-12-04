@@ -13,18 +13,26 @@
       </div>
 
       <div class="metrics-list">
-        <div class="metric-row" *ngFor="let m of vm.metrics; trackBy: trackByMetric">
-          <div class="metric-info">
-            <span class="metric-label">{{ m.label | translate }}</span>
-            <div class="metric-value-group">
-              <span class="value">{{ m.value }}</span>
-              <span class="unit">{{ m.unit }}</span>
+        @for (m of vm.metrics; track trackByMetric($index, m)) {
+          <div class="metric-row">
+            <div class="metric-info">
+              <span class="metric-label">{{ m.label | translate }}</span>
+              <div class="metric-value-group">
+                <span class="value">{{ m.value }}</span>
+                <span class="unit">{{ m.unit }}</span>
+              </div>
             </div>
+            @if (m.series && m.series.length > 0) {
+              <div class="metric-trend">
+                <app-shared-sparkline
+                  [data]="m.series"
+                  [width]="80"
+                  [height]="24"
+                ></app-shared-sparkline>
+              </div>
+            }
           </div>
-          <div class="metric-trend" *ngIf="m.series && m.series.length > 0">
-            <app-shared-sparkline [data]="m.series" [width]="80" [height]="24"></app-shared-sparkline>
-          </div>
-        </div>
+        }
       </div>
     </div>
   </omi-gb-bezel>

@@ -16,7 +16,11 @@
         </filter>
       </defs>
 
-      <path d="M 43.4 156.6 A 80 80 0 1 1 156.6 156.6" class="scale-track" transform="rotate(135, 100, 100)" />
+      <path
+        d="M 43.4 156.6 A 80 80 0 1 1 156.6 156.6"
+        class="scale-track"
+        transform="rotate(135, 100, 100)"
+      />
 
       <circle cx="100" cy="100" r="82" fill="none" class="decor-ring" stroke-width="1" />
 
@@ -54,8 +58,12 @@
     </svg>
 
     <div class="meta-row">
-      <span class="gb-instrument-label" *ngIf="view().source">{{ view().source }}</span>
-      <span class="gb-display-unit" *ngIf="view().age !== null">{{ view().age | number:'1.1-1' }}s</span>
+      @if (view().source) {
+        <span class="gb-instrument-label">{{ view().source }}</span>
+      }
+      @if (view().age !== null) {
+        <span class="gb-display-unit">{{ view().age | number: '1.1-1' }}s</span>
+      }
     </div>
   </div>
 </omi-gb-bezel>

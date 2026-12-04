@@ -13,18 +13,22 @@ import { type DataQuality } from '../../services/data-quality.service';
       [class.gb-bezel--interactive]="interactive"
       [ngClass]="qualityCssClass"
     >
-      <header class="gb-bezel-header" *ngIf="label">
-        <span class="gb-instrument-label">{{ label }}</span>
-        <span class="gb-quality-dot" [ngClass]="qualityDotClass"></span>
-      </header>
+      @if (label) {
+        <header class="gb-bezel-header">
+          <span class="gb-instrument-label">{{ label }}</span>
+          <span class="gb-quality-dot" [ngClass]="qualityDotClass"></span>
+        </header>
+      }
 
       <div class="gb-bezel-content">
         <ng-content></ng-content>
       </div>
 
-      <footer class="gb-bezel-footer" *ngIf="subLabel">
-        <span class="gb-display-unit">{{ subLabel }}</span>
-      </footer>
+      @if (subLabel) {
+        <footer class="gb-bezel-footer">
+          <span class="gb-display-unit">{{ subLabel }}</span>
+        </footer>
+      }
     </div>
   `,
   styleUrls: ['./gb-instrument-bezel.component.scss'],

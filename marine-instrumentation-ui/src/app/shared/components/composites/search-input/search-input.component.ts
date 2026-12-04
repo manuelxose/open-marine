@@ -1,5 +1,12 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy,
+  signal,
+} from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { AppIconComponent } from '../../app-icon/app-icon.component';
 import { AppSpinnerComponent } from '../../app-spinner/app-spinner.component';
@@ -7,10 +14,10 @@ import { AppSpinnerComponent } from '../../app-spinner/app-spinner.component';
 @Component({
   selector: 'app-search-input',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppIconComponent, AppSpinnerComponent],
+  imports: [FormsModule, AppIconComponent, AppSpinnerComponent],
   templateUrl: './search-input.component.html',
   styleUrls: ['./search-input.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchInputComponent {
   @Input() placeholder = 'Search...';

@@ -1,14 +1,18 @@
 import { Component, ChangeDetectionStrategy, inject, output, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 import { PreferencesService } from '../../../../core/preferences/preferences.service';
-import type { SpeedUnit, DepthUnit, ThemeMode } from '../../../../core/preferences/preferences.schema';
+import type {
+  SpeedUnit,
+  DepthUnit,
+  ThemeMode,
+} from '../../../../core/preferences/preferences.schema';
 import { LanguageService, type Language } from '../../../../core/services/language.service';
 
 @Component({
   selector: 'app-preferences-step',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="preferences-step">
@@ -17,11 +21,7 @@ import { LanguageService, type Language } from '../../../../core/services/langua
       <!-- Language -->
       <div class="pref-group">
         <label class="pref-label">{{ 'onboarding.preferences.language' | translate }}</label>
-        <select
-          class="pref-select"
-          [value]="currentLang()"
-          (change)="onLanguageChange($event)"
-        >
+        <select class="pref-select" [value]="currentLang()" (change)="onLanguageChange($event)">
           <option value="en">English</option>
           <option value="es">Español</option>
         </select>
@@ -56,17 +56,23 @@ import { LanguageService, type Language } from '../../../../core/services/langua
             class="option-pill"
             [class.selected]="currentSpeedUnit() === 'kn'"
             (click)="setSpeedUnit('kn')"
-          >kn</button>
+          >
+            kn
+          </button>
           <button
             class="option-pill"
             [class.selected]="currentSpeedUnit() === 'm/s'"
             (click)="setSpeedUnit('m/s')"
-          >m/s</button>
+          >
+            m/s
+          </button>
           <button
             class="option-pill"
             [class.selected]="currentSpeedUnit() === 'km/h'"
             (click)="setSpeedUnit('km/h')"
-          >km/h</button>
+          >
+            km/h
+          </button>
         </div>
       </div>
 
@@ -78,12 +84,16 @@ import { LanguageService, type Language } from '../../../../core/services/langua
             class="option-pill"
             [class.selected]="currentDepthUnit() === 'm'"
             (click)="setDepthUnit('m')"
-          >m</button>
+          >
+            m
+          </button>
           <button
             class="option-pill"
             [class.selected]="currentDepthUnit() === 'ft'"
             (click)="setDepthUnit('ft')"
-          >ft</button>
+          >
+            ft
+          </button>
         </div>
       </div>
 
@@ -97,130 +107,132 @@ import { LanguageService, type Language } from '../../../../core/services/langua
       </div>
     </div>
   `,
-  styles: [`
-    .preferences-step {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      width: 100%;
-      max-width: 420px;
-    }
+  styles: [
+    `
+      .preferences-step {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        max-width: 420px;
+      }
 
-    .step-title {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--gb-text-value, #eceff4);
-      margin-bottom: 1.5rem;
-    }
+      .step-title {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--gb-text-value, #eceff4);
+        margin-bottom: 1.5rem;
+      }
 
-    .pref-group {
-      width: 100%;
-      margin-bottom: 1.25rem;
-    }
+      .pref-group {
+        width: 100%;
+        margin-bottom: 1.25rem;
+      }
 
-    .pref-label {
-      display: block;
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--gb-text-muted, #7b88a0);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      margin-bottom: 0.5rem;
-    }
+      .pref-label {
+        display: block;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--gb-text-muted, #7b88a0);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin-bottom: 0.5rem;
+      }
 
-    .pref-select {
-      width: 100%;
-      background: var(--gb-bg-bezel, #1e2231);
-      border: 1px solid var(--gb-border-panel, rgba(255, 255, 255, 0.08));
-      color: var(--gb-text-value, #eceff4);
-      padding: 0.6rem 1rem;
-      border-radius: 10px;
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 0.875rem;
-      cursor: pointer;
-      min-height: 44px;
-    }
+      .pref-select {
+        width: 100%;
+        background: var(--gb-bg-bezel, #1e2231);
+        border: 1px solid var(--gb-border-panel, rgba(255, 255, 255, 0.08));
+        color: var(--gb-text-value, #eceff4);
+        padding: 0.6rem 1rem;
+        border-radius: 10px;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 0.875rem;
+        cursor: pointer;
+        min-height: 44px;
+      }
 
-    .pref-select:focus {
-      outline: none;
-      border-color: var(--gb-accent, #4a90d9);
-    }
+      .pref-select:focus {
+        outline: none;
+        border-color: var(--gb-accent, #4a90d9);
+      }
 
-    .option-group {
-      display: flex;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
+      .option-group {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
 
-    .option-pill {
-      padding: 0.6rem 1.25rem;
-      border: 2px solid var(--gb-border-panel, rgba(255, 255, 255, 0.08));
-      border-radius: 12px;
-      background: var(--gb-bg-panel, #1e2231);
-      color: var(--gb-text-muted, #7b88a0);
-      font-family: 'Space Grotesk', sans-serif;
-      font-weight: 600;
-      font-size: 0.875rem;
-      cursor: pointer;
-      transition: all 0.2s;
-      min-height: 44px;
-    }
+      .option-pill {
+        padding: 0.6rem 1.25rem;
+        border: 2px solid var(--gb-border-panel, rgba(255, 255, 255, 0.08));
+        border-radius: 12px;
+        background: var(--gb-bg-panel, #1e2231);
+        color: var(--gb-text-muted, #7b88a0);
+        font-family: 'Space Grotesk', sans-serif;
+        font-weight: 600;
+        font-size: 0.875rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        min-height: 44px;
+      }
 
-    .option-pill.selected {
-      border-color: var(--gb-accent, #4a90d9);
-      background: rgba(74, 144, 217, 0.1);
-      color: var(--gb-accent, #4a90d9);
-    }
+      .option-pill.selected {
+        border-color: var(--gb-accent, #4a90d9);
+        background: rgba(74, 144, 217, 0.1);
+        color: var(--gb-accent, #4a90d9);
+      }
 
-    .option-pill:hover:not(.selected) {
-      border-color: var(--gb-text-muted, #7b88a0);
-    }
+      .option-pill:hover:not(.selected) {
+        border-color: var(--gb-text-muted, #7b88a0);
+      }
 
-    .wizard-nav {
-      display: flex;
-      gap: 1rem;
-      margin-top: 1.5rem;
-    }
+      .wizard-nav {
+        display: flex;
+        gap: 1rem;
+        margin-top: 1.5rem;
+      }
 
-    .btn-primary {
-      background: var(--gb-accent, #4a90d9);
-      color: white;
-      border: none;
-      padding: 0.75rem 2rem;
-      border-radius: 12px;
-      font-family: 'Space Grotesk', sans-serif;
-      font-weight: 600;
-      font-size: 1rem;
-      cursor: pointer;
-      transition: all 0.2s;
-      min-height: 44px;
-    }
+      .btn-primary {
+        background: var(--gb-accent, #4a90d9);
+        color: white;
+        border: none;
+        padding: 0.75rem 2rem;
+        border-radius: 12px;
+        font-family: 'Space Grotesk', sans-serif;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        min-height: 44px;
+      }
 
-    .btn-primary:hover {
-      filter: brightness(1.1);
-      transform: translateY(-1px);
-    }
+      .btn-primary:hover {
+        filter: brightness(1.1);
+        transform: translateY(-1px);
+      }
 
-    .btn-secondary {
-      background: transparent;
-      color: var(--gb-text-muted, #7b88a0);
-      border: 1px solid var(--gb-border-panel, rgba(255, 255, 255, 0.08));
-      padding: 0.75rem 1.5rem;
-      border-radius: 12px;
-      font-family: 'Space Grotesk', sans-serif;
-      font-weight: 600;
-      cursor: pointer;
-      min-height: 44px;
-    }
+      .btn-secondary {
+        background: transparent;
+        color: var(--gb-text-muted, #7b88a0);
+        border: 1px solid var(--gb-border-panel, rgba(255, 255, 255, 0.08));
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        font-family: 'Space Grotesk', sans-serif;
+        font-weight: 600;
+        cursor: pointer;
+        min-height: 44px;
+      }
 
-    .btn-secondary:hover {
-      border-color: var(--gb-text-muted, #7b88a0);
-      color: var(--gb-text-value, #eceff4);
-    }
-  `],
+      .btn-secondary:hover {
+        border-color: var(--gb-text-muted, #7b88a0);
+        color: var(--gb-text-value, #eceff4);
+      }
+    `,
+  ],
 })
 export class PreferencesStepComponent {
   next = output();

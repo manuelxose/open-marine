@@ -26,7 +26,10 @@ import { DatapointStoreService } from '../../state/datapoints/datapoint-store.se
 import { AisStoreService } from '../../state/ais/ais-store.service';
 import { PlaybackStoreService } from '../../state/playback/playback-store.service';
 import { MapLibreEngineService } from './services/maplibre-engine.service';
-import { createCoalescedMapEffect, createCoalescedConfigEffect } from './services/coalesced-map-effects';
+import {
+  createCoalescedMapEffect,
+  createCoalescedConfigEffect,
+} from './services/coalesced-map-effects';
 import {
   ChartSettingsService,
   DEFAULT_VESSEL_TYPE_COLORS,
@@ -38,7 +41,10 @@ import { MapControlsComponent } from './components/map-controls/map-controls.com
 
 import { QuickInstrumentsComponent } from './components/quick-instruments/quick-instruments.component';
 import { LeftPanelComponent } from './components/left-panel/left-panel.component';
-import { ChartManagerComponent, type ManagerSection } from './components/chart-manager/chart-manager.component';
+import {
+  ChartManagerComponent,
+  type ManagerSection,
+} from './components/chart-manager/chart-manager.component';
 import type { AreaSelectionMode } from './components/chart-source-catalog/chart-source-catalog.component';
 import type { AreaGeometry } from '../../data-access/chart/chart-remote-catalog.service';
 import { APP_ENVIRONMENT } from '../../core/config/app-environment.token';
@@ -70,11 +76,7 @@ import {
   metersPerSecondToKnots,
   toDegrees,
 } from '../../core/calculations/navigation';
-import {
-  ChartImportRequestVm,
-  ChartLeftPanelTab,
-  MapOrientation,
-} from './types/chart-vm';
+import { ChartImportRequestVm, ChartLeftPanelTab, MapOrientation } from './types/chart-vm';
 import { FeatureCollection, LineString, Point } from 'geojson';
 import { RouteFeatureCollection, WaypointFeatureCollection } from './types/chart-geojson';
 import {
@@ -83,7 +85,10 @@ import {
   PlaybackState,
 } from '../../state/playback/playback.models';
 import { AisTarget } from '../../core/models/ais.model';
-import { DEFAULT_CHART_SOURCE_ID, IHM_WMS_CHART_SOURCE_ID } from '../../data-access/chart/chart-sources';
+import {
+  DEFAULT_CHART_SOURCE_ID,
+  IHM_WMS_CHART_SOURCE_ID,
+} from '../../data-access/chart/chart-sources';
 import { EncDepthAheadService } from '../alarms/services/enc-depth-ahead.service';
 import { ChartEngineApiService } from '../../data-access/chart/chart-engine-api.service';
 import { AlarmStoreService } from '../../state/alarms/alarm-store.service';
@@ -128,9 +133,13 @@ const INITIAL_PLAYBACK_STATE: PlaybackState = {
       [class.left-panel-open]="leftPanelOpen()"
     >
       <!-- Map Canvas -->
-      <app-chart-canvas *ngIf="canvasVm$ | async as vm" class="chart-map" [vm]="vm" />
+      @if (canvasVm$ | async; as vm) {
+        <app-chart-canvas class="chart-map" [vm]="vm" />
+      }
 
-      <app-chart-top-bar *ngIf="topBarVm$ | async as vm" class="chart-top-bar-host" [vm]="vm" />
+      @if (topBarVm$ | async; as vm) {
+        <app-chart-top-bar class="chart-top-bar-host" [vm]="vm" />
+      }
 
       <!-- ZONA: Top Left - Map Controls -->
       <div class="chart-zone chart-zone--top-left">
@@ -147,7 +156,9 @@ const INITIAL_PLAYBACK_STATE: PlaybackState = {
           [hasActiveWaypoint]="hasActiveWaypoint()"
           [panelOpen]="leftPanelOpen()"
           [settingsPanelOpen]="chartManagerOpen()"
-          [environmentPanelActive]="chartManagerOpen() && chartManagerStartSection() === 'environment'"
+          [environmentPanelActive]="
+            chartManagerOpen() && chartManagerStartSection() === 'environment'
+          "
           (zoomIn)="handleZoomIn()"
           (zoomOut)="handleZoomOut()"
           (centerOnVessel)="handleCenterAndFollow()"
@@ -217,17 +228,19 @@ const INITIAL_PLAYBACK_STATE: PlaybackState = {
       </div>
 
       <!-- ZONA: Bottom Center - Playback (M8) -->
-      <div class="chart-zone chart-zone--bottom-center" *ngIf="isPlaybackActive()">
-        <app-playback-bar
-          [state]="playbackState()"
-          (togglePlay)="handlePlaybackToggle()"
-          (stop)="handlePlaybackStop()"
-          (seek)="handlePlaybackSeek($event)"
-          (speedChange)="handlePlaybackSpeed($event)"
-          (skipForward)="handlePlaybackSkipForward()"
-          (skipBackward)="handlePlaybackSkipBackward()"
-        />
-      </div>
+      @if (isPlaybackActive()) {
+        <div class="chart-zone chart-zone--bottom-center">
+          <app-playback-bar
+            [state]="playbackState()"
+            (togglePlay)="handlePlaybackToggle()"
+            (stop)="handlePlaybackStop()"
+            (seek)="handlePlaybackSeek($event)"
+            (speedChange)="handlePlaybackSpeed($event)"
+            (skipForward)="handlePlaybackSkipForward()"
+            (skipBackward)="handlePlaybackSkipBackward()"
+          />
+        </div>
+      }
 
       <!-- Fullscreen Toggle (FAB) -->
       <app-fullscreen-toggle
@@ -248,18 +261,16 @@ const INITIAL_PLAYBACK_STATE: PlaybackState = {
       />
 
       <!-- AIS Details Modal -->
-      <div
-        *ngIf="selectedAisTarget()"
-        class="ais-details-overlay"
-        (click)="handleCloseAisDetails()"
-      >
-        <app-ais-target-details
-          [target]="selectedAisTarget()!"
-          (close)="handleCloseAisDetails()"
-          class="ais-details-modal"
-          (click)="$event.stopPropagation()"
-        />
-      </div>
+      @if (selectedAisTarget()) {
+        <div class="ais-details-overlay" (click)="handleCloseAisDetails()">
+          <app-ais-target-details
+            [target]="selectedAisTarget()!"
+            (close)="handleCloseAisDetails()"
+            class="ais-details-modal"
+            (click)="$event.stopPropagation()"
+          />
+        </div>
+      }
 
       <button
         class="weather-btn"
@@ -274,7 +285,12 @@ const INITIAL_PLAYBACK_STATE: PlaybackState = {
 
       @if (showWeather()) {
         <section class="weather-panel" aria-label="Quick weather forecast">
-          <button type="button" class="weather-panel__close" aria-label="Close weather" (click)="showWeather.set(false)">
+          <button
+            type="button"
+            class="weather-panel__close"
+            aria-label="Close weather"
+            (click)="showWeather.set(false)"
+          >
             <app-icon name="close" [size]="18" />
           </button>
           <app-meteo-widget variant="map" />
@@ -302,12 +318,18 @@ const INITIAL_PLAYBACK_STATE: PlaybackState = {
       @if (areaSelectionMode(); as selectionMode) {
         <div class="area-selection-help" role="status">
           <div>
-            <strong>{{ selectionMode === 'rectangle' ? 'Select two corners' : 'Tap vertices on the map' }}</strong>
+            <strong>{{
+              selectionMode === 'rectangle' ? 'Select two corners' : 'Tap vertices on the map'
+            }}</strong>
             <small>
               @if (areaSelectionPurpose() === 'weather') {
                 The weather layer will reload with an adaptive high-density grid.
               } @else {
-                {{ selectionMode === 'polygon' ? 'Use Finish after at least three points.' : 'The package assistant reopens automatically.' }}
+                {{
+                  selectionMode === 'polygon'
+                    ? 'Use Finish after at least three points.'
+                    : 'The package assistant reopens automatically.'
+                }}
               }
             </small>
           </div>
@@ -719,7 +741,7 @@ const INITIAL_PLAYBACK_STATE: PlaybackState = {
         backdrop-filter: var(--chart-overlay-blur);
         box-shadow: var(--chart-overlay-shadow);
         pointer-events: auto;
-        animation: chart-zone-enter-right .25s var(--ease-out) both;
+        animation: chart-zone-enter-right 0.25s var(--ease-out) both;
       }
 
       .weather-panel__close {
@@ -757,12 +779,24 @@ const INITIAL_PLAYBACK_STATE: PlaybackState = {
         box-shadow: var(--chart-overlay-shadow);
         backdrop-filter: var(--chart-overlay-blur);
       }
-      .area-selection-help > div { flex: 1; display: flex; flex-direction: column; }
-      .area-selection-help small { color: var(--gb-text-muted); font-size: .72rem; }
+      .area-selection-help > div {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+      .area-selection-help small {
+        color: var(--gb-text-muted);
+        font-size: 0.72rem;
+      }
       .area-selection-help button {
-        min-width: 72px; min-height: 44px; padding: 0 var(--space-2);
-        color: var(--gb-text-value); background: var(--gb-bg-glass);
-        border: 1px solid var(--gb-border-panel); border-radius: var(--radius-sm); cursor: pointer;
+        min-width: 72px;
+        min-height: 44px;
+        padding: 0 var(--space-2);
+        color: var(--gb-text-value);
+        background: var(--gb-bg-glass);
+        border: 1px solid var(--gb-border-panel);
+        border-radius: var(--radius-sm);
+        cursor: pointer;
       }
 
       // ═══════════════════════════════════════════════
@@ -1011,23 +1045,32 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   private readonly chartSettingsSignal = toSignal(this.chartSettings.settings$, {
     initialValue: this.chartSettings.snapshot,
   });
-  private readonly marineSourceGridSignal = computed(() => this.chartSettingsSignal().showMarineSourceGrid);
-  private readonly marineDebugVariableSignal = computed(() => this.chartSettingsSignal().marineDebugVariable);
+  private readonly marineSourceGridSignal = computed(
+    () => this.chartSettingsSignal().showMarineSourceGrid,
+  );
+  private readonly marineDebugVariableSignal = computed(
+    () => this.chartSettingsSignal().marineDebugVariable,
+  );
   private readonly encDepthVisibleSignal = computed(() => {
     const layers = this.chartSettingsSignal().encLayers;
     return layers.showDepthAreas || layers.showDepthContours || layers.showHazards;
   });
-  private readonly marineMaskVisibleSignal = computed(() =>
-    this.weatherWindSignal()
-    || this.environmentCurrentsSignal()
-    || this.weatherWavesSignal()
-    || this.weatherTempSignal());
+  private readonly marineMaskVisibleSignal = computed(
+    () =>
+      this.weatherWindSignal() ||
+      this.environmentCurrentsSignal() ||
+      this.weatherWavesSignal() ||
+      this.weatherTempSignal(),
+  );
   private readonly weatherBoundsSignal = toSignal(this.facade.weatherBounds$, {
     initialValue: [-9.05, 42.05, -8.4, 42.4] as [number, number, number, number],
   });
   private readonly weatherGeometrySignal = computed(() => {
     const settings = this.chartSettingsSignal();
-    return settings.weatherZones.find((zone) => zone.id === settings.activeWeatherZoneId)?.geometry ?? null;
+    return (
+      settings.weatherZones.find((zone) => zone.id === settings.activeWeatherZoneId)?.geometry ??
+      null
+    );
   });
   private readonly weatherOpacitySignal = toSignal(this.facade.weatherOpacity$, {
     initialValue: 0.6,
@@ -1153,9 +1196,15 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     initialValue: { type: 'FeatureCollection', features: [] } as FeatureCollection<LineString>,
   });
   private readonly encDepthAheadSignal = toSignal(this.encDepthAhead.state$, {
-    initialValue: { status: 'idle', response: null, message: 'Waiting for navigation data' } as const,
+    initialValue: {
+      status: 'idle',
+      response: null,
+      message: 'Waiting for navigation data',
+    } as const,
   });
-  private readonly activeAlarmsSignal = toSignal(this.alarmStore.activeAlarms$, { initialValue: [] });
+  private readonly activeAlarmsSignal = toSignal(this.alarmStore.activeAlarms$, {
+    initialValue: [],
+  });
 
   // Playback Logic
   readonly playbackState = toSignal(this.playbackStore.state$, {
@@ -1195,11 +1244,13 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     effect(() => {
       const state = this.encDepthAheadSignal();
       const response = state.response;
-      this.runMapUpdate(() => this.engine.updateEncDepthAdvisory(
-        response?.sector ?? null,
-        response?.hazards ?? null,
-        state.status === 'danger',
-      ));
+      this.runMapUpdate(() =>
+        this.engine.updateEncDepthAdvisory(
+          response?.sector ?? null,
+          response?.hazards ?? null,
+          state.status === 'danger',
+        ),
+      );
     });
     effect(() => {
       const shallowActive = this.activeAlarmsSignal().some((alarm) => alarm.id === 'shallow-water');
@@ -1304,13 +1355,12 @@ export class ChartPage implements AfterViewInit, OnDestroy {
           return;
         }
         if (this.baseSourceSignal()?.id === IHM_WMS_CHART_SOURCE_ID) {
-          this.chartEngineApi.ihmFeatureInfo(lngLat[0], lngLat[1], this.engine.currentZoom())
+          this.chartEngineApi
+            .ihmFeatureInfo(lngLat[0], lngLat[1], this.engine.currentZoom())
             .subscribe((info) => {
-              this.runMapUpdate(() => this.engine.showChartInformation(
-                lngLat,
-                info.features,
-                info.disclaimer,
-              ));
+              this.runMapUpdate(() =>
+                this.engine.showChartInformation(lngLat, info.features, info.disclaimer),
+              );
             });
         }
       }),
@@ -1535,11 +1585,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     if (mode === 'viewport') {
       const geometry = this.engine.getViewportGeometry();
       if (geometry) {
-        this.chartSettings.saveWeatherZone(
-          this.nextWeatherZoneName(),
-          'viewport',
-          geometry,
-        );
+        this.chartSettings.saveWeatherZone(this.nextWeatherZoneName(), 'viewport', geometry);
       }
       return;
     }
@@ -1548,11 +1594,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     this.zone.runOutsideAngular(() => {
       this.engine.beginAreaSelection(mode, (geometry) => {
         this.zone.run(() => {
-          this.chartSettings.saveWeatherZone(
-            this.nextWeatherZoneName(),
-            mode,
-            geometry,
-          );
+          this.chartSettings.saveWeatherZone(this.nextWeatherZoneName(), mode, geometry);
           this.areaSelectionMode.set(null);
           this.chartManagerStartSection.set('environment');
           this.chartManagerOpen.set(true);
@@ -1565,7 +1607,9 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     return `Zone ${this.chartSettings.snapshot.weatherZones.length + 1}`;
   }
 
-  handleSelectPackage(manifest: import('../../data-access/chart/chart-remote-catalog.service').PackageManifest): void {
+  handleSelectPackage(
+    manifest: import('../../data-access/chart/chart-remote-catalog.service').PackageManifest,
+  ): void {
     void this.facade.selectChartPackage(manifest);
     this.chartManagerOpen.set(false);
   }
@@ -1577,7 +1621,9 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   cancelAreaSelection(): void {
     this.zone.runOutsideAngular(() => this.engine.cancelAreaSelection());
     this.areaSelectionMode.set(null);
-    this.chartManagerStartSection.set(this.areaSelectionPurpose() === 'weather' ? 'environment' : 'offline');
+    this.chartManagerStartSection.set(
+      this.areaSelectionPurpose() === 'weather' ? 'environment' : 'offline',
+    );
     this.chartManagerOpen.set(true);
   }
 
@@ -1593,7 +1639,9 @@ export class ChartPage implements AfterViewInit, OnDestroy {
       waves: 'waves',
     };
     const layer = layerId[providerId];
-    return layer ? `${base}/environment/${layer}/${encodeURIComponent(this.environmentTimeSignal())}/{z}/{x}/{y}.png` : null;
+    return layer
+      ? `${base}/environment/${layer}/${encodeURIComponent(this.environmentTimeSignal())}/{z}/{x}/{y}.png`
+      : null;
   }
 
   private environmentVectorUrl(layerId: string): string | null {
@@ -1624,7 +1672,10 @@ export class ChartPage implements AfterViewInit, OnDestroy {
       const params = new URLSearchParams({
         variable: this.marineDebugVariableSignal(),
         bbox: this.weatherBoundsSignal().join(','),
-        time: this.environmentTimeSignal() === 'latest' ? new Date().toISOString() : this.environmentTimeSignal(),
+        time:
+          this.environmentTimeSignal() === 'latest'
+            ? new Date().toISOString()
+            : this.environmentTimeSignal(),
         source: 'auto',
       });
       return `${base}/api/marine/debug/source-grid.geojson?${params.toString()}`;
@@ -1696,7 +1747,8 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   }
 
   handleOpenEnvironmentPanel(): void {
-    const alreadyOpen = this.chartManagerOpen() && this.chartManagerStartSection() === 'environment';
+    const alreadyOpen =
+      this.chartManagerOpen() && this.chartManagerStartSection() === 'environment';
     this.chartManagerOpen.set(!alreadyOpen);
     if (!alreadyOpen) {
       this.chartManagerStartSection.set('environment');

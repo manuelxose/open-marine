@@ -93,29 +93,40 @@ interface PanelAlert {
     </header>
 
     <!-- ── Follow-destination banner (explicit, safety-compliant engage) ──── -->
-    <div class="ap-follow" *ngIf="pendingDestination$ | async">
-      <span class="ap-follow__icon">📍</span>
-      <div class="ap-follow__text">
-        <strong>{{ 'autopilot.log.follow.banner' | translate }}</strong>
-        <span>{{ 'autopilot.log.follow.hint' | translate }}</span>
-      </div>
-      <button class="ap-follow__btn" (click)="onFollow()">
-        {{ 'autopilot.log.follow.action' | translate }}
-      </button>
-    </div>
-
-    <!-- ── Alerts band ──────────────────────────────────────────────────── -->
-    <div class="ap-alerts" *ngIf="alerts$ | async as alerts">
-      <div class="ap-alert" *ngFor="let a of alerts" [attr.data-sev]="a.severity">
-        <span class="ap-alert__icon">{{ a.icon }}</span>
-        <span class="ap-alert__msg">
-          {{ a.labelKey | translate }}<em *ngIf="a.reason"> · {{ a.reason | uppercase }}</em>
-        </span>
-        <button class="ap-alert__btn" *ngIf="a.action === 'clearFault'" (click)="facade.clearFault()">
-          {{ 'autopilot.fault.clear' | translate }}
+    @if (pendingDestination$ | async) {
+      <div class="ap-follow">
+        <span class="ap-follow__icon">📍</span>
+        <div class="ap-follow__text">
+          <strong>{{ 'autopilot.log.follow.banner' | translate }}</strong>
+          <span>{{ 'autopilot.log.follow.hint' | translate }}</span>
+        </div>
+        <button class="ap-follow__btn" (click)="onFollow()">
+          {{ 'autopilot.log.follow.action' | translate }}
         </button>
       </div>
-    </div>
+    }
+
+    <!-- ── Alerts band ──────────────────────────────────────────────────── -->
+    @if (alerts$ | async; as alerts) {
+      <div class="ap-alerts">
+        @for (a of alerts; track a) {
+          <div class="ap-alert" [attr.data-sev]="a.severity">
+            <span class="ap-alert__icon">{{ a.icon }}</span>
+            <span class="ap-alert__msg">
+              {{ a.labelKey | translate }}
+              @if (a.reason) {
+                <em> · {{ a.reason | uppercase }}</em>
+              }
+            </span>
+            @if (a.action === 'clearFault') {
+              <button class="ap-alert__btn" (click)="facade.clearFault()">
+                {{ 'autopilot.fault.clear' | translate }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
 
     <!-- ── Cockpit ──────────────────────────────────────────────────────── -->
     <div class="ap-cockpit">
@@ -154,7 +165,9 @@ interface PanelAlert {
 
           <div class="tile">
             <span class="tile__k">{{ 'autopilot.tele.rudder_cmd' | translate }}</span>
-            <span class="tile__v">{{ facade.targetRudderAngle$ | async | degrees: 1 }}<i>°</i></span>
+            <span class="tile__v"
+              >{{ facade.targetRudderAngle$ | async | degrees: 1 }}<i>°</i></span
+            >
           </div>
 
           <div class="tile">
@@ -169,25 +182,30 @@ interface PanelAlert {
 
           <div class="tile">
             <span class="tile__k">{{ 'autopilot.tele.battery' | translate }}</span>
-            <span class="tile__v" [class.tile__v--warn]="isLowBattery(facade.batteryVoltage$ | async)">
+            <span
+              class="tile__v"
+              [class.tile__v--warn]="isLowBattery(facade.batteryVoltage$ | async)"
+            >
               {{ voltage(facade.batteryVoltage$ | async) }}<i>V</i>
             </span>
           </div>
 
           <!-- Cross-track / waypoint (TRACK mode) -->
-          <div class="tile tile--wide" *ngIf="(facade.state$ | async) === 'route'">
-            <span class="tile__k">{{ 'autopilot.tele.track' | translate }}</span>
-            <div class="tile__row">
-              <div class="tile__pair">
-                <span class="tile__sub">{{ 'autopilot.tele.xte' | translate }}</span>
-                <span class="tile__v">{{ xte(xte$ | async) }}<i>m</i></span>
-              </div>
-              <div class="tile__pair">
-                <span class="tile__sub">{{ 'autopilot.tele.waypoint_brg' | translate }}</span>
-                <span class="tile__v">{{ bearing$ | async | degrees }}<i>°T</i></span>
+          @if ((facade.state$ | async) === 'route') {
+            <div class="tile tile--wide">
+              <span class="tile__k">{{ 'autopilot.tele.track' | translate }}</span>
+              <div class="tile__row">
+                <div class="tile__pair">
+                  <span class="tile__sub">{{ 'autopilot.tele.xte' | translate }}</span>
+                  <span class="tile__v">{{ xte(xte$ | async) }}<i>m</i></span>
+                </div>
+                <div class="tile__pair">
+                  <span class="tile__sub">{{ 'autopilot.tele.waypoint_brg' | translate }}</span>
+                  <span class="tile__v">{{ bearing$ | async | degrees }}<i>°T</i></span>
+                </div>
               </div>
             </div>
-          </div>
+          }
         </div>
       </section>
 
@@ -197,10 +215,14 @@ interface PanelAlert {
       </section>
     </div>
 
-    <app-autopilot-calibration *ngIf="showCalibration()" (close)="showCalibration.set(false)" />
+    @if (showCalibration()) {
+      <app-autopilot-calibration (close)="showCalibration.set(false)" />
+    }
 
     <!-- ── Technical manual (full-screen overlay) ───────────────────────── -->
-    <app-autopilot-manual *ngIf="showManual()" (close)="showManual.set(false)" />
+    @if (showManual()) {
+      <app-autopilot-manual (close)="showManual.set(false)" />
+    }
   </div>`,
   styles: [
     `
@@ -740,10 +762,8 @@ export class AutopilotPage {
   private readonly paths = {
     headingTrue: PATHS.navigation.headingTrue,
     awa: PATHS.environment.wind.angleApparent,
-    xte:
-      PATHS.navigation.courseGreatCircle.crossTrackError,
-    waypointBearing:
-      PATHS.navigation.courseGreatCircle.nextPoint.bearingTrue,
+    xte: PATHS.navigation.courseGreatCircle.crossTrackError,
+    waypointBearing: PATHS.navigation.courseGreatCircle.nextPoint.bearingTrue,
   } as const;
 
   readonly headingTrue$ = this.store

@@ -28,51 +28,65 @@ type Filter = 'all' | DecisionSeverity;
           <span class="dl__title">{{ 'autopilot.log.title' | translate }}</span>
           <span class="dl__subtitle">{{ 'autopilot.log.subtitle' | translate }}</span>
         </span>
-        <span class="dl__count" *ngIf="(log.entries$ | async)?.length as n">{{ n }}</span>
+        @if ((log.entries$ | async)?.length; as n) {
+          <span class="dl__count">{{ n }}</span>
+        }
         <span class="dl__chev">{{ open() ? '▾' : '▸' }}</span>
       </summary>
 
       <div class="dl__body">
         <div class="dl__toolbar">
           <div class="dl__filters" role="tablist">
-            <button
-              class="dl__filter"
-              *ngFor="let f of filters"
-              [class.dl__filter--active]="filter() === f"
-              (click)="filter.set(f)"
-            >
-              {{
-                f === 'all'
-                  ? ('autopilot.log.filter_all' | translate)
-                  : ('autopilot.log.severity.' + f | translate)
-              }}
-            </button>
+            @for (f of filters; track f) {
+              <button
+                class="dl__filter"
+                [class.dl__filter--active]="filter() === f"
+                (click)="filter.set(f)"
+              >
+                {{
+                  f === 'all'
+                    ? ('autopilot.log.filter_all' | translate)
+                    : ('autopilot.log.severity.' + f | translate)
+                }}
+              </button>
+            }
           </div>
           <button class="dl__clear" (click)="log.clear()">
             {{ 'autopilot.log.clear' | translate }}
           </button>
         </div>
 
-        <ng-container *ngIf="log.entries$ | async as entries">
-          <ul class="dl__list" *ngIf="visible(entries).length; else empty">
-            <li class="dl__row" *ngFor="let e of visible(entries)" [attr.data-sev]="e.severity">
-              <span class="dl__time">{{ e.ts | date: 'HH:mm:ss' }}</span>
-              <span class="dl__sev">{{ 'autopilot.log.severity.' + e.severity | translate }}</span>
-              <div class="dl__content">
-                <span class="dl__msg">{{ 'autopilot.log.msg.' + e.code | translate }}</span>
-                <span class="dl__reason" *ngIf="e.reasonText">{{ e.reasonText }}</span>
-                <span class="dl__details" *ngIf="e.detail?.length">
-                  <span class="dl__chip" *ngFor="let d of e.detail">
-                    <b>{{ d.label }}</b> {{ d.value }}
-                  </span>
-                </span>
-              </div>
-            </li>
-          </ul>
-          <ng-template #empty>
+        @if (log.entries$ | async; as entries) {
+          @if (visible(entries).length) {
+            <ul class="dl__list">
+              @for (e of visible(entries); track e) {
+                <li class="dl__row" [attr.data-sev]="e.severity">
+                  <span class="dl__time">{{ e.ts | date: 'HH:mm:ss' }}</span>
+                  <span class="dl__sev">{{
+                    'autopilot.log.severity.' + e.severity | translate
+                  }}</span>
+                  <div class="dl__content">
+                    <span class="dl__msg">{{ 'autopilot.log.msg.' + e.code | translate }}</span>
+                    @if (e.reasonText) {
+                      <span class="dl__reason">{{ e.reasonText }}</span>
+                    }
+                    @if (e.detail?.length) {
+                      <span class="dl__details">
+                        @for (d of e.detail; track d) {
+                          <span class="dl__chip">
+                            <b>{{ d.label }}</b> {{ d.value }}
+                          </span>
+                        }
+                      </span>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else {
             <p class="dl__empty">{{ 'autopilot.log.empty' | translate }}</p>
-          </ng-template>
-        </ng-container>
+          }
+        }
       </div>
     </details>
   `,

@@ -1,12 +1,5 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  input,
-  signal,
-} from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
+import type { PublishedAutopilotState } from '@omi/marine-data-contract';
 import {
   initNeedleState,
   normalizeAngle,
@@ -15,12 +8,7 @@ import {
 } from '../../../../shared/utils/needle-rotation.utils';
 
 /** Autopilot operating mode/state (mirrors `AutopilotState` from the store). */
-export type AutopilotWidgetMode =
-  | 'standby'
-  | 'auto'
-  | 'wind'
-  | 'route'
-  | 'fault';
+export type AutopilotWidgetMode = PublishedAutopilotState;
 
 export type AutopilotDataQuality = 'good' | 'stale' | 'missing';
 
@@ -43,6 +31,7 @@ const MODE_LABEL: Record<AutopilotWidgetMode, string> = {
   wind: 'WIND',
   route: 'TRACK',
   fault: 'FAULT',
+  calibration: 'CAL',
 };
 
 /**
@@ -57,7 +46,7 @@ const MODE_LABEL: Record<AutopilotWidgetMode, string> = {
 @Component({
   selector: 'app-autopilot-compass-widget',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -77,40 +66,43 @@ const MODE_LABEL: Record<AutopilotWidgetMode, string> = {
         <circle [attr.cx]="CX" [attr.cy]="CY" [attr.r]="R - 9" class="apw__face" />
 
         <!-- Ticks -->
-        <line
-          *ngFor="let t of ticks; trackBy: trackIdx"
-          [attr.x1]="t.x1"
-          [attr.y1]="t.y1"
-          [attr.x2]="t.x2"
-          [attr.y2]="t.y2"
-          [class.apw__tick--major]="t.major"
-          class="apw__tick"
-        />
+        @for (t of ticks; track $index) {
+          <line
+            [attr.x1]="t.x1"
+            [attr.y1]="t.y1"
+            [attr.x2]="t.x2"
+            [attr.y2]="t.y2"
+            [class.apw__tick--major]="t.major"
+            class="apw__tick"
+          />
+        }
 
         <!-- Cardinals -->
-        <text
-          *ngFor="let c of cardinals; trackBy: trackIdx"
-          [attr.x]="c.x"
-          [attr.y]="c.y"
-          class="apw__cardinal"
-          [class.apw__cardinal--n]="c.label === 'N'"
-          text-anchor="middle"
-          dominant-baseline="central"
-        >
-          {{ c.label }}
-        </text>
+        @for (c of cardinals; track $index) {
+          <text
+            [attr.x]="c.x"
+            [attr.y]="c.y"
+            class="apw__cardinal"
+            [class.apw__cardinal--n]="c.label === 'N'"
+            text-anchor="middle"
+            dominant-baseline="central"
+          >
+            {{ c.label }}
+          </text>
+        }
 
         <!-- Fixed lubber line (top reference) -->
         <polygon [attr.points]="lubberPoints" class="apw__lubber" />
 
         <!-- Target heading bug -->
-        <g
-          *ngIf="showTargetBug()"
-          [attr.transform]="'rotate(' + targetVisual() + ' ' + CX + ' ' + CY + ')'"
-          class="apw__bug-g"
-        >
-          <polygon [attr.points]="bugPoints" class="apw__bug" />
-        </g>
+        @if (showTargetBug()) {
+          <g
+            [attr.transform]="'rotate(' + targetVisual() + ' ' + CX + ' ' + CY + ')'"
+            class="apw__bug-g"
+          >
+            <polygon [attr.points]="bugPoints" class="apw__bug" />
+          </g>
+        }
 
         <!-- Heading needle -->
         <g
@@ -129,34 +121,32 @@ const MODE_LABEL: Record<AutopilotWidgetMode, string> = {
         <text [attr.x]="CX" [attr.y]="CY + 4" class="apw__value-unit" text-anchor="middle">
           °{{ unit() }}
         </text>
-        <text
-          *ngIf="showTargetBug()"
-          [attr.x]="CX"
-          [attr.y]="CY + 24"
-          class="apw__target"
-          text-anchor="middle"
-        >
-          ⊳ {{ targetLabel() }}°
-        </text>
+        @if (showTargetBug()) {
+          <text [attr.x]="CX" [attr.y]="CY + 24" class="apw__target" text-anchor="middle">
+            ⊳ {{ targetLabel() }}°
+          </text>
+        }
       </svg>
 
       <!-- Mode chip -->
       <div class="apw__mode" [attr.data-mode]="mode()">{{ modeLabel() }}</div>
 
       <!-- Rudder bar -->
-      <div class="apw__rudder" *ngIf="showRudder()">
-        <span class="apw__rlabel">P</span>
-        <div class="apw__rtrack">
-          <div class="apw__rcenter"></div>
-          <div
-            class="apw__rfill"
-            [style.left.%]="rudderFillLeft()"
-            [style.width.%]="rudderFillWidth()"
-          ></div>
+      @if (showRudder()) {
+        <div class="apw__rudder">
+          <span class="apw__rlabel">P</span>
+          <div class="apw__rtrack">
+            <div class="apw__rcenter"></div>
+            <div
+              class="apw__rfill"
+              [style.left.%]="rudderFillLeft()"
+              [style.width.%]="rudderFillWidth()"
+            ></div>
+          </div>
+          <span class="apw__rlabel">S</span>
+          <span class="apw__rval">{{ rudderText() }}°</span>
         </div>
-        <span class="apw__rlabel">S</span>
-        <span class="apw__rval">{{ rudderText() }}°</span>
-      </div>
+      }
     </div>
   `,
   styles: [

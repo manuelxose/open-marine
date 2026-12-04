@@ -49,21 +49,32 @@
     <div class="readout-panel">
       <div
         class="digital-value gb-display-value gb-display-value--lg"
-        [ngClass]="{ 'port': view().side === 'PORT', 'stbd': view().side === 'STBD' }"
+        [ngClass]="{ port: view().side === 'PORT', stbd: view().side === 'STBD' }"
       >
-        {{ view().angleDisplay }}<ng-container *ngIf="view().angleDisplay !== '---'">&#176;</ng-container>
+        {{ view().angleDisplay }}
+        @if (view().angleDisplay !== '---') {
+          &#176;
+        }
       </div>
 
       <div class="readout-label">
-        <span class="side-indicator gb-display-unit" [class.active-port]="view().side === 'PORT'" [class.active-stbd]="view().side === 'STBD'">
+        <span
+          class="side-indicator gb-display-unit"
+          [class.active-port]="view().side === 'PORT'"
+          [class.active-stbd]="view().side === 'STBD'"
+        >
           {{ view().side === 'CENTER' ? 'MID' : view().side }}
         </span>
       </div>
     </div>
 
     <div class="meta-row">
-      <span class="gb-instrument-label" *ngIf="view().source">{{ view().source }}</span>
-      <span class="gb-display-unit" *ngIf="view().age !== null">{{ view().age | number:'1.1-1' }}s</span>
+      @if (view().source) {
+        <span class="gb-instrument-label">{{ view().source }}</span>
+      }
+      @if (view().age !== null) {
+        <span class="gb-display-unit">{{ view().age | number: '1.1-1' }}s</span>
+      }
     </div>
   </div>
 </omi-gb-bezel>

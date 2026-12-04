@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { AppDrawerComponent } from '../../../../shared/components/app-drawer/app-drawer.component';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
@@ -30,7 +29,6 @@ export interface InstrumentData {
   selector: 'app-instruments-drawer',
   standalone: true,
   imports: [
-    CommonModule,
     DragDropModule,
     AppDrawerComponent,
     AppIconComponent,
@@ -43,66 +41,60 @@ export interface InstrumentData {
     MeteoWidgetComponent,
   ],
   template: `
-    <app-drawer
-      [isOpen]="isOpen"
-      [position]="position"
-      [title]="title"
-      (close)="close.emit()"
-    >
+    <app-drawer [isOpen]="isOpen" [position]="position" [title]="title" (close)="close.emit()">
       <div
         class="instruments-grid"
         cdkDropList
         [cdkDropListData]="visibleWidgets"
         (cdkDropListDropped)="handleReorder($event)"
       >
-        <div class="instrument-item" *ngFor="let widget of visibleWidgets; trackBy: trackById" cdkDrag>
-          <button class="drag-handle" type="button" cdkDragHandle aria-label="Reorder widget">
-            <app-icon name="menu" size="16" />
-          </button>
-
-          <app-compass-widget *ngIf="widget.type === 'compass'"></app-compass-widget>
-          <app-speedometer-widget *ngIf="widget.type === 'speed'"></app-speedometer-widget>
-          <app-depth-gauge-widget
-            *ngIf="widget.type === 'depth'"
-            [unit]="depthUnit"
-          ></app-depth-gauge-widget>
-          <app-wind-widget *ngIf="widget.type === 'wind'"></app-wind-widget>
-          <app-battery-widget *ngIf="widget.type === 'battery'"></app-battery-widget>
-          <app-meteo-widget *ngIf="widget.type === 'meteo'"></app-meteo-widget>
-
-          <!-- Placeholder cards for instrument types without dedicated widgets -->
-          <app-instrument-card
-            *ngIf="widget.type === 'depth-sonar'"
-            label="SONAR"
-            value="--"
-          ></app-instrument-card>
-          <app-instrument-card
-            *ngIf="widget.type === 'rudder'"
-            label="RUDDER"
-            value="--"
-          ></app-instrument-card>
-          <app-instrument-card
-            *ngIf="widget.type === 'engine'"
-            label="ENGINE"
-            value="--"
-          ></app-instrument-card>
-          <app-instrument-card
-            *ngIf="widget.type === 'tank'"
-            label="TANK"
-            value="--"
-          ></app-instrument-card>
-
-          <app-instrument-card
-            *ngIf="widget.type === 'gps'"
-            label="GPS"
-            [value]="data?.fixState ?? '--'"
-          ></app-instrument-card>
-          <app-instrument-card
-            *ngIf="widget.type === 'clock'"
-            label="UTC"
-            [value]="utcLabel"
-          ></app-instrument-card>
-        </div>
+        @for (widget of visibleWidgets; track trackById($index, widget)) {
+          <div class="instrument-item" cdkDrag>
+            <button class="drag-handle" type="button" cdkDragHandle aria-label="Reorder widget">
+              <app-icon name="menu" size="16" />
+            </button>
+            @if (widget.type === 'compass') {
+              <app-compass-widget></app-compass-widget>
+            }
+            @if (widget.type === 'speed') {
+              <app-speedometer-widget></app-speedometer-widget>
+            }
+            @if (widget.type === 'depth') {
+              <app-depth-gauge-widget [unit]="depthUnit"></app-depth-gauge-widget>
+            }
+            @if (widget.type === 'wind') {
+              <app-wind-widget></app-wind-widget>
+            }
+            @if (widget.type === 'battery') {
+              <app-battery-widget></app-battery-widget>
+            }
+            @if (widget.type === 'meteo') {
+              <app-meteo-widget></app-meteo-widget>
+            }
+            <!-- Placeholder cards for instrument types without dedicated widgets -->
+            @if (widget.type === 'depth-sonar') {
+              <app-instrument-card label="SONAR" value="--"></app-instrument-card>
+            }
+            @if (widget.type === 'rudder') {
+              <app-instrument-card label="RUDDER" value="--"></app-instrument-card>
+            }
+            @if (widget.type === 'engine') {
+              <app-instrument-card label="ENGINE" value="--"></app-instrument-card>
+            }
+            @if (widget.type === 'tank') {
+              <app-instrument-card label="TANK" value="--"></app-instrument-card>
+            }
+            @if (widget.type === 'gps') {
+              <app-instrument-card
+                label="GPS"
+                [value]="data?.fixState ?? '--'"
+              ></app-instrument-card>
+            }
+            @if (widget.type === 'clock') {
+              <app-instrument-card label="UTC" [value]="utcLabel"></app-instrument-card>
+            }
+          </div>
+        }
       </div>
 
       <button class="configure-btn" type="button" (click)="configure.emit()">

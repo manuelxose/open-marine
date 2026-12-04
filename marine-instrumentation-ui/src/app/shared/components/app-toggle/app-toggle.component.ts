@@ -1,11 +1,11 @@
 import { Component, Input, forwardRef, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Component({
   selector: 'app-toggle',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   template: `
     <label class="toggle-container" [class.disabled]="disabled">
       <div class="toggle-switch" [class.checked]="checked()">
@@ -17,7 +17,9 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         />
         <span class="slider round"></span>
       </div>
-      <span class="label-text" *ngIf="label">{{ label }}</span>
+      @if (label) {
+        <span class="label-text">{{ label }}</span>
+      }
     </label>
   `,
   styleUrls: ['./app-toggle.component.css'],
@@ -25,9 +27,9 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => AppToggleComponent),
-      multi: true
-    }
-  ]
+      multi: true,
+    },
+  ],
 })
 export class AppToggleComponent implements ControlValueAccessor {
   @Input() label?: string;

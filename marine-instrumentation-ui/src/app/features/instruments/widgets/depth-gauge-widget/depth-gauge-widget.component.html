@@ -1,8 +1,12 @@
 <omi-gb-bezel class="marine-card" label="DEPTH" [quality]="view().quality">
   <div class="depth-gauge-container">
     <div class="digital-readout">
-      <span class="value gb-display-value gb-display-value--xl" [class.alarm]="view().isShallow">{{ view().depthValue }}</span>
-      <span class="unit gb-display-unit" *ngIf="view().depthValue !== '---'">{{ view().depthUnit }}</span>
+      <span class="value gb-display-value gb-display-value--xl" [class.alarm]="view().isShallow">{{
+        view().depthValue
+      }}</span>
+      @if (view().depthValue !== '---') {
+        <span class="unit gb-display-unit">{{ view().depthUnit }}</span>
+      }
     </div>
 
     <div class="gauge-graphic">
@@ -10,12 +14,20 @@
         <defs>
           <linearGradient id="depthFillGrad" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stop-color="var(--gb-needle-secondary)" stop-opacity="0.8" />
-            <stop offset="100%" stop-color="color-mix(in srgb, var(--gb-needle-secondary) 70%, var(--gb-bg-bezel))" stop-opacity="0.9" />
+            <stop
+              offset="100%"
+              stop-color="color-mix(in srgb, var(--gb-needle-secondary) 70%, var(--gb-bg-bezel))"
+              stop-opacity="0.9"
+            />
           </linearGradient>
 
           <linearGradient id="depthAlarmGrad" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stop-color="var(--gb-data-stale)" stop-opacity="0.9" />
-            <stop offset="100%" stop-color="color-mix(in srgb, var(--gb-data-stale) 70%, var(--gb-bg-bezel))" stop-opacity="0.95" />
+            <stop
+              offset="100%"
+              stop-color="color-mix(in srgb, var(--gb-data-stale) 70%, var(--gb-bg-bezel))"
+              stop-opacity="0.95"
+            />
           </linearGradient>
 
           <filter id="glowDepth">
@@ -58,7 +70,11 @@
   </div>
 
   <div class="meta-row">
-    <span class="gb-instrument-label" *ngIf="view().source">{{ view().source }}</span>
-    <span class="gb-display-unit" *ngIf="view().age !== null">{{ view().age | number:'1.1-1' }}s</span>
+    @if (view().source) {
+      <span class="gb-instrument-label">{{ view().source }}</span>
+    }
+    @if (view().age !== null) {
+      <span class="gb-display-unit">{{ view().age | number: '1.1-1' }}s</span>
+    }
   </div>
 </omi-gb-bezel>

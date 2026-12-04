@@ -11,11 +11,15 @@
 
     <div class="compass-meta">
       <span class="gb-display-unit">COG {{ view().cogStr }}&#176;</span>
-      <span class="gb-display-unit" *ngIf="view().age !== null">{{ view().age | number:'1.1-1' }}s</span>
+      @if (view().age !== null) {
+        <span class="gb-display-unit">{{ view().age | number: '1.1-1' }}s</span>
+      }
     </div>
 
-    <div class="compass-source gb-instrument-label" *ngIf="view().source">
-      {{ view().source }}
-    </div>
+    @if (view().source) {
+      <div class="compass-source gb-instrument-label">
+        {{ view().source }}
+      </div>
+    }
   </div>
 </omi-gb-bezel>

@@ -7,7 +7,7 @@ import {
   OnDestroy,
   ChangeDetectorRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Subscription, combineLatest } from 'rxjs';
 import { GuidedTourService } from './guided-tour.service';
 import { TourTooltipComponent } from './tour-tooltip.component';
@@ -30,7 +30,7 @@ interface TooltipPos {
 @Component({
   selector: 'app-tour-highlight',
   standalone: true,
-  imports: [CommonModule, TourTooltipComponent],
+  imports: [TourTooltipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isActive()) {
@@ -53,7 +53,8 @@ interface TooltipPos {
           </defs>
           <rect
             class="tour-overlay-bg"
-            width="100%" height="100%"
+            width="100%"
+            height="100%"
             fill="rgba(0,0,0,0.7)"
             mask="url(#tour-spotlight-mask)"
           />
@@ -82,7 +83,12 @@ export class TourHighlightComponent implements OnInit, OnDestroy {
   currentStep = signal<TourStep | null>(null);
   progress = signal<{ current: number; total: number }>({ current: 1, total: 1 });
   spotlight = signal<SpotlightRect>({ x: 0, y: 0, width: 0, height: 0 });
-  tooltipPosition = signal<TooltipPos>({ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', centered: true });
+  tooltipPosition = signal<TooltipPos>({
+    top: '50%',
+    left: '50%',
+    transform: 'translate(-50%, -50%)',
+    centered: true,
+  });
 
   ngOnInit(): void {
     this.sub = combineLatest([
@@ -123,7 +129,7 @@ export class TourHighlightComponent implements OnInit, OnDestroy {
 
   private calculateSpotlight(step: TourStep): SpotlightRect {
     // Try each selector in comma-separated list
-    const selectors = step.targetSelector.split(',').map(s => s.trim());
+    const selectors = step.targetSelector.split(',').map((s) => s.trim());
     let el: Element | null = null;
     for (const sel of selectors) {
       el = document.querySelector(sel);
