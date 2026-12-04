@@ -1,13 +1,16 @@
-import { Injectable, Inject, PLATFORM_ID, inject } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { BehaviorSubject, combineLatest, map, shareReplay, Observable, distinctUntilChanged } from 'rxjs';
+import {
+  BehaviorSubject,
+  combineLatest,
+  map,
+  shareReplay,
+  Observable,
+  distinctUntilChanged,
+} from 'rxjs';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
 import { PATHS } from '@omi/marine-data-contract';
-import {
-  PolarDiagram,
-  interpolatePolar,
-  getOptimalTwa,
-} from './utils/polar-parser';
+import { PolarDiagram, interpolatePolar, getOptimalTwa } from './utils/polar-parser';
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -18,7 +21,7 @@ export interface PerformanceState {
   currentVmg: number | null;
   targetTwa: number | null;
   polarTarget: number | null; // target SOW from polar
-  polarRatio: number | null;  // % of polar achieved
+  polarRatio: number | null; // % of polar achieved
   recommendation: string | null; // "Bear away 5°", etc.
 }
 
@@ -28,6 +31,8 @@ const POLAR_STORAGE_KEY = 'omi-polar-diagram';
 
 @Injectable({ providedIn: 'root' })
 export class PerformanceService {
+  private platformId = inject(PLATFORM_ID);
+
   private readonly store = inject(DatapointStoreService);
   private readonly _polar = new BehaviorSubject<PolarDiagram | null>(null);
 
@@ -51,9 +56,7 @@ export class PerformanceService {
 
       // Basic VMG calculation (no polar needed)
       const currentVmg =
-        sow !== null && twa !== null
-          ? sow * Math.cos((twa * Math.PI) / 180)
-          : null;
+        sow !== null && twa !== null ? sow * Math.cos((twa * Math.PI) / 180) : null;
 
       if (!polar || tws === null || twa === null) {
         return {
@@ -70,20 +73,15 @@ export class PerformanceService {
 
       // Polar-based calculations
       const polarTarget = interpolatePolar(polar, tws, twa);
-      const polarRatio =
-        sow !== null && polarTarget > 0
-          ? (sow / polarTarget) * 100
-          : null;
+      const polarRatio = sow !== null && polarTarget > 0 ? (sow / polarTarget) * 100 : null;
 
       const isUpwind = Math.abs(twa) < 90;
-      const optimalTwa = getOptimalTwa(
-        polar,
-        tws,
-        isUpwind ? 'upwind' : 'downwind',
-      );
+      const optimalTwa = getOptimalTwa(polar, tws, isUpwind ? 'upwind' : 'downwind');
       const optimalSpeed = interpolatePolar(polar, tws, optimalTwa);
-      const vmgUpwind = optimalSpeed * Math.cos((getOptimalTwa(polar, tws, 'upwind') * Math.PI) / 180);
-      const vmgDownwind = optimalSpeed * Math.cos((getOptimalTwa(polar, tws, 'downwind') * Math.PI) / 180);
+      const vmgUpwind =
+        optimalSpeed * Math.cos((getOptimalTwa(polar, tws, 'upwind') * Math.PI) / 180);
+      const vmgDownwind =
+        optimalSpeed * Math.cos((getOptimalTwa(polar, tws, 'downwind') * Math.PI) / 180);
 
       // Recommendation
       let recommendation: string | null = null;
@@ -91,9 +89,7 @@ export class PerformanceService {
         const diff = optimalTwa - Math.abs(twa);
         if (Math.abs(diff) > 2) {
           recommendation =
-            diff > 0
-              ? `Bear away ${Math.round(diff)}°`
-              : `Head up ${Math.round(Math.abs(diff))}°`;
+            diff > 0 ? `Bear away ${Math.round(diff)}°` : `Head up ${Math.round(Math.abs(diff))}°`;
         }
       }
 
@@ -112,7 +108,7 @@ export class PerformanceService {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  constructor(@Inject(PLATFORM_ID) private platformId: object) {
+  constructor() {
     if (isPlatformBrowser(this.platformId)) {
       this.restorePolar();
     }

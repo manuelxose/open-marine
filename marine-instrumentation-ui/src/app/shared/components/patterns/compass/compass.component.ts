@@ -2,7 +2,6 @@ import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  Inject,
   Input,
   OnChanges,
   OnInit,
@@ -41,6 +40,8 @@ interface DegreeLabel {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CompassComponent implements OnInit, OnChanges {
+  private readonly doc = inject<Document>(DOCUMENT);
+
   // --- Instrument configuration ---
   @Input() value = 0;
   @Input() heading?: number;
@@ -57,8 +58,6 @@ export class CompassComponent implements OnInit, OnChanges {
   private _rotationInitialized = false;
   private readonly _instanceId = `gb-compass-${Math.random().toString(36).slice(2, 10)}`;
   private readonly qualityService = inject(DataQualityService);
-
-  constructor(@Inject(DOCUMENT) private readonly doc: Document) {}
 
   ngOnInit(): void {
     if (!this._rotationInitialized) {

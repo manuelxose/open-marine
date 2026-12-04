@@ -1,4 +1,4 @@
-import { Injectable, Inject, OnDestroy, PLATFORM_ID } from '@angular/core';
+import { Injectable, OnDestroy, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { WebSocketSubject, webSocket } from 'rxjs/webSocket';
 import { BehaviorSubject, retry, tap, bufferTime, map, filter, Subscription } from 'rxjs';
@@ -37,6 +37,11 @@ const AIS_STATE_ALIAS: Record<string, AisNavStatus> = {
   providedIn: 'root',
 })
 export class SignalKClientService implements OnDestroy {
+  private env = inject<AppEnvironment>(APP_ENVIRONMENT);
+  private platformId = inject(PLATFORM_ID);
+  private store = inject(DatapointStoreService);
+  private aisStore = inject(AisStoreService);
+
   private socket$: WebSocketSubject<SignalKMessage> | null = null;
   private connectionSubscription: Subscription | null = null;
   private selfContext: string | null = null;
@@ -45,13 +50,6 @@ export class SignalKClientService implements OnDestroy {
   // Connection State
   private _connected = new BehaviorSubject<boolean>(false);
   public connected$ = this._connected.asObservable();
-
-  constructor(
-    @Inject(APP_ENVIRONMENT) private env: AppEnvironment,
-    @Inject(PLATFORM_ID) private platformId: object,
-    private store: DatapointStoreService,
-    private aisStore: AisStoreService,
-  ) {}
 
   public connect(wsUrl?: string): void {
     if (!isPlatformBrowser(this.platformId)) return; // Don't connect in SSR
@@ -129,7 +127,7 @@ export class SignalKClientService implements OnDestroy {
       const apiUrl = this.selfSnapshotUrlFromWs(wsUrl);
       const response = await fetch(apiUrl, { method: 'GET' });
       if (!response.ok) return;
-      const snapshot = await response.json() as Record<string, unknown>;
+      const snapshot = (await response.json()) as Record<string, unknown>;
       const points = this.flattenSignalKSnapshot(snapshot);
       if (points.length > 0) {
         this.store.update(points);
@@ -159,7 +157,8 @@ export class SignalKClientService implements OnDestroy {
     const record = node as Record<string, unknown>;
     if (Object.prototype.hasOwnProperty.call(record, 'value') && prefix) {
       const timestampValue = record['timestamp'];
-      const timestamp = typeof timestampValue === 'string' ? Date.parse(timestampValue) : Date.now();
+      const timestamp =
+        typeof timestampValue === 'string' ? Date.parse(timestampValue) : Date.now();
       const sourceValue = record['$source'];
       points.push({
         path: prefix,

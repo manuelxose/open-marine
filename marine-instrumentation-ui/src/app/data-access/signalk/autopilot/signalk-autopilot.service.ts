@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, of, switchMap, throwError, Subscription, filter, tap } from 'rxjs';
 import { PATHS } from '@omi/marine-data-contract';
@@ -15,29 +15,26 @@ const AUTOPILOT_PATHS = {
   mode: PATHS.steering.autopilot.mode,
   fault: PATHS.steering.autopilot.fault,
   engaged: PATHS.steering.autopilot.engaged,
-  targetHeadingTrue:
-    PATHS.steering.autopilot.target.headingTrue,
-  targetWindAngleApparent:
-    PATHS.steering.autopilot.target.windAngleApparent,
-  driveEnabled:
-    PATHS.steering.autopilot.drive.enabled,
-  motorCurrent:
-    PATHS.steering.autopilot.drive.motorCurrent,
+  targetHeadingTrue: PATHS.steering.autopilot.target.headingTrue,
+  targetWindAngleApparent: PATHS.steering.autopilot.target.windAngleApparent,
+  driveEnabled: PATHS.steering.autopilot.drive.enabled,
+  motorCurrent: PATHS.steering.autopilot.drive.motorCurrent,
 } as const;
 
 @Injectable({
   providedIn: 'root',
 })
 export class SignalKAutopilotService implements OnDestroy {
+  private http = inject(HttpClient);
+  private datapointStore = inject(DatapointStoreService);
+
   private apiV2Url: string;
   private envSub: Subscription;
   private apiUnavailable = false;
 
-  constructor(
-    private http: HttpClient,
-    envState: EnvironmentStateService,
-    private datapointStore: DatapointStoreService,
-  ) {
+  constructor() {
+    const envState = inject(EnvironmentStateService);
+
     this.apiV2Url = this.buildApiUrl(envState.snapshot);
 
     // Rebuild URL whenever the environment is updated (after host detection).
@@ -312,7 +309,11 @@ export class SignalKAutopilotService implements OnDestroy {
   }
 
   private shouldUseLocalFallback(): boolean {
-    return this.apiUnavailable || !this.apiV2Url || this.datapointStore.get(AUTOPILOT_PATHS.state)?.source === LOCAL_AUTOPILOT_SOURCE;
+    return (
+      this.apiUnavailable ||
+      !this.apiV2Url ||
+      this.datapointStore.get(AUTOPILOT_PATHS.state)?.source === LOCAL_AUTOPILOT_SOURCE
+    );
   }
 
   private logLocalFallback(operation: string, err: unknown): void {
@@ -325,7 +326,7 @@ export class SignalKAutopilotService implements OnDestroy {
       try {
         const raw = window.localStorage.getItem(LOCAL_AUTOPILOT_TUNING_KEY);
         if (raw) {
-          return { ...DEFAULT_AUTOPILOT_TUNING, ...JSON.parse(raw) as Partial<AutopilotTuning> };
+          return { ...DEFAULT_AUTOPILOT_TUNING, ...(JSON.parse(raw) as Partial<AutopilotTuning>) };
         }
       } catch {
         // Ignore unavailable or invalid localStorage.

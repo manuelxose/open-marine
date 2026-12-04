@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Component, Inject, inject, OnInit, PLATFORM_ID } from '@angular/core';
+import { Component, inject, OnInit, PLATFORM_ID } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom, of } from 'rxjs';
 import { filter, timeout, catchError } from 'rxjs/operators';
@@ -61,6 +61,8 @@ const PREFERENCES_V2_STORAGE_KEY = 'omi-preferences-v2';
   `,
 })
 export class AppComponent implements OnInit {
+  private readonly platformId = inject(PLATFORM_ID);
+
   private readonly splash = inject(SplashService);
   private readonly onboarding = inject(OnboardingService);
   private readonly signalK = inject(SignalKClientService);
@@ -72,8 +74,6 @@ export class AppComponent implements OnInit {
   readonly showOnboarding = toSignal(this.onboarding.shouldShowOnboarding$, {
     initialValue: false,
   });
-
-  constructor(@Inject(PLATFORM_ID) private readonly platformId: object) {}
 
   async ngOnInit(): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) {

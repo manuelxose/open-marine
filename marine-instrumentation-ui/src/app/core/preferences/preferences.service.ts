@@ -1,4 +1,4 @@
-import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map, distinctUntilChanged } from 'rxjs/operators';
@@ -7,7 +7,7 @@ import {
   DEFAULT_PREFERENCES,
   ThemeMode,
   SpeedUnit,
-  DepthUnit
+  DepthUnit,
 } from './preferences.schema';
 import { migratePreferences } from './migrations';
 
@@ -18,15 +18,17 @@ const LEGACY_STORAGE_KEY = 'omi-preferences';
   providedIn: 'root',
 })
 export class PreferencesService {
+  private platformId = inject(PLATFORM_ID);
+
   private readonly _prefs$ = new BehaviorSubject<UserPreferences>(DEFAULT_PREFERENCES);
-  
+
   /**
    * Observe all preferences
    */
   public readonly preferences$ = this._prefs$.asObservable();
   public readonly prefs$ = this.preferences$;
 
-  constructor(@Inject(PLATFORM_ID) private platformId: object) {
+  constructor() {
     this.load();
   }
 
@@ -41,19 +43,16 @@ export class PreferencesService {
    * Observe a specific slice of preferences
    */
   select<T>(selector: (p: UserPreferences) => T): Observable<T> {
-    return this.preferences$.pipe(
-      map(selector),
-      distinctUntilChanged()
-    );
+    return this.preferences$.pipe(map(selector), distinctUntilChanged());
   }
 
   update(patch: Partial<UserPreferences> | ((current: UserPreferences) => UserPreferences)): void {
     const current = this._prefs$.value;
     const next = typeof patch === 'function' ? patch(current) : { ...current, ...patch };
-    
+
     // Safety check: ensure version is preserved
     next.version = DEFAULT_PREFERENCES.version;
-    
+
     this._prefs$.next(next);
     this.save(next);
   }

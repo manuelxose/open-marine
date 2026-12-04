@@ -9,9 +9,9 @@ import {
   ElementRef,
   ViewChild,
   OnDestroy,
-  Inject,
   Renderer2,
   DOCUMENT,
+  inject,
 } from '@angular/core';
 
 import { trigger, style, animate, transition } from '@angular/animations';
@@ -86,6 +86,9 @@ export type ModalSize = 'sm' | 'md' | 'lg' | 'fullscreen';
   ],
 })
 export class AppModalComponent implements OnDestroy {
+  private document = inject<Document>(DOCUMENT);
+  private renderer = inject(Renderer2);
+
   // Inputs as signals
   private _isOpen = signal(false);
   private _title = signal('');
@@ -145,11 +148,6 @@ export class AppModalComponent implements OnDestroy {
   get titleId(): string {
     return this.titleIdValue;
   }
-
-  constructor(
-    @Inject(DOCUMENT) private document: Document,
-    private renderer: Renderer2,
-  ) {}
 
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(_event: KeyboardEvent | Event) {

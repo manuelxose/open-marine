@@ -1,4 +1,4 @@
-import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject } from 'rxjs';
 
@@ -28,10 +28,12 @@ const STORAGE_KEY = 'omi-vessel-profile';
 
 @Injectable({ providedIn: 'root' })
 export class VesselProfileService {
+  private platformId = inject(PLATFORM_ID);
+
   private readonly _profile = new BehaviorSubject<VesselProfile>(DEFAULT_VESSEL_PROFILE);
   readonly profile$ = this._profile.asObservable();
 
-  constructor(@Inject(PLATFORM_ID) private platformId: object) {
+  constructor() {
     if (isPlatformBrowser(this.platformId)) {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {

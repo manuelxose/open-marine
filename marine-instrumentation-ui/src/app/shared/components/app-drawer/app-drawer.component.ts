@@ -6,10 +6,10 @@ import {
   ChangeDetectionStrategy,
   signal,
   HostListener,
-  Inject,
   Renderer2,
   DOCUMENT,
   OnDestroy,
+  inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { trigger, style, animate, transition } from '@angular/animations';
@@ -92,6 +92,9 @@ export type DrawerPosition = 'left' | 'right' | 'bottom';
   ],
 })
 export class AppDrawerComponent implements OnDestroy {
+  private document = inject<Document>(DOCUMENT);
+  private renderer = inject(Renderer2);
+
   private _isOpen = signal(false);
   private _position = signal<DrawerPosition>('right');
   private _title = signal<string | undefined>(undefined);
@@ -138,11 +141,6 @@ export class AppDrawerComponent implements OnDestroy {
   }
 
   @Output() close = new EventEmitter<void>();
-
-  constructor(
-    @Inject(DOCUMENT) private document: Document,
-    private renderer: Renderer2,
-  ) {}
 
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(_event: KeyboardEvent | Event) {

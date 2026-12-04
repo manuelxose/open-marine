@@ -1,4 +1,4 @@
-import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject, fromEvent, merge, map } from 'rxjs';
 
@@ -7,7 +7,9 @@ export class NetworkStatusService {
   private readonly onlineSubject = new BehaviorSubject<boolean>(true);
   readonly online$ = this.onlineSubject.asObservable();
 
-  constructor(@Inject(PLATFORM_ID) platformId: Object) {
+  constructor() {
+    const platformId = inject<Object>(PLATFORM_ID);
+
     if (!isPlatformBrowser(platformId)) {
       this.onlineSubject.next(true);
       return;

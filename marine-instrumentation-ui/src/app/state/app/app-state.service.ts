@@ -1,4 +1,4 @@
-import { Injectable, Inject, PLATFORM_ID, inject } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject, map, distinctUntilChanged, shareReplay } from 'rxjs';
 import { AlarmStoreService } from '../alarms/alarm-store.service';
@@ -22,6 +22,8 @@ const ONBOARDED_KEY = 'omi-onboarded';
 
 @Injectable({ providedIn: 'root' })
 export class AppStateService {
+  private platformId = inject(PLATFORM_ID);
+
   private readonly alarmStore = inject(AlarmStoreService);
 
   private readonly _isOnboarded = new BehaviorSubject<boolean>(false);
@@ -38,7 +40,7 @@ export class AppStateService {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  constructor(@Inject(PLATFORM_ID) private platformId: object) {
+  constructor() {
     if (isPlatformBrowser(this.platformId)) {
       const onboarded = localStorage.getItem(ONBOARDED_KEY);
       this._isOnboarded.next(onboarded === 'true');

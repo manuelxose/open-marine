@@ -1,4 +1,4 @@
-import { Inject, Injectable, PLATFORM_ID } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject } from 'rxjs';
 
@@ -145,10 +145,12 @@ const STORAGE_KEY = 'omi-alarm-settings';
   providedIn: 'root',
 })
 export class AlarmSettingsService {
+  private platformId = inject(PLATFORM_ID);
+
   private readonly settingsSubject = new BehaviorSubject<AlarmSettings>(DEFAULT_SETTINGS);
   readonly settings$ = this.settingsSubject.asObservable();
 
-  constructor(@Inject(PLATFORM_ID) private platformId: object) {
+  constructor() {
     if (isPlatformBrowser(this.platformId)) {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {

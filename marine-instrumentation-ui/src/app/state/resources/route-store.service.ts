@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, map } from 'rxjs';
 import { SignalKResourcesService } from '../../data-access/signalk/resources/signalk-resources.service';
 import { SKRoute } from '../../data-access/signalk/resources/resource.models';
@@ -18,23 +18,27 @@ export interface Route extends SKRoute {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class RouteStoreService {
+  private skResources = inject(SignalKResourcesService);
+
   private readonly _routes = new BehaviorSubject<Map<string, Route>>(new Map());
-  
+
   public readonly routes$ = this._routes.asObservable().pipe(
-    map(m => Array.from(m.values()).sort((a, b) => {
+    map((m) =>
+      Array.from(m.values()).sort((a, b) => {
         const ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
         const tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
         return tb - ta;
-    }))
+      }),
+    ),
   );
 
   private readonly _loading = new BehaviorSubject<boolean>(false);
   public readonly loading$ = this._loading.asObservable();
 
-  constructor(private skResources: SignalKResourcesService) {
+  constructor() {
     this.loadAll();
   }
 
@@ -44,9 +48,9 @@ export class RouteStoreService {
       next: (resourceMap) => {
         const map = new Map<string, Route>();
         if (resourceMap) {
-            for (const [id, route] of Object.entries(resourceMap)) {
-                map.set(id, this.withLegs({ ...route, id }));
-            }
+          for (const [id, route] of Object.entries(resourceMap)) {
+            map.set(id, this.withLegs({ ...route, id }));
+          }
         }
         this._routes.next(map);
         this._loading.next(false);
@@ -54,23 +58,23 @@ export class RouteStoreService {
       error: (err) => {
         console.error('Failed to load routes', err);
         this._loading.next(false);
-      }
+      },
     });
   }
 
   public createRoute(route: Omit<Route, 'id'>): void {
-     const payload = this.stripInternal(route);
-     this.skResources.createResource<SKRoute>('routes', payload).subscribe({
-        next: (res) => {
-            const id = res.id;
-            const newRoute = this.withLegs({ ...route, id, timestamp: new Date().toISOString() });
-            const current = this._routes.value;
-            const next = new Map(current);
-            next.set(id, newRoute);
-            this._routes.next(next);
-        },
-        error: err => console.error('Failed to create route', err)
-     });
+    const payload = this.stripInternal(route);
+    this.skResources.createResource<SKRoute>('routes', payload).subscribe({
+      next: (res) => {
+        const id = res.id;
+        const newRoute = this.withLegs({ ...route, id, timestamp: new Date().toISOString() });
+        const current = this._routes.value;
+        const next = new Map(current);
+        next.set(id, newRoute);
+        this._routes.next(next);
+      },
+      error: (err) => console.error('Failed to create route', err),
+    });
   }
 
   public updateRoute(id: string, route: Partial<Route>): void {
@@ -79,7 +83,7 @@ export class RouteStoreService {
     if (!existing) return;
 
     const updated = this.withLegs({ ...existing, ...route, timestamp: new Date().toISOString() });
-    
+
     // Optimistic
     const next = new Map(current);
     next.set(id, updated);
@@ -87,38 +91,38 @@ export class RouteStoreService {
 
     const payload = this.stripInternal(updated);
     this.skResources.setResource<SKRoute>('routes', id, payload).subscribe({
-        error: (err) => {
-            console.error('Failed to update route', err);
-            // Revert
-            const reverted = new Map(this._routes.value);
-            reverted.set(id, existing);
-            this._routes.next(reverted);
-        }
+      error: (err) => {
+        console.error('Failed to update route', err);
+        // Revert
+        const reverted = new Map(this._routes.value);
+        reverted.set(id, existing);
+        this._routes.next(reverted);
+      },
     });
   }
 
   public deleteRoute(id: string): void {
-      const current = this._routes.value;
-      if (!current.has(id)) return;
+    const current = this._routes.value;
+    if (!current.has(id)) return;
 
-      const next = new Map(current);
-      next.delete(id);
-      this._routes.next(next);
+    const next = new Map(current);
+    next.delete(id);
+    this._routes.next(next);
 
-      this.skResources.deleteResource('routes', id).subscribe({
-          error: (err) => {
-              console.error('Failed to delete route', err);
-              // Revert
-              const reverted = new Map(this._routes.value);
-              const original = current.get(id);
-              if (original) reverted.set(id, original);
-              this._routes.next(reverted);
-          }
-      });
+    this.skResources.deleteResource('routes', id).subscribe({
+      error: (err) => {
+        console.error('Failed to delete route', err);
+        // Revert
+        const reverted = new Map(this._routes.value);
+        const original = current.get(id);
+        if (original) reverted.set(id, original);
+        this._routes.next(reverted);
+      },
+    });
   }
-  
+
   public getRoute(id: string): Route | undefined {
-      return this._routes.value.get(id);
+    return this._routes.value.get(id);
   }
 
   private withLegs(route: Route): Route {
@@ -180,7 +184,12 @@ export class RouteStoreService {
   }
 
   private stripInternal(route: Partial<Route>): SKRoute {
-    const { id: _id, legs: _legs, totalDistanceNm: _totalDistanceNm, ...rest } = route as Route & {
+    const {
+      id: _id,
+      legs: _legs,
+      totalDistanceNm: _totalDistanceNm,
+      ...rest
+    } = route as Route & {
       totalDistanceNm?: number;
     };
     return rest as SKRoute;

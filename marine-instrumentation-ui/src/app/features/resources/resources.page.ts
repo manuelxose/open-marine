@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ResourcesFacadeService } from './resources-facade.service';
 import {
@@ -598,6 +598,8 @@ type Tab = 'waypoints' | 'routes' | 'tracks';
   ],
 })
 export class ResourcesPage {
+  facade = inject(ResourcesFacadeService);
+
   activeTab: Tab = 'waypoints';
   viewMode: ViewMode = 'list';
 
@@ -611,7 +613,7 @@ export class ResourcesPage {
   editingRouteName = '';
   selectedRouteWaypoints: Array<{ id: string; lat: number; lon: number }> = [];
 
-  constructor(public facade: ResourcesFacadeService) {
+  constructor() {
     try {
       this.showGuide = !localStorage.getItem('omi-nav-guide-dismissed');
     } catch {

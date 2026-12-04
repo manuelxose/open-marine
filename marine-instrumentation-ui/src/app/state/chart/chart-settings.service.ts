@@ -1,4 +1,4 @@
-import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject } from 'rxjs';
 import {
@@ -48,7 +48,11 @@ export interface EncLayerConfig {
 }
 
 export type { VesselTypeFilter, VesselTypeColors } from '../../core/models/chart-vessel-types';
-export { VESSEL_TYPE_KEYS, VESSEL_TYPE_LABELS, DEFAULT_VESSEL_TYPE_COLORS } from '../../core/models/chart-vessel-types';
+export {
+  VESSEL_TYPE_KEYS,
+  VESSEL_TYPE_LABELS,
+  DEFAULT_VESSEL_TYPE_COLORS,
+} from '../../core/models/chart-vessel-types';
 
 export interface ChartSettings {
   autoCenter: boolean;
@@ -112,18 +116,24 @@ export interface ChartSettings {
 
 export const VIGO_ENVIRONMENT_BOUNDS: WeatherBounds = [-9.05, 42.05, -8.4, 42.4];
 export const boundsContain = (coverage: readonly number[], area: readonly number[]): boolean =>
-  coverage.length === 4
-  && area.length === 4
-  && area[0]! >= coverage[0]!
-  && area[1]! >= coverage[1]!
-  && area[2]! <= coverage[2]!
-  && area[3]! <= coverage[3]!;
+  coverage.length === 4 &&
+  area.length === 4 &&
+  area[0]! >= coverage[0]! &&
+  area[1]! >= coverage[1]! &&
+  area[2]! <= coverage[2]! &&
+  area[3]! <= coverage[3]!;
 const VIGO_BOUNDS = VIGO_ENVIRONMENT_BOUNDS;
 const polygonFromBounds = ([west, south, east, north]: WeatherBounds): WeatherAreaGeometry => ({
   type: 'Polygon',
-  coordinates: [[
-    [west, south], [east, south], [east, north], [west, north], [west, south],
-  ]],
+  coordinates: [
+    [
+      [west, south],
+      [east, south],
+      [east, north],
+      [west, north],
+      [west, south],
+    ],
+  ],
 });
 const DEFAULT_VIGO_ZONE: WeatherZone = {
   id: 'vigo',
@@ -205,10 +215,12 @@ const STORAGE_KEY = 'omi-chart-settings';
   providedIn: 'root',
 })
 export class ChartSettingsService {
+  private platformId = inject(PLATFORM_ID);
+
   private readonly settingsSubject = new BehaviorSubject<ChartSettings>(DEFAULT_SETTINGS);
   readonly settings$ = this.settingsSubject.asObservable();
 
-  constructor(@Inject(PLATFORM_ID) private platformId: object) {
+  constructor() {
     if (isPlatformBrowser(this.platformId)) {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
@@ -267,7 +279,10 @@ export class ChartSettingsService {
 
   setRangeRingCount(count: number): void {
     const normalized = Math.max(1, Math.min(12, Math.round(count)));
-    this.update({ rangeRingCount: normalized, rangeRingIntervals: this.buildRangeIntervals(normalized, this.snapshot.rangeRingStepNm) });
+    this.update({
+      rangeRingCount: normalized,
+      rangeRingIntervals: this.buildRangeIntervals(normalized, this.snapshot.rangeRingStepNm),
+    });
   }
 
   setRangeRingStepNm(stepNm: number): void {
@@ -283,8 +298,10 @@ export class ChartSettingsService {
   }
 
   setFixedLocation(lat: number | null, lon: number | null): void {
-    const normalizedLat = lat !== null && Number.isFinite(lat) ? Math.min(90, Math.max(-90, lat)) : null;
-    const normalizedLon = lon !== null && Number.isFinite(lon) ? Math.min(180, Math.max(-180, lon)) : null;
+    const normalizedLat =
+      lat !== null && Number.isFinite(lat) ? Math.min(90, Math.max(-90, lat)) : null;
+    const normalizedLon =
+      lon !== null && Number.isFinite(lon) ? Math.min(180, Math.max(-180, lon)) : null;
     this.update({ fixedLocationLat: normalizedLat, fixedLocationLon: normalizedLon });
   }
 
@@ -362,7 +379,9 @@ export class ChartSettingsService {
   }
 
   toggleVesselTrails(): void {
-    const visible = !(this.settingsSubject.value.showAisTracks && this.settingsSubject.value.showTrack);
+    const visible = !(
+      this.settingsSubject.value.showAisTracks && this.settingsSubject.value.showTrack
+    );
     this.update({ showAisTracks: visible, showTrack: visible });
   }
 
@@ -407,9 +426,7 @@ export class ChartSettingsService {
 
   toggleVesselType(type: VesselTypeFilter): void {
     const current = this.settingsSubject.value.visibleVesselTypes;
-    const next = current.includes(type)
-      ? current.filter(t => t !== type)
-      : [...current, type];
+    const next = current.includes(type) ? current.filter((t) => t !== type) : [...current, type];
     this.update({ visibleVesselTypes: next });
   }
 
@@ -444,11 +461,17 @@ export class ChartSettingsService {
 
   // Weather Overlays
   toggleTemperature(): void {
-    this.toggleThematicEnvironmentalLayer('seaTemperature', this.settingsSubject.value.showTemperature);
+    this.toggleThematicEnvironmentalLayer(
+      'seaTemperature',
+      this.settingsSubject.value.showTemperature,
+    );
   }
 
   toggleAirTemperature(): void {
-    this.toggleThematicEnvironmentalLayer('airTemperature', this.settingsSubject.value.showAirTemperature);
+    this.toggleThematicEnvironmentalLayer(
+      'airTemperature',
+      this.settingsSubject.value.showAirTemperature,
+    );
   }
 
   toggleWindSpeed(): void {
@@ -464,7 +487,10 @@ export class ChartSettingsService {
   }
 
   togglePrecipitation(): void {
-    this.toggleThematicEnvironmentalLayer('precipitation', this.settingsSubject.value.showPrecipitation);
+    this.toggleThematicEnvironmentalLayer(
+      'precipitation',
+      this.settingsSubject.value.showPrecipitation,
+    );
   }
 
   toggleClouds(): void {
@@ -504,7 +530,10 @@ export class ChartSettingsService {
     });
   }
 
-  private toggleThematicEnvironmentalLayer(layer: Exclude<EnvironmentalLayerId, 'currents'>, active: boolean): void {
+  private toggleThematicEnvironmentalLayer(
+    layer: Exclude<EnvironmentalLayerId, 'currents'>,
+    active: boolean,
+  ): void {
     if (active) {
       this.clearThematicEnvironmentalLayer();
       return;
@@ -520,9 +549,16 @@ export class ChartSettingsService {
     if (!this.validWeatherBounds(bounds)) return;
     const normalized = this.normalizeWeatherBounds(bounds);
     const current = this.settingsSubject.value;
-    const weatherZones = current.weatherZones.map((zone) => zone.id === current.activeWeatherZoneId
-      ? { ...zone, bounds: normalized, geometry: polygonFromBounds(normalized), lastUsedAt: new Date().toISOString() }
-      : zone);
+    const weatherZones = current.weatherZones.map((zone) =>
+      zone.id === current.activeWeatherZoneId
+        ? {
+            ...zone,
+            bounds: normalized,
+            geometry: polygonFromBounds(normalized),
+            lastUsedAt: new Date().toISOString(),
+          }
+        : zone,
+    );
     this.update({ weatherBounds: normalized, weatherZones });
   }
 
@@ -557,12 +593,16 @@ export class ChartSettingsService {
     this.update({
       activeWeatherZoneId: id,
       weatherBounds: selected.bounds,
-      weatherZones: current.weatherZones.map((zone) => zone.id === id ? { ...zone, lastUsedAt: now } : zone),
+      weatherZones: current.weatherZones.map((zone) =>
+        zone.id === id ? { ...zone, lastUsedAt: now } : zone,
+      ),
     });
   }
 
   useVigoWeatherZone(): void {
-    const existing = this.settingsSubject.value.weatherZones.find((zone) => zone.id === DEFAULT_VIGO_ZONE.id);
+    const existing = this.settingsSubject.value.weatherZones.find(
+      (zone) => zone.id === DEFAULT_VIGO_ZONE.id,
+    );
     if (existing) {
       this.activateWeatherZone(existing.id);
       return;
@@ -585,7 +625,8 @@ export class ChartSettingsService {
     if (!normalized) return;
     this.update({
       weatherZones: this.settingsSubject.value.weatherZones.map((zone) =>
-        zone.id === id ? { ...zone, name: normalized } : zone),
+        zone.id === id ? { ...zone, name: normalized } : zone,
+      ),
     });
   }
 
@@ -593,9 +634,12 @@ export class ChartSettingsService {
     const current = this.settingsSubject.value;
     if (current.weatherZones.length <= 1) return;
     const weatherZones = current.weatherZones.filter((zone) => zone.id !== id);
-    const active = id === current.activeWeatherZoneId
-      ? weatherZones.reduce((latest, zone) => zone.lastUsedAt > latest.lastUsedAt ? zone : latest)
-      : weatherZones.find((zone) => zone.id === current.activeWeatherZoneId);
+    const active =
+      id === current.activeWeatherZoneId
+        ? weatherZones.reduce((latest, zone) =>
+            zone.lastUsedAt > latest.lastUsedAt ? zone : latest,
+          )
+        : weatherZones.find((zone) => zone.id === current.activeWeatherZoneId);
     if (!active) return;
     this.update({ weatherZones, activeWeatherZoneId: active.id, weatherBounds: active.bounds });
   }
@@ -615,7 +659,9 @@ export class ChartSettingsService {
 
   private hydrateSettings(saved: Partial<ChartSettings>): ChartSettings {
     const visibleVesselTypes = Array.isArray(saved.visibleVesselTypes)
-      ? saved.visibleVesselTypes.filter((type): type is VesselTypeFilter => this.isVesselTypeFilter(type))
+      ? saved.visibleVesselTypes.filter((type): type is VesselTypeFilter =>
+          this.isVesselTypeFilter(type),
+        )
       : [...DEFAULT_SETTINGS.visibleVesselTypes];
 
     const vesselTypeColors = this.hydrateVesselTypeColors(saved.vesselTypeColors);
@@ -627,36 +673,100 @@ export class ChartSettingsService {
       vesselTypeColors,
     };
 
-    const rangeRingCount = this.coerceInteger(saved.rangeRingCount, DEFAULT_SETTINGS.rangeRingCount, 1, 12);
+    const rangeRingCount = this.coerceInteger(
+      saved.rangeRingCount,
+      DEFAULT_SETTINGS.rangeRingCount,
+      1,
+      12,
+    );
     const rangeRingStepNm = this.positiveOr(
-      typeof saved.rangeRingStepNm === 'number' ? saved.rangeRingStepNm : DEFAULT_SETTINGS.rangeRingStepNm,
+      typeof saved.rangeRingStepNm === 'number'
+        ? saved.rangeRingStepNm
+        : DEFAULT_SETTINGS.rangeRingStepNm,
       DEFAULT_SETTINGS.rangeRingStepNm,
     );
     normalized.rangeRingCount = rangeRingCount;
     normalized.rangeRingStepNm = rangeRingStepNm;
     normalized.rangeRingIntervals = this.buildRangeIntervals(rangeRingCount, rangeRingStepNm);
-    normalized.weatherOpacity = this.clampNumber(saved.weatherOpacity, DEFAULT_SETTINGS.weatherOpacity, 0, 1);
-    normalized.environmentTime = typeof saved.environmentTime === 'string' && saved.environmentTime.length > 0
-      ? saved.environmentTime
-      : DEFAULT_SETTINGS.environmentTime;
+    normalized.weatherOpacity = this.clampNumber(
+      saved.weatherOpacity,
+      DEFAULT_SETTINGS.weatherOpacity,
+      0,
+      1,
+    );
+    normalized.environmentTime =
+      typeof saved.environmentTime === 'string' && saved.environmentTime.length > 0
+        ? saved.environmentTime
+        : DEFAULT_SETTINGS.environmentTime;
     normalized.weatherBounds = this.validWeatherBounds(saved.weatherBounds)
-      ? saved.weatherBounds.map((value) => Number(value.toFixed(4))) as WeatherBounds
+      ? (saved.weatherBounds.map((value) => Number(value.toFixed(4))) as WeatherBounds)
       : [...DEFAULT_SETTINGS.weatherBounds];
-    normalized.weatherZones = this.hydrateWeatherZones(saved.weatherZones, normalized.weatherBounds);
-    normalized.activeWeatherZoneId = normalized.weatherZones.some((zone) => zone.id === saved.activeWeatherZoneId)
+    normalized.weatherZones = this.hydrateWeatherZones(
+      saved.weatherZones,
+      normalized.weatherBounds,
+    );
+    normalized.activeWeatherZoneId = normalized.weatherZones.some(
+      (zone) => zone.id === saved.activeWeatherZoneId,
+    )
       ? saved.activeWeatherZoneId!
       : normalized.weatherZones[0]!.id;
-    normalized.weatherBounds = normalized.weatherZones
-      .find((zone) => zone.id === normalized.activeWeatherZoneId)!.bounds;
-    normalized.ownVesselIconScale = this.clampNumber(saved.ownVesselIconScale, DEFAULT_SETTINGS.ownVesselIconScale, 0.5, 2.5);
-    normalized.aisTargetIconScale = this.clampNumber(saved.aisTargetIconScale, DEFAULT_SETTINGS.aisTargetIconScale, 0.4, 2.0);
-    normalized.headingLineMinutes = this.clampNumber(saved.headingLineMinutes, DEFAULT_SETTINGS.headingLineMinutes, 1, 120);
-    normalized.cogLineMinutes = this.clampNumber(saved.cogLineMinutes, DEFAULT_SETTINGS.cogLineMinutes, 1, 120);
-    normalized.laylineAngleDeg = this.clampNumber(saved.laylineAngleDeg, DEFAULT_SETTINGS.laylineAngleDeg, 10, 80);
-    normalized.windTrackMinZoom = this.clampNumber(saved.windTrackMinZoom, DEFAULT_SETTINGS.windTrackMinZoom, 0, 24);
-    normalized.rangeRingsMinZoom = this.clampNumber(saved.rangeRingsMinZoom, DEFAULT_SETTINGS.rangeRingsMinZoom, 0, 24);
-    normalized.aisInactiveAfterMinutes = this.clampNumber(saved.aisInactiveAfterMinutes, DEFAULT_SETTINGS.aisInactiveAfterMinutes, 1, 120);
-    normalized.aisRemoveAfterMinutes = this.clampNumber(saved.aisRemoveAfterMinutes, DEFAULT_SETTINGS.aisRemoveAfterMinutes, 1, 240);
+    normalized.weatherBounds = normalized.weatherZones.find(
+      (zone) => zone.id === normalized.activeWeatherZoneId,
+    )!.bounds;
+    normalized.ownVesselIconScale = this.clampNumber(
+      saved.ownVesselIconScale,
+      DEFAULT_SETTINGS.ownVesselIconScale,
+      0.5,
+      2.5,
+    );
+    normalized.aisTargetIconScale = this.clampNumber(
+      saved.aisTargetIconScale,
+      DEFAULT_SETTINGS.aisTargetIconScale,
+      0.4,
+      2.0,
+    );
+    normalized.headingLineMinutes = this.clampNumber(
+      saved.headingLineMinutes,
+      DEFAULT_SETTINGS.headingLineMinutes,
+      1,
+      120,
+    );
+    normalized.cogLineMinutes = this.clampNumber(
+      saved.cogLineMinutes,
+      DEFAULT_SETTINGS.cogLineMinutes,
+      1,
+      120,
+    );
+    normalized.laylineAngleDeg = this.clampNumber(
+      saved.laylineAngleDeg,
+      DEFAULT_SETTINGS.laylineAngleDeg,
+      10,
+      80,
+    );
+    normalized.windTrackMinZoom = this.clampNumber(
+      saved.windTrackMinZoom,
+      DEFAULT_SETTINGS.windTrackMinZoom,
+      0,
+      24,
+    );
+    normalized.rangeRingsMinZoom = this.clampNumber(
+      saved.rangeRingsMinZoom,
+      DEFAULT_SETTINGS.rangeRingsMinZoom,
+      0,
+      24,
+    );
+    normalized.aisInactiveAfterMinutes = this.clampNumber(
+      saved.aisInactiveAfterMinutes,
+      DEFAULT_SETTINGS.aisInactiveAfterMinutes,
+      1,
+      120,
+    );
+    normalized.aisRemoveAfterMinutes = this.clampNumber(
+      saved.aisRemoveAfterMinutes,
+      DEFAULT_SETTINGS.aisRemoveAfterMinutes,
+      1,
+      240,
+    );
     normalized.fixedLocationLat = this.toNullableClamped(saved.fixedLocationLat, -90, 90);
     normalized.fixedLocationLon = this.toNullableClamped(saved.fixedLocationLon, -180, 180);
     normalized.windVectorSource =
@@ -664,20 +774,43 @@ export class ChartSettingsService {
         ? saved.windVectorSource
         : DEFAULT_SETTINGS.windVectorSource;
     normalized.showTrueWind = this.toBoolean(saved.showTrueWind, DEFAULT_SETTINGS.showTrueWind);
-    normalized.showApparentWind = this.toBoolean(saved.showApparentWind, DEFAULT_SETTINGS.showApparentWind);
-    normalized.showHeadingLine = this.toBoolean(saved.showHeadingLine, DEFAULT_SETTINGS.showHeadingLine);
+    normalized.showApparentWind = this.toBoolean(
+      saved.showApparentWind,
+      DEFAULT_SETTINGS.showApparentWind,
+    );
+    normalized.showHeadingLine = this.toBoolean(
+      saved.showHeadingLine,
+      DEFAULT_SETTINGS.showHeadingLine,
+    );
     normalized.showLaylines = this.toBoolean(saved.showLaylines, DEFAULT_SETTINGS.showLaylines);
     normalized.showAisTracks = this.toBoolean(saved.showAisTracks, DEFAULT_SETTINGS.showAisTracks);
-    normalized.safetyDepth = this.clampNumber(saved.safetyDepth, DEFAULT_SETTINGS.safetyDepth, 0.5, 20);
+    normalized.safetyDepth = this.clampNumber(
+      saved.safetyDepth,
+      DEFAULT_SETTINGS.safetyDepth,
+      0.5,
+      20,
+    );
     normalized.encLayers = this.hydrateEncLayers(saved.encLayers);
-    normalized.hideMooredTargets = this.toBoolean(saved.hideMooredTargets, DEFAULT_SETTINGS.hideMooredTargets);
-    normalized.hideAnchoredTargets = this.toBoolean(saved.hideAnchoredTargets, DEFAULT_SETTINGS.hideAnchoredTargets);
-    normalized.fixedLocationMode = this.toBoolean(saved.fixedLocationMode, DEFAULT_SETTINGS.fixedLocationMode);
+    normalized.hideMooredTargets = this.toBoolean(
+      saved.hideMooredTargets,
+      DEFAULT_SETTINGS.hideMooredTargets,
+    );
+    normalized.hideAnchoredTargets = this.toBoolean(
+      saved.hideAnchoredTargets,
+      DEFAULT_SETTINGS.hideAnchoredTargets,
+    );
+    normalized.fixedLocationMode = this.toBoolean(
+      saved.fixedLocationMode,
+      DEFAULT_SETTINGS.fixedLocationMode,
+    );
     normalized.enableVesselEnrichment = this.toBoolean(
       saved.enableVesselEnrichment,
       DEFAULT_SETTINGS.enableVesselEnrichment,
     );
-    normalized.showSavedTracks = this.toBoolean(saved.showSavedTracks, DEFAULT_SETTINGS.showSavedTracks);
+    normalized.showSavedTracks = this.toBoolean(
+      saved.showSavedTracks,
+      DEFAULT_SETTINGS.showSavedTracks,
+    );
     normalized.showMarineSourceGrid = this.toBoolean(
       saved.showMarineSourceGrid,
       DEFAULT_SETTINGS.showMarineSourceGrid,
@@ -689,24 +822,40 @@ export class ChartSettingsService {
 
     // Older settings could have several raster layers enabled. Keep exactly one
     // thematic layer so chart soundings and hazards remain readable.
-    const selectedLayer: EnvironmentalLayerId | null =
-      saved.showTemperature ? 'seaTemperature'
-      : saved.showAirTemperature ? 'airTemperature'
-      : saved.showWindSpeed ? 'wind'
-      : saved.showWaves ? 'waves'
-      : saved.showPrecipitation ? 'precipitation'
-      : saved.showClouds ? 'clouds'
-      : saved.showPressure ? 'pressure'
-      : null;
+    const selectedLayer: EnvironmentalLayerId | null = saved.showTemperature
+      ? 'seaTemperature'
+      : saved.showAirTemperature
+        ? 'airTemperature'
+        : saved.showWindSpeed
+          ? 'wind'
+          : saved.showWaves
+            ? 'waves'
+            : saved.showPrecipitation
+              ? 'precipitation'
+              : saved.showClouds
+                ? 'clouds'
+                : saved.showPressure
+                  ? 'pressure'
+                  : null;
     Object.assign(normalized, this.environmentVisibility(selectedLayer));
     normalized.showCurrents = this.toBoolean(saved.showCurrents, false);
 
     return normalized;
   }
 
-  private environmentVisibility(layer: EnvironmentalLayerId | null): Pick<ChartSettings,
-    'showTemperature' | 'showAirTemperature' | 'showWindSpeed' | 'showCurrents' | 'showWaves' |
-    'showPrecipitation' | 'showClouds' | 'showPressure'> {
+  private environmentVisibility(
+    layer: EnvironmentalLayerId | null,
+  ): Pick<
+    ChartSettings,
+    | 'showTemperature'
+    | 'showAirTemperature'
+    | 'showWindSpeed'
+    | 'showCurrents'
+    | 'showWaves'
+    | 'showPrecipitation'
+    | 'showClouds'
+    | 'showPressure'
+  > {
     return {
       showTemperature: layer === 'seaTemperature',
       showAirTemperature: layer === 'airTemperature',
@@ -722,56 +871,90 @@ export class ChartSettingsService {
   private validWeatherBounds(value: unknown): value is WeatherBounds {
     if (!Array.isArray(value) || value.length !== 4 || !value.every(Number.isFinite)) return false;
     const [west, south, east, north] = value;
-    return west >= -180 && east <= 180 && south >= -90 && north <= 90
-      && west < east && south < north && east - west <= 12 && north - south <= 12;
+    return (
+      west >= -180 &&
+      east <= 180 &&
+      south >= -90 &&
+      north <= 90 &&
+      west < east &&
+      south < north &&
+      east - west <= 12 &&
+      north - south <= 12
+    );
   }
 
   private hydrateWeatherZones(value: unknown, legacyBounds: WeatherBounds): WeatherZone[] {
     if (!Array.isArray(value)) {
-      return [{
-        id: 'default-weather-area',
-        name: 'Saved area',
-        source: 'rectangle',
-        geometry: polygonFromBounds(legacyBounds),
-        bounds: legacyBounds,
-        lastUsedAt: '',
-      }];
+      return [
+        {
+          id: 'default-weather-area',
+          name: 'Saved area',
+          source: 'rectangle',
+          geometry: polygonFromBounds(legacyBounds),
+          bounds: legacyBounds,
+          lastUsedAt: '',
+        },
+      ];
     }
     const zones = value.flatMap((candidate): WeatherZone[] => {
       if (!candidate || typeof candidate !== 'object') return [];
       const zone = candidate as Partial<WeatherZone>;
-      const bounds = this.validWeatherBounds(zone.bounds) ? this.normalizeWeatherBounds(zone.bounds) : null;
+      const bounds = this.validWeatherBounds(zone.bounds)
+        ? this.normalizeWeatherBounds(zone.bounds)
+        : null;
       const geometry = this.validWeatherGeometry(zone.geometry)
         ? this.normalizeWeatherGeometry(zone.geometry)
-        : bounds ? polygonFromBounds(bounds) : null;
-      if (!bounds || !geometry || typeof zone.id !== 'string' || typeof zone.name !== 'string') return [];
-      const source = zone.source === 'viewport' || zone.source === 'polygon' || zone.source === 'preset'
-        ? zone.source
-        : 'rectangle';
-      return [{
-        id: zone.id,
-        name: zone.name.trim().slice(0, 60) || 'Weather area',
-        source,
-        geometry,
-        bounds,
-        lastUsedAt: typeof zone.lastUsedAt === 'string' ? zone.lastUsedAt : '',
-      }];
+        : bounds
+          ? polygonFromBounds(bounds)
+          : null;
+      if (!bounds || !geometry || typeof zone.id !== 'string' || typeof zone.name !== 'string')
+        return [];
+      const source =
+        zone.source === 'viewport' || zone.source === 'polygon' || zone.source === 'preset'
+          ? zone.source
+          : 'rectangle';
+      return [
+        {
+          id: zone.id,
+          name: zone.name.trim().slice(0, 60) || 'Weather area',
+          source,
+          geometry,
+          bounds,
+          lastUsedAt: typeof zone.lastUsedAt === 'string' ? zone.lastUsedAt : '',
+        },
+      ];
     });
-    return zones.length > 0 ? zones : [{ ...DEFAULT_VIGO_ZONE, bounds: [...VIGO_BOUNDS], geometry: polygonFromBounds(VIGO_BOUNDS) }];
+    return zones.length > 0
+      ? zones
+      : [
+          {
+            ...DEFAULT_VIGO_ZONE,
+            bounds: [...VIGO_BOUNDS],
+            geometry: polygonFromBounds(VIGO_BOUNDS),
+          },
+        ];
   }
 
   private validWeatherGeometry(value: unknown): value is WeatherAreaGeometry {
     if (!value || typeof value !== 'object') return false;
     const geometry = value as Partial<WeatherAreaGeometry>;
-    return geometry.type === 'Polygon'
-      && Array.isArray(geometry.coordinates)
-      && geometry.coordinates.length > 0
-      && geometry.coordinates.every((ring) => Array.isArray(ring)
-        && ring.length >= 4
-        && ring.every((point) => Array.isArray(point)
-          && point.length >= 2
-          && Number.isFinite(point[0])
-          && Number.isFinite(point[1])));
+    return (
+      geometry.type === 'Polygon' &&
+      Array.isArray(geometry.coordinates) &&
+      geometry.coordinates.length > 0 &&
+      geometry.coordinates.every(
+        (ring) =>
+          Array.isArray(ring) &&
+          ring.length >= 4 &&
+          ring.every(
+            (point) =>
+              Array.isArray(point) &&
+              point.length >= 2 &&
+              Number.isFinite(point[0]) &&
+              Number.isFinite(point[1]),
+          ),
+      )
+    );
   }
 
   private normalizeWeatherGeometry(geometry: WeatherAreaGeometry): WeatherAreaGeometry {
@@ -781,7 +964,8 @@ export class ChartSettingsService {
         ring.map(([longitude, latitude]) => [
           Number(longitude!.toFixed(5)),
           Number(latitude!.toFixed(5)),
-        ])),
+        ]),
+      ),
     };
   }
 
@@ -790,7 +974,12 @@ export class ChartSettingsService {
     const points = geometry.coordinates.flat();
     const longitude = points.map((point) => point[0]!);
     const latitude = points.map((point) => point[1]!);
-    return [Math.min(...longitude), Math.min(...latitude), Math.max(...longitude), Math.max(...latitude)];
+    return [
+      Math.min(...longitude),
+      Math.min(...latitude),
+      Math.max(...longitude),
+      Math.max(...latitude),
+    ];
   }
 
   private normalizeWeatherBounds(bounds: WeatherBounds): WeatherBounds {
@@ -812,7 +1001,9 @@ export class ChartSettingsService {
     return next;
   }
 
-  private hydrateEncLayers(saved: Partial<Record<keyof EncLayerConfig, unknown>> | undefined): EncLayerConfig {
+  private hydrateEncLayers(
+    saved: Partial<Record<keyof EncLayerConfig, unknown>> | undefined,
+  ): EncLayerConfig {
     const defaults = DEFAULT_SETTINGS.encLayers;
     if (!saved || typeof saved !== 'object') {
       return { ...defaults };
@@ -836,7 +1027,9 @@ export class ChartSettingsService {
   private buildRangeIntervals(count: number, stepNm: number): number[] {
     const safeCount = Math.max(1, Math.min(12, Math.round(count)));
     const safeStep = this.positiveOr(stepNm, 0.25);
-    return Array.from({ length: safeCount }, (_, index) => Number(((index + 1) * safeStep).toFixed(3)));
+    return Array.from({ length: safeCount }, (_, index) =>
+      Number(((index + 1) * safeStep).toFixed(3)),
+    );
   }
 
   private clampNumber(value: unknown, fallback: number, min: number, max: number): number {

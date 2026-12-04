@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy, inject } from '@angular/core';
 import { BehaviorSubject, Observable, map } from 'rxjs';
 import { HistoryService } from '../../core/services/history.service';
 import { HistoryPoint } from '../../core/models/datapoint.models';
@@ -21,6 +21,8 @@ const INITIAL_STATE: PlaybackState = {
   providedIn: 'root',
 })
 export class PlaybackStoreService implements OnDestroy {
+  private historyService = inject(HistoryService);
+
   private readonly stateSubject = new BehaviorSubject<PlaybackState>({ ...INITIAL_STATE });
   readonly state$ = this.stateSubject.asObservable();
 
@@ -28,8 +30,6 @@ export class PlaybackStoreService implements OnDestroy {
   readonly data$ = this.dataSubject.asObservable();
 
   private tickTimer: ReturnType<typeof setTimeout> | null = null;
-
-  constructor(private historyService: HistoryService) {}
 
   ngOnDestroy(): void {
     this.stopTick();
@@ -172,7 +172,7 @@ export class PlaybackStoreService implements OnDestroy {
   private findClosestIndex(points: HistoryPoint[], timestamp: number): number {
     let low = 0;
     let high = points.length - 1;
-    
+
     while (low < high) {
       const mid = Math.floor((low + high) / 2);
       const midPoint = points[mid];

@@ -1,4 +1,4 @@
-import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { Component, NgZone, OnDestroy, OnInit, inject } from '@angular/core';
 
 import { AlarmStoreService } from '../../../../state/alarms/alarm-store.service';
 import { AlarmSeverity } from '../../../../core/models/alarm.models';
@@ -16,6 +16,11 @@ import { AppButtonComponent } from '../../../../shared/components/app-button/app
   styleUrls: ['./mob-alert.component.scss'],
 })
 export class MOBAlertComponent implements OnInit, OnDestroy {
+  private alarmStore = inject(AlarmStoreService);
+  private audioService = inject(AudioService);
+  private datapointStore = inject(DatapointStoreService);
+  private zone = inject(NgZone);
+
   active = false;
   confirming = false;
   elapsedTime = '00:00';
@@ -23,13 +28,6 @@ export class MOBAlertComponent implements OnInit, OnDestroy {
   private timerId: ReturnType<typeof setTimeout> | null = null;
   private mobTimestamp: number | null = null;
   private currentPosition: { lat: number; lon: number } | null = null;
-
-  constructor(
-    private alarmStore: AlarmStoreService,
-    private audioService: AudioService,
-    private datapointStore: DatapointStoreService,
-    private zone: NgZone,
-  ) {}
 
   ngOnInit(): void {
     // Monitor alarm store for MOB active state

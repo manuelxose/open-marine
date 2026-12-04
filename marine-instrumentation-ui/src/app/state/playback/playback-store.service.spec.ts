@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { PlaybackStoreService } from './playback-store.service';
 import { HistoryService } from '../../core/services/history.service';
@@ -14,7 +15,10 @@ describe('PlaybackStoreService', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     history = new MockHistoryService();
-    store = new PlaybackStoreService(history as unknown as HistoryService);
+    TestBed.configureTestingModule({
+      providers: [{ provide: HistoryService, useValue: history }],
+    });
+    store = TestBed.inject(PlaybackStoreService);
   });
 
   afterEach(() => {

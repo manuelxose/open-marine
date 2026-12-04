@@ -1,4 +1,4 @@
-import { Injectable, Inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, map, of, tap, throwError } from 'rxjs';
 import { APP_ENVIRONMENT, AppEnvironment } from '../../../core/config/app-environment.token';
@@ -7,15 +7,15 @@ import { ResourceMap, ResourceType } from './resource.models';
 const LOCAL_RESOURCE_STORAGE_PREFIX = 'omi-signalk-resources:';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class SignalKResourcesService {
+  private http = inject(HttpClient);
+  private env = inject<AppEnvironment>(APP_ENVIRONMENT);
+
   private readonly resourcesBases: string[];
 
-  constructor(
-    private http: HttpClient,
-    @Inject(APP_ENVIRONMENT) private env: AppEnvironment
-  ) {
+  constructor() {
     const base = this.env.signalKBaseUrl.replace(/\/$/, '');
     const baseNoApi = base.endsWith('/api') ? base.slice(0, -4) : base;
     const baseWithApi = base.endsWith('/api') ? base : `${base}/api`;
@@ -30,20 +30,20 @@ export class SignalKResourcesService {
   getResources<T>(type: ResourceType): Observable<ResourceMap<T>> {
     return this.requestWithFallback<ResourceMap<T>>(
       (base) => this.http.get<ResourceMap<T>>(this.resourceCollectionUrl(base, type)),
-      (err) => throwError(() => err)
+      (err) => throwError(() => err),
     ).pipe(
       tap((resources) => this.writeLocalResources(type, resources)),
       catchError((err) => {
         this.logLocalFallback(`resources [${type}]`, err);
         return of(this.readLocalResources<T>(type));
-      })
+      }),
     );
   }
 
   getResource<T>(type: ResourceType, id: string): Observable<T> {
     return this.requestWithFallback<T>(
       (base) => this.http.get<T>(this.resourceItemUrl(base, type, id)),
-      (err) => throwError(() => err)
+      (err) => throwError(() => err),
     ).pipe(
       tap((resource) => this.upsertLocalResource(type, id, resource)),
       catchError((err) => {
@@ -53,21 +53,21 @@ export class SignalKResourcesService {
           return of(local);
         }
         return throwError(() => err);
-      })
+      }),
     );
   }
 
   setResource<T>(type: ResourceType, id: string, data: T): Observable<void> {
     return this.requestWithFallback<void>(
       (base) => this.http.put<void>(this.resourceItemUrl(base, type, id), data),
-      (err) => throwError(() => err)
+      (err) => throwError(() => err),
     ).pipe(
       tap(() => this.upsertLocalResource(type, id, data)),
       catchError((err) => {
         this.logLocalFallback(`set resource [${type}/${id}]`, err);
         this.upsertLocalResource(type, id, data);
         return of(void 0);
-      })
+      }),
     );
   }
 
@@ -75,7 +75,7 @@ export class SignalKResourcesService {
     // POST to /resources/waypoints usually returns { id: "..." }
     return this.requestWithFallback<{ id: string }>(
       (base) => this.http.post<{ id: string }>(this.resourceCollectionUrl(base, type), data),
-      (err) => throwError(() => err)
+      (err) => throwError(() => err),
     ).pipe(
       map((result) => ({ id: result?.id || this.createLocalId(type) })),
       tap((result) => this.upsertLocalResource(type, result.id, data)),
@@ -84,21 +84,21 @@ export class SignalKResourcesService {
         const id = this.createLocalId(type);
         this.upsertLocalResource(type, id, data);
         return of({ id });
-      })
+      }),
     );
   }
 
   deleteResource(type: ResourceType, id: string): Observable<void> {
     return this.requestWithFallback<void>(
       (base) => this.http.delete<void>(this.resourceItemUrl(base, type, id)),
-      (err) => throwError(() => err)
+      (err) => throwError(() => err),
     ).pipe(
       tap(() => this.deleteLocalResource(type, id)),
       catchError((err) => {
         this.logLocalFallback(`delete resource [${type}/${id}]`, err);
         this.deleteLocalResource(type, id);
         return of(void 0);
-      })
+      }),
     );
   }
 
@@ -112,7 +112,7 @@ export class SignalKResourcesService {
 
   private requestWithFallback<T>(
     request: (base: string) => Observable<T>,
-    finalErrorHandler: (err: unknown) => Observable<T>
+    finalErrorHandler: (err: unknown) => Observable<T>,
   ): Observable<T> {
     const primary = this.resourcesBases[0];
     const fallback = this.resourcesBases[1];
@@ -120,17 +120,22 @@ export class SignalKResourcesService {
       return finalErrorHandler(new Error('SignalK resources base URL not configured'));
     }
     return request(primary).pipe(
-      catchError(err => {
+      catchError((err) => {
         if (fallback && this.isNotFound(err)) {
           return request(fallback).pipe(catchError(finalErrorHandler));
         }
         return finalErrorHandler(err);
-      })
+      }),
     );
   }
 
   private isNotFound(err: unknown): boolean {
-    return !!err && typeof err === 'object' && 'status' in err && (err as { status?: number }).status === 404;
+    return (
+      !!err &&
+      typeof err === 'object' &&
+      'status' in err &&
+      (err as { status?: number }).status === 404
+    );
   }
 
   private readLocalResources<T>(type: ResourceType): ResourceMap<T> {
@@ -178,9 +183,10 @@ export class SignalKResourcesService {
   }
 
   private createLocalId(type: ResourceType): string {
-    const uuid = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const uuid =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     return `local-${type}-${uuid}`;
   }
 

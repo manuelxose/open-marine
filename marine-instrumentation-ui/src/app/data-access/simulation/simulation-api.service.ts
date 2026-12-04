@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Inject, Injectable, NgZone, signal } from '@angular/core';
+import { Injectable, NgZone, signal, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type {
   SimulationEvent,
@@ -34,14 +34,12 @@ export class SimulationApiError extends Error {
 
 @Injectable({ providedIn: 'root' })
 export class SimulationApiService {
+  private readonly http = inject(HttpClient);
+  private readonly zone = inject(NgZone);
+  private readonly environment = inject<AppEnvironment>(APP_ENVIRONMENT);
+
   readonly online = signal(false);
   private source: EventSource | null = null;
-
-  constructor(
-    private readonly http: HttpClient,
-    private readonly zone: NgZone,
-    @Inject(APP_ENVIRONMENT) private readonly environment: AppEnvironment,
-  ) {}
 
   async loadScenarios(): Promise<SimulationScenarioDocument[]> {
     return this.get<SimulationScenarioDocument[]>('/api/v2/scenarios');
@@ -96,7 +94,15 @@ export class SimulationApiService {
     seed = 42,
     origin?: SimulationRunOrigin,
   ): Promise<SimulationRun> {
-    return this.post<SimulationRun>('/api/v2/runs', { scenarioId, armToken, parameters, mode, speed, seed, origin });
+    return this.post<SimulationRun>('/api/v2/runs', {
+      scenarioId,
+      armToken,
+      parameters,
+      mode,
+      speed,
+      seed,
+      origin,
+    });
   }
 
   async abortRun(id: string): Promise<SimulationRun> {
@@ -104,18 +110,34 @@ export class SimulationApiService {
   }
 
   async leaseRun(id: string): Promise<{ expiresAtUtc: string; remainingMs: number }> {
-    return this.post<{ expiresAtUtc: string; remainingMs: number }>(`/api/v2/runs/${encodeURIComponent(id)}/lease`, {});
+    return this.post<{ expiresAtUtc: string; remainingMs: number }>(
+      `/api/v2/runs/${encodeURIComponent(id)}/lease`,
+      {},
+    );
   }
 
-  async injectRun(id: string, channelId: string, value: number | boolean | string): Promise<SimulationRun> {
-    return this.post<SimulationRun>(`/api/v2/runs/${encodeURIComponent(id)}/injections`, { channelId, value });
+  async injectRun(
+    id: string,
+    channelId: string,
+    value: number | boolean | string,
+  ): Promise<SimulationRun> {
+    return this.post<SimulationRun>(`/api/v2/runs/${encodeURIComponent(id)}/injections`, {
+      channelId,
+      value,
+    });
   }
 
-  async loadSamples(id: string, afterTick = 0, maxPoints?: number): Promise<SimulationSampleBatch[]> {
+  async loadSamples(
+    id: string,
+    afterTick = 0,
+    maxPoints?: number,
+  ): Promise<SimulationSampleBatch[]> {
     const params = new URLSearchParams();
     params.set('after', String(afterTick));
     if (maxPoints !== undefined) params.set('maxPoints', String(maxPoints));
-    return this.get<SimulationSampleBatch[]>(`/api/v2/runs/${encodeURIComponent(id)}/samples?${params.toString()}`);
+    return this.get<SimulationSampleBatch[]>(
+      `/api/v2/runs/${encodeURIComponent(id)}/samples?${params.toString()}`,
+    );
   }
 
   reportUrl(id: string, format: 'json' | 'csv' | 'html'): string {
@@ -143,10 +165,11 @@ export class SimulationApiService {
         }
       });
       source.onopen = () => this.zone.run(() => this.online.set(true));
-      source.onerror = () => this.zone.run(() => {
-        this.online.set(false);
-        onDisconnected();
-      });
+      source.onerror = () =>
+        this.zone.run(() => {
+          this.online.set(false);
+          onDisconnected();
+        });
     });
   }
 
@@ -158,7 +181,9 @@ export class SimulationApiService {
 
   private async get<T>(path: string): Promise<T> {
     try {
-      const result = await firstValueFrom(this.http.get<T>(`${this.environment.testBenchApiUrl}${path}`));
+      const result = await firstValueFrom(
+        this.http.get<T>(`${this.environment.testBenchApiUrl}${path}`),
+      );
       this.online.set(true);
       return result;
     } catch (error) {
@@ -169,7 +194,9 @@ export class SimulationApiService {
 
   private async post<T>(path: string, body: unknown): Promise<T> {
     try {
-      const result = await firstValueFrom(this.http.post<T>(`${this.environment.testBenchApiUrl}${path}`, body));
+      const result = await firstValueFrom(
+        this.http.post<T>(`${this.environment.testBenchApiUrl}${path}`, body),
+      );
       this.online.set(true);
       return result;
     } catch (error) {
@@ -180,7 +207,9 @@ export class SimulationApiService {
 
   private async delete<T = void>(path: string): Promise<T> {
     try {
-      const result = await firstValueFrom(this.http.delete<T>(`${this.environment.testBenchApiUrl}${path}`));
+      const result = await firstValueFrom(
+        this.http.delete<T>(`${this.environment.testBenchApiUrl}${path}`),
+      );
       this.online.set(true);
       return result;
     } catch (error) {
@@ -191,7 +220,9 @@ export class SimulationApiService {
 
   private async getBlob(path: string): Promise<Blob> {
     try {
-      const result = await firstValueFrom(this.http.get(`${this.environment.testBenchApiUrl}${path}`, { responseType: 'blob' }));
+      const result = await firstValueFrom(
+        this.http.get(`${this.environment.testBenchApiUrl}${path}`, { responseType: 'blob' }),
+      );
       this.online.set(true);
       return result;
     } catch (error) {

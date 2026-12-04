@@ -1,4 +1,4 @@
-import { Injectable, Inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, of, throwError } from 'rxjs';
 import { PATHS } from '@omi/marine-data-contract';
@@ -15,16 +15,17 @@ const LOCAL_COURSE_SOURCE = 'local-course-fallback';
   providedIn: 'root',
 })
 export class SignalKCourseService {
+  private http = inject(HttpClient);
+  private datapointStore = inject(DatapointStoreService);
+  private waypointStore = inject(WaypointStoreService);
+  private routeStore = inject(RouteStoreService);
+
   private readonly courseBase: string;
   private apiUnavailable = false;
 
-  constructor(
-    private http: HttpClient,
-    private datapointStore: DatapointStoreService,
-    private waypointStore: WaypointStoreService,
-    private routeStore: RouteStoreService,
-    @Inject(APP_ENVIRONMENT) env: AppEnvironment,
-  ) {
+  constructor() {
+    const env = inject<AppEnvironment>(APP_ENVIRONMENT);
+
     const base = env.signalKBaseUrl.replace(/\/$/, '');
     const baseNoApi = base.endsWith('/api') ? base.slice(0, -4) : base;
     const baseNoV1 = baseNoApi.replace(/\/v1$/, '');
@@ -36,19 +37,23 @@ export class SignalKCourseService {
       this.applyLocalDestination(waypointId);
       return of(void 0);
     }
-    return this.http.put<void>(`${this.courseBase}/destination`, {
-      href: `/resources/waypoints/${waypointId}`,
-    }).pipe(
-      catchError((err) => {
-        if (this.isUnavailable(err)) {
-          this.apiUnavailable = true;
-          this.applyLocalDestination(waypointId);
-          console.debug('Signal K Course API unavailable; using local waypoint destination fallback.');
-          return of(void 0);
-        }
-        return throwError(() => err);
-      }),
-    );
+    return this.http
+      .put<void>(`${this.courseBase}/destination`, {
+        href: `/resources/waypoints/${waypointId}`,
+      })
+      .pipe(
+        catchError((err) => {
+          if (this.isUnavailable(err)) {
+            this.apiUnavailable = true;
+            this.applyLocalDestination(waypointId);
+            console.debug(
+              'Signal K Course API unavailable; using local waypoint destination fallback.',
+            );
+            return of(void 0);
+          }
+          return throwError(() => err);
+        }),
+      );
   }
 
   activateRoute(routeId: string): Observable<void> {
@@ -56,19 +61,21 @@ export class SignalKCourseService {
       this.applyLocalRoute(routeId);
       return of(void 0);
     }
-    return this.http.put<void>(`${this.courseBase}/activeRoute`, {
-      href: `/resources/routes/${routeId}`,
-    }).pipe(
-      catchError((err) => {
-        if (this.isUnavailable(err)) {
-          this.apiUnavailable = true;
-          this.applyLocalRoute(routeId);
-          console.debug('Signal K Course API unavailable; using local route fallback.');
-          return of(void 0);
-        }
-        return throwError(() => err);
-      }),
-    );
+    return this.http
+      .put<void>(`${this.courseBase}/activeRoute`, {
+        href: `/resources/routes/${routeId}`,
+      })
+      .pipe(
+        catchError((err) => {
+          if (this.isUnavailable(err)) {
+            this.apiUnavailable = true;
+            this.applyLocalRoute(routeId);
+            console.debug('Signal K Course API unavailable; using local route fallback.');
+            return of(void 0);
+          }
+          return throwError(() => err);
+        }),
+      );
   }
 
   clearCourse(): Observable<void> {
@@ -95,14 +102,20 @@ export class SignalKCourseService {
 
     const origin = this.currentPosition();
     const bearingDeg = origin
-      ? bearingDegrees({ lat: origin.latitude, lon: origin.longitude }, { lat: destination.latitude, lon: destination.longitude })
+      ? bearingDegrees(
+          { lat: origin.latitude, lon: origin.longitude },
+          { lat: destination.latitude, lon: destination.longitude },
+        )
       : 0;
     const distanceM = origin
-      ? haversineDistanceMeters({ lat: origin.latitude, lon: origin.longitude }, { lat: destination.latitude, lon: destination.longitude })
+      ? haversineDistanceMeters(
+          { lat: origin.latitude, lon: origin.longitude },
+          { lat: destination.latitude, lon: destination.longitude },
+        )
       : 0;
 
     this.publishLocal({
-      [PATHS.navigation.courseGreatCircle.nextPoint.bearingTrue]: bearingDeg * Math.PI / 180,
+      [PATHS.navigation.courseGreatCircle.nextPoint.bearingTrue]: (bearingDeg * Math.PI) / 180,
       [PATHS.navigation.courseGreatCircle.nextPoint.distance]: distanceM,
       [PATHS.navigation.courseGreatCircle.crossTrackError]: 0,
       [PATHS.steering.autopilot.route.activeLeg]: 1,
@@ -121,15 +134,23 @@ export class SignalKCourseService {
     if (coords.length === 0) return;
     const origin = this.currentPosition();
     const first = coords[0];
-    const bearingDeg = origin && first
-      ? bearingDegrees({ lat: origin.latitude, lon: origin.longitude }, { lat: first.latitude, lon: first.longitude })
-      : 0;
-    const distanceM = origin && first
-      ? haversineDistanceMeters({ lat: origin.latitude, lon: origin.longitude }, { lat: first.latitude, lon: first.longitude })
-      : 0;
+    const bearingDeg =
+      origin && first
+        ? bearingDegrees(
+            { lat: origin.latitude, lon: origin.longitude },
+            { lat: first.latitude, lon: first.longitude },
+          )
+        : 0;
+    const distanceM =
+      origin && first
+        ? haversineDistanceMeters(
+            { lat: origin.latitude, lon: origin.longitude },
+            { lat: first.latitude, lon: first.longitude },
+          )
+        : 0;
 
     this.publishLocal({
-      [PATHS.navigation.courseGreatCircle.nextPoint.bearingTrue]: bearingDeg * Math.PI / 180,
+      [PATHS.navigation.courseGreatCircle.nextPoint.bearingTrue]: (bearingDeg * Math.PI) / 180,
       [PATHS.navigation.courseGreatCircle.nextPoint.distance]: distanceM,
       [PATHS.navigation.courseGreatCircle.crossTrackError]: 0,
       [PATHS.steering.autopilot.route.activeLeg]: coords.length > 0 ? 1 : 0,
@@ -151,7 +172,9 @@ export class SignalKCourseService {
   }
 
   private currentPosition(): { latitude: number; longitude: number } | null {
-    const value = this.datapointStore.get<{ latitude: number; longitude: number }>(PATHS.navigation.position)?.value;
+    const value = this.datapointStore.get<{ latitude: number; longitude: number }>(
+      PATHS.navigation.position,
+    )?.value;
     if (!value || typeof value.latitude !== 'number' || typeof value.longitude !== 'number') {
       return null;
     }
@@ -161,10 +184,13 @@ export class SignalKCourseService {
     return value;
   }
 
-  private extractRouteCoordinates(feature: unknown): Array<{ latitude: number; longitude: number }> {
+  private extractRouteCoordinates(
+    feature: unknown,
+  ): Array<{ latitude: number; longitude: number }> {
     if (!feature || typeof feature !== 'object') return [];
     const geometry = (feature as { geometry?: { type?: string; coordinates?: unknown } }).geometry;
-    if (!geometry || geometry.type !== 'LineString' || !Array.isArray(geometry.coordinates)) return [];
+    if (!geometry || geometry.type !== 'LineString' || !Array.isArray(geometry.coordinates))
+      return [];
     const result: Array<{ latitude: number; longitude: number }> = [];
     for (const point of geometry.coordinates) {
       if (!Array.isArray(point) || point.length < 2) continue;
@@ -188,7 +214,12 @@ export class SignalKCourseService {
   }
 
   private isUnavailable(err: unknown): boolean {
-    return !!err && typeof err === 'object' && 'status' in err && (err as { status?: number }).status === 0;
+    return (
+      !!err &&
+      typeof err === 'object' &&
+      'status' in err &&
+      (err as { status?: number }).status === 0
+    );
   }
 
   private shouldUseLocalFallback(): boolean {
