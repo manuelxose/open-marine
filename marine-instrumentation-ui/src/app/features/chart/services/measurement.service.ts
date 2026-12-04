@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import { bearingDistanceNm, type GeoPoint } from '../../../state/calculations/navigation';
+import { bearingDistanceNm, type GeoPoint } from '../../../core/calculations/navigation';
 
 export interface MeasurementState {
   /** Whether measurement mode is active */

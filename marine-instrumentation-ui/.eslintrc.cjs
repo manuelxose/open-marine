@@ -36,51 +36,33 @@ module.exports = {
         "@typescript-eslint/ban-types": "warn",
         "@typescript-eslint/no-explicit-any": "warn",
         "@typescript-eslint/no-unused-vars": "warn",
-        "prefer-const": "warn",
+        "prefer-const": "warn"
+      }
+    },
+    {
+      files: ["src/app/core/**/*.ts","src/app/shared/**/*.ts"],
+      rules: {
         "no-restricted-imports": [
           "error",
-          {
-            "patterns": [
-              {
-                "group": ["@features/*/*", "!@features/*/index"],
-                "message": "Deep imports from features are not allowed. Use the public API."
-              },
-              {
-                "group": ["@state/*/*", "!@state/*/index"],
-                "message": "Deep imports from state modules are not allowed. Use the public API."
-              },
-              {
-                "group": ["@core/*/*", "!@core/*/index"],
-                "message": "Deep imports from core modules are not allowed. Use the public API."
-              }
-            ]
-          }
+          { patterns: [{ group: ["**/data-access/**","**/state/**","**/features/**","**/layout/**"], message: "core/shared are the foundation tier: they cannot import data-access, state, features or layout." }] }
         ]
       }
     },
     {
-      "files": ["src/app/core/**/*.ts", "src/app/state/**/*.ts", "src/app/data-access/**/*.ts"],
-      "rules": {
+      files: ["src/app/data-access/**/*.ts","src/app/state/**/*.ts"],
+      rules: {
         "no-restricted-imports": [
           "error",
-          {
-            "paths": [
-              {
-                "name": "@features",
-                "message": "Core/State/Data-access layers cannot depend on features."
-              },
-              {
-                "name": "@ui",
-                "message": "Core/State/Data-access layers cannot depend on presentational UI."
-              }
-            ],
-            "patterns": [
-              {
-                "group": ["@features/*", "@ui/*"],
-                "message": "Core/State/Data-access layers cannot depend on features or UI."
-              }
-            ]
-          }
+          { patterns: [{ group: ["**/features/**","**/layout/**"], message: "data-access/state cannot import features or layout." }] }
+        ]
+      }
+    },
+    {
+      files: ["src/app/features/**/*.ts"],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          { patterns: [{ group: ["**/layout/**"], message: "features cannot import layout (the app shell)." }] }
         ]
       }
     },

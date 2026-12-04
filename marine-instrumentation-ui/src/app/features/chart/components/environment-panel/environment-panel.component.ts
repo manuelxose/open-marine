@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, Input, Ou
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EnvironmentApiService, type EnvironmentalLayerDescriptor, type VigoTideDay } from '../../../../data-access/chart/environment-api.service';
 import { APP_ENVIRONMENT } from '../../../../core/config/app-environment.token';
-import { boundsContain, ChartSettingsService, type EnvironmentalLayerId } from '../../services/chart-settings.service';
+import { boundsContain, ChartSettingsService, type EnvironmentalLayerId } from '../../../../state/chart/chart-settings.service';
 import { prefetchMarineResources } from '../../services/marine-field-cache';
 import type { ChartSourceOptionVm } from '../../types/chart-vm';
 

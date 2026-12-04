@@ -5,7 +5,7 @@ import { PATHS } from '@omi/marine-data-contract';
 import { AppEnvironment } from '../../../core/config/app-environment.token';
 import { EnvironmentStateService } from '../../../core/services/environment-state.service';
 import { DatapointStoreService } from '../../../state/datapoints/datapoint-store.service';
-import type { DataPoint } from '../../../state/datapoints/datapoint.models';
+import type { DataPoint } from '../../../core/models/datapoint.models';
 
 const LOCAL_AUTOPILOT_TUNING_KEY = 'omi-autopilot:tuning';
 const LOCAL_AUTOPILOT_SOURCE = 'local-autopilot-fallback';

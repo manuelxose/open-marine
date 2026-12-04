@@ -1,7 +1,7 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { BehaviorSubject, Subscription, filter, map } from 'rxjs';
 import { DatapointStoreService } from '../datapoints/datapoint-store.service';
-import { DataPoint } from '../datapoints/datapoint.models';
+import { DataPoint } from '../../core/models/datapoint.models';
 import { SignalKResourcesService } from '../../data-access/signalk/resources/signalk-resources.service';
 import { PATHS } from '@omi/marine-data-contract';
 import { SKTrack } from '../../data-access/signalk/resources/resource.models';

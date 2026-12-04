@@ -1,7 +1,7 @@
 // Routes configuration
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
-import { onboardingGuard } from './core/guards/onboarding.guard';
+import { onboardingGuard } from './state/app/onboarding.guard';
 
 export const routes: Routes = [
   // Root redirect → chart (default home per DOC_3)
@@ -87,7 +87,7 @@ export const routes: Routes = [
   },
   {
     path: 'settings',
-    loadComponent: () => import('./pages/settings/settings.page').then(m => m.SettingsPage),
+    loadComponent: () => import('./features/settings/pages/settings.page').then(m => m.SettingsPage),
     title: 'Settings',
     canActivate: [onboardingGuard],
   },

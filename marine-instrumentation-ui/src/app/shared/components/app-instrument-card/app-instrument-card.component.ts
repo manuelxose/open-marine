@@ -2,7 +2,7 @@ import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AppIconComponent, IconName } from '../app-icon/app-icon.component';
 import { SparklineComponent } from '../sparkline/sparkline.component';
-import { HistoryPoint } from '../../../state/datapoints/datapoint.models';
+import { HistoryPoint } from '../../../core/models/datapoint.models';
 
 export type InstrumentStatus = 'neutral' | 'success' | 'warning' | 'error' | 'off';
 

@@ -30,7 +30,7 @@ import { createCoalescedMapEffect, createCoalescedConfigEffect } from './service
 import {
   ChartSettingsService,
   DEFAULT_VESSEL_TYPE_COLORS,
-} from './services/chart-settings.service';
+} from '../../state/chart/chart-settings.service';
 
 // Components
 import { ChartCanvasComponent } from './components/chart-canvas/chart-canvas.component';
@@ -52,8 +52,8 @@ import { ChartLegendComponent } from '../chart-legend/chart-legend.component';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { AutopilotChartControlComponent } from '../autopilot/components/autopilot-chart-control/autopilot-chart-control.component';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
-import { SimulationRunBannerComponent } from '../../ui/layout/simulation-run-banner/simulation-run-banner.component';
-import { MeteoWidgetComponent } from '../../ui/instruments/meteo-widget/meteo-widget.component';
+import { SimulationRunBannerComponent } from '../diagnostics/components/simulation-run-banner/simulation-run-banner.component';
+import { MeteoWidgetComponent } from '../instruments/widgets/meteo-widget/meteo-widget.component';
 
 // Utils & Types
 import {
@@ -69,7 +69,7 @@ import {
   bearingDistanceNm,
   metersPerSecondToKnots,
   toDegrees,
-} from '../../state/calculations/navigation';
+} from '../../core/calculations/navigation';
 import {
   ChartImportRequestVm,
   ChartLeftPanelTab,

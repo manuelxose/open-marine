@@ -16,7 +16,7 @@ import { DistancePipe } from '../../../../shared/pipes/distance.pipe';
 import { LatFormatPipe } from '../../../../shared/pipes/lat-format.pipe';
 import { LonFormatPipe } from '../../../../shared/pipes/lon-format.pipe';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
-import { METERS_PER_NM, metersPerSecondToKnots, normalizeDegrees, toDegrees } from '../../../../state/calculations/navigation';
+import { METERS_PER_NM, metersPerSecondToKnots, normalizeDegrees, toDegrees } from '../../../../core/calculations/navigation';
 import { AisStoreService } from '../../../../state/ais/ais-store.service';
 import { VesselEnrichmentService } from '../../../../data-access/vessel-enrichment/vessel-enrichment.service';
 import {
@@ -24,7 +24,7 @@ import {
   decodeVesselType,
   type EnrichmentResult,
   type EnrichmentStatus,
-} from '../../../../data-access/vessel-enrichment/vessel-enrichment.models';
+} from '../../../../core/models/vessel-enrichment.models';
 
 @Component({
   selector: 'app-ais-target-details',

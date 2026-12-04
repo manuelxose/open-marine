@@ -1,7 +1,7 @@
 import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AlarmStoreService } from '../../../../state/alarms/alarm-store.service';
-import { AlarmSeverity } from '../../../../state/alarms/alarm.models';
+import { AlarmSeverity } from '../../../../core/models/alarm.models';
 import { AudioService } from '../../../../core/services/audio.service';
 import { DatapointStoreService } from '../../../../state/datapoints/datapoint-store.service';
 import { PATHS } from '@omi/marine-data-contract';

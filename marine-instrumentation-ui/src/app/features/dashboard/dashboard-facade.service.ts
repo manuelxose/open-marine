@@ -43,7 +43,7 @@ import {
   type PositionValue,
 } from '../../state/datapoints/datapoint.selectors';
 import { PATHS } from '@omi/marine-data-contract';
-import type { DataPoint } from '../../state/datapoints/datapoint.models';
+import type { DataPoint } from '../../core/models/datapoint.models';
 import {
   formatAngleDegrees,
   formatCoordinate,

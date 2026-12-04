@@ -20,14 +20,7 @@
     "target": "ES2022",
     "module": "preserve",
     "moduleResolution": "bundler",
-    "baseUrl": "./",
-    "paths": {
-      "@core/*": ["src/app/core/*"],
-      "@state/*": ["src/app/state/*"],
-      "@features/*": ["src/app/features/*"],
-      "@ui/*": ["src/app/ui/*"],
-      "@data-access/*": ["src/app/data-access/*"]
-    }
+    "baseUrl": "./"
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

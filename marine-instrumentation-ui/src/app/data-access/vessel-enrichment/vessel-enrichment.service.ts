@@ -2,7 +2,7 @@ import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, firstValueFrom, of, timeout } from 'rxjs';
-import { ChartSettingsService } from '../../features/chart/services/chart-settings.service';
+import { ChartSettingsService } from '../../state/chart/chart-settings.service';
 import {
   EnrichmentResult,
   EnrichmentStatus,
@@ -11,7 +11,7 @@ import {
   countryToFlagEmoji,
   decodeFlagFromMmsi,
   decodeVesselType,
-} from './vessel-enrichment.models';
+} from '../../core/models/vessel-enrichment.models';
 import {
   DEFAULT_VESSEL_ENRICHMENT_CONFIG,
   VESSEL_ENRICHMENT_CONFIG,

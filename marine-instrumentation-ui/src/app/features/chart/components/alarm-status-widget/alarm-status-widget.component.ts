@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { map } from 'rxjs';
 import { AlarmsFacadeService } from '../../../alarms/services/alarms-facade.service';
-import { Alarm, AlarmSeverity, AlarmState } from '../../../../state/alarms/alarm.models';
+import { Alarm, AlarmSeverity, AlarmState } from '../../../../core/models/alarm.models';
 import { AppBadgeComponent, BadgeVariant } from '../../../../shared/components/app-badge/app-badge.component';
 
 interface AlarmListItemVm {

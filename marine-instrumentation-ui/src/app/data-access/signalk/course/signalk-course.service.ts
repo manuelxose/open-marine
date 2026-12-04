@@ -6,8 +6,8 @@ import { APP_ENVIRONMENT, AppEnvironment } from '../../../core/config/app-enviro
 import { DatapointStoreService } from '../../../state/datapoints/datapoint-store.service';
 import { WaypointStoreService } from '../../../state/resources/waypoint-store.service';
 import { RouteStoreService } from '../../../state/resources/route-store.service';
-import { bearingDegrees, haversineDistanceMeters } from '../../../state/calculations/navigation';
-import type { DataPoint } from '../../../state/datapoints/datapoint.models';
+import { bearingDegrees, haversineDistanceMeters } from '../../../core/calculations/navigation';
+import type { DataPoint } from '../../../core/models/datapoint.models';
 
 const LOCAL_COURSE_SOURCE = 'local-course-fallback';
 

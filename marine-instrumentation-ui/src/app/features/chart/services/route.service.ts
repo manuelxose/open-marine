@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, combineLatest, map, shareReplay } from 'rxjs';
 import type { FeatureCollection, LineString } from 'geojson';
 import { WaypointService, type Waypoint } from './waypoint.service';
-import { bearingDistanceNm } from '../../../state/calculations/navigation';
+import { bearingDistanceNm } from '../../../core/calculations/navigation';
 
 export interface RouteLeg {
   from: Waypoint;

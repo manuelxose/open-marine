@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, map } from 'rxjs';
-import { Alarm, AlarmCategory, AlarmSeverity, AlarmState, AlarmType, ALARM_TYPE_CATEGORY } from './alarm.models';
+import { Alarm, AlarmCategory, AlarmSeverity, AlarmState, AlarmType, ALARM_TYPE_CATEGORY } from '../../core/models/alarm.models';
 
 @Injectable({
   providedIn: 'root',

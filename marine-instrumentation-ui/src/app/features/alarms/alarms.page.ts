@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { AlarmsFacadeService } from './services/alarms-facade.service';
-import { AlarmSeverity, AlarmState } from '../../state/alarms/alarm.models';
+import { AlarmSeverity, AlarmState } from '../../core/models/alarm.models';
 import { map } from 'rxjs';
 import {
   ALARM_SETTINGS_PRESETS,

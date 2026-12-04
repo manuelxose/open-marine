@@ -4,12 +4,12 @@ import { AppDrawerComponent } from '../../../../shared/components/app-drawer/app
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { DragDropModule, CdkDragDrop } from '@angular/cdk/drag-drop';
 import { AppInstrumentCardComponent } from '../../../../shared/components/app-instrument-card/app-instrument-card.component';
-import { CompassWidgetComponent } from '../../../../ui/instruments/compass-widget/compass-widget.component';
-import { SpeedometerWidgetComponent } from '../../../../ui/instruments/speedometer-widget/speedometer-widget.component';
-import { DepthGaugeWidgetComponent } from '../../../../ui/instruments/depth-gauge-widget/depth-gauge-widget.component';
-import { WindWidgetComponent } from '../../../../ui/instruments/wind-widget/wind-widget.component';
-import { BatteryWidgetComponent } from '../../../../ui/instruments/battery-widget/battery-widget.component';
-import { MeteoWidgetComponent } from '../../../../ui/instruments/meteo-widget/meteo-widget.component';
+import { CompassWidgetComponent } from '../../widgets/compass-widget/compass-widget.component';
+import { SpeedometerWidgetComponent } from '../../widgets/speedometer-widget/speedometer-widget.component';
+import { DepthGaugeWidgetComponent } from '../../widgets/depth-gauge-widget/depth-gauge-widget.component';
+import { WindWidgetComponent } from '../../widgets/wind-widget/wind-widget.component';
+import { BatteryWidgetComponent } from '../../widgets/battery-widget/battery-widget.component';
+import { MeteoWidgetComponent } from '../../widgets/meteo-widget/meteo-widget.component';
 import type { InstrumentWidget } from '../../instruments-facade.service';
 
 export interface InstrumentData {

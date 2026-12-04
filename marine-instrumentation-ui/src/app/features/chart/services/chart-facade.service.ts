@@ -56,7 +56,7 @@ import {
   selectTrackPoints,
   type PositionValue,
 } from '../../../state/datapoints/datapoint.selectors';
-import type { DataPoint, TrackPoint } from '../../../state/datapoints/datapoint.models';
+import type { DataPoint, TrackPoint } from '../../../core/models/datapoint.models';
 import type {
   ChartCanvasVm,
   ChartControlsVm,
@@ -72,13 +72,13 @@ import type {
   ChartWaypointVm,
   MapOrientation,
 } from '../types/chart-vm';
-import { ChartSettingsService, type EncLayerConfig } from './chart-settings.service';
+import { ChartSettingsService, type EncLayerConfig } from '../../../state/chart/chart-settings.service';
 import { WaypointService, type Waypoint } from './waypoint.service';
 import { RouteService } from './route.service';
-import { buildEncStyle } from '../layers/enc-style';
+import { buildEncStyle } from '../../../data-access/chart/enc-style';
 import type { ChartSourceConfig, MapLibreInitView, WindMapUpdate } from './maplibre-engine.service';
 import type { WaypointFeatureCollection, WaypointFeatureProperties } from '../types/chart-geojson';
-import { getAisTargetIconId, mapAisTargetToVesselTypeFilter } from './chart-vessel-types';
+import { getAisTargetIconId, mapAisTargetToVesselTypeFilter } from '../../../core/models/chart-vessel-types';
 import { DataQualityService } from '../../../shared/services/data-quality.service';
 import { AlarmSettingsService } from '../../../state/alarms/alarm-settings.service';
 import { formatCoordinate } from '../../../core/formatting/formatters';
@@ -92,7 +92,7 @@ import {
   projectDestination,
   toDegrees,
   vmgToWaypointKnots,
-} from '../../../state/calculations/navigation';
+} from '../../../core/calculations/navigation';
 import type { CpaLinesFeatureCollection } from '../types/chart-geojson';
 import { PATHS } from '@omi/marine-data-contract';
 import { AutopilotStoreService } from '../../../state/autopilot/autopilot-store.service';
@@ -1813,7 +1813,7 @@ export class ChartFacadeService {
 
   readonly weatherOpacity$ = this.settingsService.settings$.pipe(map((s) => s.weatherOpacity));
 
-  setWeatherBounds(bounds: import('./chart-settings.service').WeatherBounds): void {
+  setWeatherBounds(bounds: import('../../../state/chart/chart-settings.service').WeatherBounds): void {
     this.settingsService.setWeatherBounds(bounds);
   }
 

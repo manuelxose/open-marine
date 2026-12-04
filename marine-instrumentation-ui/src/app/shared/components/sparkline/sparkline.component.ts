@@ -12,7 +12,7 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import type { HistoryPoint } from '../../../state/datapoints/datapoint.models';
+import type { HistoryPoint } from '../../../core/models/datapoint.models';
 
 /**
  * Sparkline / mini-oscilloscope component.

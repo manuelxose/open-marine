@@ -4,7 +4,7 @@ import { WebSocketSubject, webSocket } from 'rxjs/webSocket';
 import { BehaviorSubject, retry, tap, bufferTime, map, filter, Subscription } from 'rxjs';
 import { APP_ENVIRONMENT, AppEnvironment } from '../../core/config/app-environment.token';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
-import type { DataPoint } from '../../state/datapoints/datapoint.models';
+import type { DataPoint } from '../../core/models/datapoint.models';
 import { AisStoreService } from '../../state/ais/ais-store.service';
 import { AisClass, AisNavStatus, AisTarget } from '../../core/models/ais.model';
 import { normalizeDelta } from './signalk-mapper';

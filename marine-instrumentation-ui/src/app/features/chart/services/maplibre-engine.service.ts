@@ -3,7 +3,7 @@ import type { Feature, FeatureCollection, LineString, Point, Polygon, Position }
 import type { IhmFeatureInfoFeature } from '../../../data-access/chart/chart-engine-api.service';
 import type { WaypointFeatureCollection } from '../types/chart-geojson';
 import type { MapOrientation } from '../types/chart-vm';
-import { METERS_PER_NM, projectDestination } from '../../../state/calculations/navigation';
+import { METERS_PER_NM, projectDestination } from '../../../core/calculations/navigation';
 import {
   DEFAULT_VESSEL_TYPE_COLORS,
   VESSEL_TYPE_KEYS,
@@ -11,7 +11,7 @@ import {
   getAisVesselIconId,
   type VesselTypeColors,
   type VesselTypeFilter,
-} from './chart-vessel-types';
+} from '../../../core/models/chart-vessel-types';
 import { EnvironmentParticleLayer } from './environment-particle-layer';
 
 export interface MapLibreInitView {

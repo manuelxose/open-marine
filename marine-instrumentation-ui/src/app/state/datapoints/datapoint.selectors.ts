@@ -1,7 +1,7 @@
 import { PATHS } from '@omi/marine-data-contract';
 import type { Observable } from 'rxjs';
 import { DatapointStoreService } from './datapoint-store.service';
-import type { DataPoint, TrackPoint, HistoryPoint } from './datapoint.models';
+import type { DataPoint, TrackPoint, HistoryPoint } from '../../core/models/datapoint.models';
 
 export interface PositionValue {
   latitude: number;

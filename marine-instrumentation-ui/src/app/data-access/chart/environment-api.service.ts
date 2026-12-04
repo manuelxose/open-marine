@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, catchError, finalize, of, tap } from 'rxjs';
 import { APP_ENVIRONMENT } from '../../core/config/app-environment.token';
-import type { EnvironmentalLayerId } from '../../features/chart/services/chart-settings.service';
+import type { EnvironmentalLayerId } from '../../state/chart/chart-settings.service';
 
 export type EnvironmentalDataState = 'observed' | 'forecast' | 'cached' | 'stale' | 'unavailable';
 export type CompatibleChartKind = 'raster' | 'vector' | 'bathymetry';

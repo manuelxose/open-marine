@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { BehaviorSubject, map } from 'rxjs';
 import { SignalKResourcesService } from '../../data-access/signalk/resources/signalk-resources.service';
 import { SKRoute } from '../../data-access/signalk/resources/resource.models';
-import { bearingDistanceNm } from '../calculations/navigation';
+import { bearingDistanceNm } from '../../core/calculations/navigation';
 
 export interface RouteLeg {
   from: { latitude: number; longitude: number };

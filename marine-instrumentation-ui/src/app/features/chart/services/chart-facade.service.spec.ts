@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ChartFacadeService } from './chart-facade.service';
 import { DatapointStoreService } from '../../../state/datapoints/datapoint-store.service';
-import { ChartSettingsService } from './chart-settings.service';
+import { ChartSettingsService } from '../../../state/chart/chart-settings.service';
 import { WaypointService } from './waypoint.service';
 import { RouteService } from './route.service';
 import { SignalKClientService } from '../../../data-access/signalk/signalk-client.service';

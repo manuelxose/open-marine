@@ -4,7 +4,7 @@ import { map } from 'rxjs';
 import { PATHS } from '@omi/marine-data-contract';
 import { AutopilotFacadeService } from '../../autopilot.facade';
 import { DatapointStoreService } from '../../../../state/datapoints/datapoint-store.service';
-import { AutopilotCompassWidgetComponent } from '../../../../ui/instruments/autopilot-compass-widget/autopilot-compass-widget.component';
+import { AutopilotCompassWidgetComponent } from '../../../instruments/widgets/autopilot-compass-widget/autopilot-compass-widget.component';
 
 const HEADING_PATH = PATHS.navigation?.headingTrue ?? 'navigation.headingTrue';
 

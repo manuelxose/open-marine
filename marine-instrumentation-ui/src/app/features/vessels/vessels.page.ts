@@ -7,7 +7,7 @@ import { AisTargetDetailsComponent } from '../ais/components/ais-target-details/
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { AisStoreService } from '../../state/ais/ais-store.service';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
-import { haversineDistanceMeters, type GeoPoint } from '../../state/calculations/navigation';
+import { haversineDistanceMeters, type GeoPoint } from '../../core/calculations/navigation';
 import { PATHS } from '@omi/marine-data-contract';
 import type { AisTarget } from '../../core/models/ais.model';
 

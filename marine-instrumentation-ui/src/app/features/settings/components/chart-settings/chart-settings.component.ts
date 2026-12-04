@@ -7,7 +7,7 @@ import {
   VESSEL_TYPE_LABELS,
   type EncLayerConfig,
   type WindVectorSource,
-} from '../../../chart/services/chart-settings.service';
+} from '../../../../state/chart/chart-settings.service';
 import { ChartFacadeService } from '../../../chart/services/chart-facade.service';
 import { AppToggleComponent } from '../../../../shared/components/app-toggle/app-toggle.component';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';

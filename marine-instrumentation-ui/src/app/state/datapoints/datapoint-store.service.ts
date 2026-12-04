@@ -3,10 +3,10 @@ import { BehaviorSubject, Observable, distinctUntilChanged, map } from 'rxjs';
 import { PATHS } from '@omi/marine-data-contract';
 import { filterToWindow } from '../../core/calculations/trend';
 import { calculateTrueWind } from '../../core/calculations/wind';
-import { haversineDistanceMeters } from '../calculations/navigation';
+import { haversineDistanceMeters } from '../../core/calculations/navigation';
 import { HistoryService } from '../../core/services/history.service';
 import { PLAYBACK_POSITION_LAT_PATH, PLAYBACK_POSITION_LON_PATH } from '../playback/playback.models';
-import { DataPoint, DataPointMap, HistoryPoint, TrackPoint } from './datapoint.models';
+import { DataPoint, DataPointMap, HistoryPoint, TrackPoint } from '../../core/models/datapoint.models';
 import { AlarmSettingsService } from '../alarms/alarm-settings.service';
 
 const MAX_TRACK_POINTS = 1000;

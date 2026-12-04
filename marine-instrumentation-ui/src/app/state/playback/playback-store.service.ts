@@ -1,7 +1,7 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { BehaviorSubject, Observable, map } from 'rxjs';
 import { HistoryService } from '../../core/services/history.service';
-import { HistoryPoint } from '../datapoints/datapoint.models';
+import { HistoryPoint } from '../../core/models/datapoint.models';
 import { PlaybackEvent, PlaybackLoadRequest, PlaybackState } from './playback.models';
 
 interface PlaybackData {

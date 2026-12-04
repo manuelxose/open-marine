@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { AlarmSeverity } from '../../state/alarms/alarm.models';
+import { AlarmSeverity } from '../models/alarm.models';
 
 @Injectable({
   providedIn: 'root'

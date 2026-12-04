@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { combineLatest, map, timer } from 'rxjs';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
-import type { DataPoint } from '../../state/datapoints/datapoint.models';
+import type { DataPoint } from '../../core/models/datapoint.models';
 
 export interface SystemDiagnosticsRow {
   path: string;

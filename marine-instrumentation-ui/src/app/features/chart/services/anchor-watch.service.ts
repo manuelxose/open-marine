@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { haversineDistanceMeters, GeoPoint } from '../../../state/calculations/navigation';
+import { haversineDistanceMeters, GeoPoint } from '../../../core/calculations/navigation';
 
 export interface AnchorWatchConfig {
   /** Anchor position as [lon, lat] */

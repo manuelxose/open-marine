@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { PlaybackStoreService } from './playback-store.service';
 import { HistoryService } from '../../core/services/history.service';
-import type { HistoryPoint } from '../datapoints/datapoint.models';
+import type { HistoryPoint } from '../../core/models/datapoint.models';
 
 class MockHistoryService {
   getRange = vi.fn<HistoryService['getRange']>();

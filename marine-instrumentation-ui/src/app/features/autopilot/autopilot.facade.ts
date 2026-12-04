@@ -9,7 +9,7 @@ import {
   SignalKAutopilotService,
   AutopilotTuning,
 } from '../../data-access/signalk/autopilot/signalk-autopilot.service';
-import { NotificationService } from '../../core/services/notification.service';
+import { NotificationService } from '../../state/connectivity/notification.service';
 
 @Injectable({
   providedIn: 'root',
