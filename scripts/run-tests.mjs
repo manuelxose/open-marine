@@ -4,7 +4,7 @@
  *
  * `npm test` must mean "run every workspace that has real tests and report an honest exit code".
  * Workspace `npm test` scripts are not usable as-is: marine-instrumentation-ui's `test` is
- * `ng test` (watch mode, never exits) and workspaces without tests (marine-tile-server) used to
+ * `ng test` (watch mode, never exits) and workspaces without tests used to
  * abort the whole run with "Missing script".
  *
  * Each workspace declares, in its own package.json:

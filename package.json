@@ -8,8 +8,7 @@
     "marine-simulation-platform",
     "marine-instrumentation-ui",
     "marine-autopilot-engine",
-    "marine-chart-engine",
-    "marine-tile-server"
+    "marine-chart-engine"
   ],
   "scripts": {
     "init": "node scripts/init-cross-platform.mjs",
@@ -24,13 +23,11 @@
     "build:autopilot": "npm run build -w marine-autopilot-engine",
     "build:test-bench": "npm run build:simulation",
     "build:charts": "npm run build -w marine-chart-engine",
-    "build:tile-server": "npm run build -w marine-tile-server",
     "test": "npm run test:all",
     "test:all": "node scripts/run-tests.mjs",
     "test:contract": "npm run test:run -w @omi/marine-data-contract",
     "test:gateway": "npm test -w marine-sensor-gateway",
     "test:ui": "npm run test:headless -w marine-instrumentation-ui",
-    "test:tile-server": "npm test -w marine-tile-server",
     "test:autopilot": "npm test -w marine-autopilot-engine",
     "test:test-bench": "npm run test:simulation",
     "test:simulation": "npm test -w marine-simulation-platform",
@@ -39,7 +36,6 @@
     "lint:scripts": "node --check scripts/run-tests.mjs && node --check scripts/sensor-launcher.mjs && node --check scripts/pico2-control.mjs && node --check scripts/init-cross-platform.mjs && node --check scripts/migrate-to-raspberry-cross-platform.mjs && node --check scripts/status.mjs && node --check scripts/start-wind-demo.mjs",
     "lint": "npm run lint:workspaces && npm run lint:scripts",
     "lint:charts": "cd marine-chart-engine && npx tsc --noEmit",
-    "lint:tile-server": "cd marine-tile-server && npx tsc --noEmit",
     "format": "npm run format --workspaces",
     "start:signalk": "cd signalk-runtime && docker compose up -d",
     "stop:signalk": "cd signalk-runtime && docker compose down",

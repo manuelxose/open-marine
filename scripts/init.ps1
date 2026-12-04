@@ -400,7 +400,6 @@ function Build-Packages {
   Invoke-CheckedCommand npm run build:gateway
   Invoke-CheckedCommand npm run build:ui
   Invoke-CheckedCommand npm run build:charts
-  Invoke-CheckedCommand npm run build:tile-server
   Invoke-CheckedCommand npm run build:autopilot
   Pop-Location
 

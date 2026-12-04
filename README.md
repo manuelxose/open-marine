@@ -42,19 +42,18 @@ Every npm script below was executed on this workstation while consolidating the 
 | `npm run test:ui` | `marine-instrumentation-ui` headless vitest run | PASS, exit 0 (66 passed, 2 skipped) |
 | `npm run test:autopilot` | `marine-autopilot-engine` PID, safety, HIL, serial tests | PASS, exit 0 (54 tests) |
 | `npm run test:charts` | `marine-chart-engine` build + `node --test` | PASS, exit 0 (70 tests) |
-| `npm run test:tile-server` | `marine-tile-server` MBTiles + better-sqlite3 binding tests | PASS, exit 0 (2 tests) |
 | `npm run test:test-bench` | Alias of `test:simulation` | PASS, exit 0 |
 | `npm run lint` | `lint:workspaces` + `lint:scripts` | PASS, exit 0 |
-| `npm run lint:workspaces` | ESLint per workspace, `tsc --noEmit` for charts and tile server | PASS, exit 0 |
+| `npm run lint:workspaces` | ESLint per workspace, `tsc --noEmit` for charts | PASS, exit 0 |
 | `npm run lint:scripts` | `node --check` over every `.mjs` in `scripts/` | PASS, exit 0 |
-| `npm run lint:charts` / `lint:tile-server` | Type-check the two workspaces that have no ESLint config | PASS, exit 0 |
+| `npm run lint:charts` | Type-check the chart engine (no ESLint config yet) | PASS, exit 0 |
 | `npm run format` | Prettier across workspaces | PASS (rewrites files; not run for verification) |
 
 Tests need the native `better-sqlite3` binding. If `npm test` reports `Could not locate the bindings file`, run `npm rebuild better-sqlite3`. The `allowScripts` block in the root `package.json` keeps that build script enabled for `npm ci`.
 
 ### Individual builds
 
-`build:contract`, `build:gateway`, `build:simulation`, `build:ui`, `build:autopilot`, `build:charts`, `build:tile-server`, plus the aliases `build:simulator` and `build:test-bench`. All are `npm run build -w <workspace>` wrappers (PASS through `npm run build`).
+`build:contract`, `build:gateway`, `build:simulation`, `build:ui`, `build:autopilot`, `build:charts`, plus the aliases `build:simulator` and `build:test-bench`. All are `npm run build -w <workspace>` wrappers (PASS through `npm run build`).
 
 ### Services and UI
 
