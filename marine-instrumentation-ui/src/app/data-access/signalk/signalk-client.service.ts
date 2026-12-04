@@ -9,6 +9,7 @@ import { AisStoreService } from '../../state/ais/ais-store.service';
 import { AisClass, AisNavStatus, AisTarget } from '../../core/models/ais.model';
 import { normalizeDelta } from './signalk-mapper';
 import { NormalizedDataPoint, SignalKHelloMessage, SignalKMessage } from './signalk-message.types';
+import { PATHS } from '@omi/marine-data-contract';
 
 const AIS_STATE_ALIAS: Record<string, AisNavStatus> = {
   underway: AisNavStatus.UnderWayUsingEngine,
@@ -208,7 +209,7 @@ export class SignalKClientService implements OnDestroy {
         this.fillFromAggregateSnapshot(this.asRecord(value), data);
         break;
       }
-      case 'navigation.position': {
+      case PATHS.navigation.position: {
         const position = this.parsePosition(value);
         if (position) {
           data.latitude = position.latitude;
@@ -216,19 +217,19 @@ export class SignalKClientService implements OnDestroy {
         }
         break;
       }
-      case 'navigation.speedOverGround': {
+      case PATHS.navigation.speedOverGround: {
         const sog = this.extractNumber(value);
         if (sog !== undefined) data.sog = sog;
         break;
       }
-      case 'navigation.courseOverGroundTrue':
+      case PATHS.navigation.courseOverGroundTrue:
       case 'navigation.courseOverGroundMagnetic': {
         const cog = this.extractNumber(value);
         if (cog !== undefined) data.cog = cog;
         break;
       }
-      case 'navigation.headingTrue':
-      case 'navigation.headingMagnetic': {
+      case PATHS.navigation.headingTrue:
+      case PATHS.navigation.headingMagnetic: {
         const heading = this.extractNumber(value);
         if (heading !== undefined) data.heading = heading;
         break;
@@ -248,14 +249,14 @@ export class SignalKClientService implements OnDestroy {
         if (name !== undefined) data.name = name;
         break;
       }
-      case 'communication.callsignVhf':
+      case PATHS.communication.callsignVhf:
       case 'communication.callsignHf':
       case 'communication.callsign': {
         const callsign = this.extractString(value);
         if (callsign !== undefined) data.callsign = callsign;
         break;
       }
-      case 'navigation.destination': {
+      case PATHS.navigation.destination: {
         const destination = this.parseDestination(value);
         if (destination !== undefined) data.destination = destination;
         break;

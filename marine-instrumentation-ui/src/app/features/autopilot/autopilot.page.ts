@@ -738,14 +738,12 @@ export class AutopilotPage {
   // contract build at runtime cannot crash construction — matches the pattern in
   // AutopilotStoreService.
   private readonly paths = {
-    headingTrue: PATHS.navigation?.headingTrue ?? 'navigation.headingTrue',
-    awa: PATHS.environment?.wind?.angleApparent ?? 'environment.wind.angleApparent',
+    headingTrue: PATHS.navigation.headingTrue,
+    awa: PATHS.environment.wind.angleApparent,
     xte:
-      PATHS.navigation?.courseGreatCircle?.crossTrackError ??
-      'navigation.courseGreatCircle.crossTrackError',
+      PATHS.navigation.courseGreatCircle.crossTrackError,
     waypointBearing:
-      PATHS.navigation?.courseGreatCircle?.nextPoint?.bearingTrue ??
-      'navigation.courseGreatCircle.nextPoint.bearingTrue',
+      PATHS.navigation.courseGreatCircle.nextPoint.bearingTrue,
   } as const;
 
   readonly headingTrue$ = this.store

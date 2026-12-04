@@ -157,8 +157,8 @@ export class DashboardFacadeService {
   private readonly depthSeries$ = selectSeries(this.store, PATHS.environment.depth.belowTransducer, 120).pipe(startWith([]));
   private readonly windSeries$ = selectSeries(this.store, PATHS.environment.wind.speedApparent, 120).pipe(startWith([]));
   private readonly voltageSeries$ = selectSeries(this.store, PATHS.electrical.batteries.house.voltage, 120).pipe(startWith([]));
-  private readonly rpmSeries$ = selectSeries(this.store, PATHS.propulsion?.main?.revolutions ?? 'propulsion.main.revolutions', 120).pipe(startWith([]));
-  private readonly waterTempSeries$ = selectSeries(this.store, PATHS.environment?.water?.temperature ?? 'environment.water.temperature', 120).pipe(startWith([]));
+  private readonly rpmSeries$ = selectSeries(this.store, PATHS.propulsion.main.revolutions, 120).pipe(startWith([]));
+  private readonly waterTempSeries$ = selectSeries(this.store, PATHS.environment.water.temperature, 120).pipe(startWith([]));
 
   private readonly hasData$ = this.store.updatesProcessed$.pipe(
     map((count) => count > 0),

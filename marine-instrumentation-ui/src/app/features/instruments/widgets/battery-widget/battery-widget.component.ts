@@ -38,7 +38,7 @@ export class BatteryWidgetComponent {
 
   private readonly voltage$ = this.store.observe<number>(PATHS.electrical.batteries.house.voltage).pipe(startWith(undefined));
   private readonly current$ = this.store.observe<number>(PATHS.electrical.batteries.house.current).pipe(startWith(undefined));
-  private readonly soc$ = this.store.observe<number>('electrical.batteries.house.capacity.stateOfCharge').pipe(startWith(undefined));
+  private readonly soc$ = this.store.observe<number>(PATHS.electrical.batteries.house.stateOfCharge).pipe(startWith(undefined));
 
   private readonly vm$ = combineLatest([this.voltage$, this.current$, this.soc$, this.ticker$]).pipe(
     map(([voltData, currData, socData]) => {

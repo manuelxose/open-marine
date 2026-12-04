@@ -11,19 +11,18 @@ const LOCAL_AUTOPILOT_TUNING_KEY = 'omi-autopilot:tuning';
 const LOCAL_AUTOPILOT_SOURCE = 'local-autopilot-fallback';
 
 const AUTOPILOT_PATHS = {
-  state: PATHS.steering?.autopilot?.state ?? 'steering.autopilot.state',
-  mode: PATHS.steering?.autopilot?.mode ?? 'steering.autopilot.mode',
-  fault: PATHS.steering?.autopilot?.fault ?? 'steering.autopilot.fault',
-  engaged: PATHS.steering?.autopilot?.engaged ?? 'steering.autopilot.engaged',
+  state: PATHS.steering.autopilot.state,
+  mode: PATHS.steering.autopilot.mode,
+  fault: PATHS.steering.autopilot.fault,
+  engaged: PATHS.steering.autopilot.engaged,
   targetHeadingTrue:
-    PATHS.steering?.autopilot?.target?.headingTrue ?? 'steering.autopilot.target.headingTrue',
+    PATHS.steering.autopilot.target.headingTrue,
   targetWindAngleApparent:
-    PATHS.steering?.autopilot?.target?.windAngleApparent ??
-    'steering.autopilot.target.windAngleApparent',
+    PATHS.steering.autopilot.target.windAngleApparent,
   driveEnabled:
-    PATHS.steering?.autopilot?.drive?.enabled ?? 'steering.autopilot.drive.enabled',
+    PATHS.steering.autopilot.drive.enabled,
   motorCurrent:
-    PATHS.steering?.autopilot?.drive?.motorCurrent ?? 'steering.autopilot.drive.motorCurrent',
+    PATHS.steering.autopilot.drive.motorCurrent,
 } as const;
 
 @Injectable({
