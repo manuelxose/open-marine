@@ -1,0 +1,62 @@
+<div class="onboarding-page">
+  <div class="onboarding-card">
+    <a class="back-link" routerLink="/onboarding/welcome">&larr; Back</a>
+
+    <h1 class="onboarding-title">Connect to Signal K</h1>
+    <p class="onboarding-subtitle">Step 1 of 2</p>
+
+    <p class="onboarding-description">
+      Enter the WebSocket URL of your Signal&nbsp;K server. If you're running OpenPlotter, the
+      default is usually
+      <code>ws://openplotter.local:3000</code>.
+    </p>
+
+    <div class="field">
+      <label class="field-label" for="sk-url">Server URL</label>
+      <div class="field-row">
+        <input
+          id="sk-url"
+          type="url"
+          class="field-input"
+          [(ngModel)]="serverUrl"
+          placeholder="ws://localhost:3000"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button
+          class="field-action"
+          type="button"
+          (click)="testConnection()"
+          [disabled]="(testStatus$ | async) === 'testing'"
+        >
+          {{ (testStatus$ | async) === 'testing' ? 'Testing…' : 'Test' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Status indicator -->
+    @if ((testStatus$ | async) !== 'idle') {
+      <div class="connection-status" [attr.data-status]="testStatus$ | async">
+        <span class="status-dot"></span>
+        <span class="status-text">{{ statusMessage$ | async }}</span>
+      </div>
+    }
+
+    <div class="actions">
+      <a
+        class="onboarding-btn onboarding-btn--primary"
+        routerLink="/onboarding/vessel"
+        [class.disabled]="(testStatus$ | async) !== 'success'"
+      >
+        Continue
+      </a>
+      <button
+        class="onboarding-btn onboarding-btn--ghost"
+        type="button"
+        (click)="skipWithDemo()"
+      >
+        Use Demo Mode
+      </button>
+    </div>
+  </div>
+</div>

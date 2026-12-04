@@ -1,0 +1,129 @@
+<div class="instruments-page">
+  <!-- Toolbar -->
+  <div class="instruments-toolbar">
+    <div class="instruments-toolbar__left">
+      <h1 class="instruments-toolbar__title">{{ 'instruments.page.title' | translate }}</h1>
+      <p class="instruments-toolbar__subtitle">{{ 'instruments.page.subtitle' | translate }}</p>
+    </div>
+    <div class="instruments-toolbar__right">
+      <span class="instruments-toolbar__stat">
+        <span class="stat-value">{{ filteredInstruments().length }}</span>
+        <span class="stat-label">instruments</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- Category tabs -->
+  <div class="category-tabs">
+    <button
+      class="category-tab"
+      [class.active]="activeCategory() === 'all'"
+      (click)="setCategory('all')"
+      type="button"
+    >
+      All
+      <span class="category-tab__count">{{ totalCount }}</span>
+    </button>
+    @for (cat of categories; track cat.id) {
+      <button
+        class="category-tab"
+        [class.active]="activeCategory() === cat.id"
+        (click)="setCategory(cat.id)"
+        type="button"
+      >
+        <app-icon [name]="$any(cat.icon)" size="14" />
+        {{ cat.label }}
+        <span class="category-tab__count">{{ getCategoryCount(cat.id) }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- Scrollable content -->
+  <div class="instruments-content">
+    <!-- Instruments grid -->
+    <div class="instruments-grid">
+      @for (instrument of filteredInstruments(); track instrument.id) {
+        <app-instrument-container
+          [title]="instrument.label"
+          [instrumentId]="instrument.id"
+          size="sm"
+          [defaultView]="hasVisual(instrument.id) ? 'both' : 'numeric'"
+          [attr.data-category]="instrument.category"
+        >
+          <!-- ══ Numeric slot ══ -->
+          <omi-instrument-widget numeric [config]="instrument" [compact]="true" />
+
+          <!-- ══ Visual slot ══ -->
+          @switch (getVisualType(instrument.id)) {
+            @case ('compass') {
+              <app-compass-widget visual />
+            }
+            @case ('speedometer') {
+              <app-speedometer-widget visual />
+            }
+            @case ('depth-gauge') {
+              <app-depth-gauge-widget visual unit="m" />
+            }
+            @case ('depth') {
+              <app-depth-widget visual />
+            }
+            @case ('wind') {
+              <app-wind-widget visual />
+            }
+            @case ('rudder') {
+              <app-rudder-widget visual />
+            }
+            @case ('engine-rpm') {
+              <app-engine-rpm-widget visual />
+            }
+            @case ('tank') {
+              <app-tank-widget visual />
+            }
+            @case ('battery') {
+              <app-battery-widget visual />
+            }
+            @case ('meteo') {
+              <app-meteo-widget visual />
+            }
+            @case ('cog') {
+              <app-cog-instrument visual />
+            }
+            @case ('position') {
+              <app-position-instrument visual />
+            }
+            @case ('gps-status') {
+              <app-gps-status-instrument visual />
+            }
+            @case ('autopilot-compass') {
+              <app-autopilot-compass visual />
+            }
+            @default {
+              <omi-instrument-widget visual [config]="instrument" />
+            }
+          }
+        </app-instrument-container>
+      }
+    </div>
+
+    <!-- Empty state -->
+    @if (filteredInstruments().length === 0) {
+      <div class="instruments-empty">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="48"
+          height="48"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="10"></circle>
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+        </svg>
+        <p>No instruments found in this category.</p>
+      </div>
+    }
+  </div>
+</div>

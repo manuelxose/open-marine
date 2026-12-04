@@ -1,0 +1,118 @@
+<app-modal
+  [isOpen]="isOpen"
+  [title]="'legend.title' | translate"
+  size="fullscreen"
+  [showFooter]="false"
+  (close)="close.emit()"
+>
+  <div class="legend-layout">
+    <!-- ── Sidebar ───────────────────────────────────────────────── -->
+    <aside class="legend-sidebar">
+      <!-- Search -->
+      <div class="legend-search">
+        <app-icon name="search" [size]="16" class="search-icon" />
+        <input
+          type="search"
+          class="search-input"
+          [placeholder]="'legend.search_placeholder' | translate"
+          [value]="searchTerm()"
+          (input)="onSearchChange($any($event.target).value)"
+          autocomplete="off"
+        />
+        @if (searchTerm().length > 0) {
+          <button class="search-clear" (click)="clearSearch()" aria-label="Clear search">
+            <app-icon name="x" [size]="14" />
+          </button>
+        }
+      </div>
+
+      <!-- Category navigation -->
+      @if (!isSearching()) {
+        <nav class="category-nav">
+          @for (cat of categories; track cat.id) {
+            <button
+              class="category-btn"
+              [class.active]="selectedCategoryId() === cat.id"
+              (click)="selectCategory(cat.id)"
+            >
+              <app-icon [name]="$any(cat.icon)" [size]="18" />
+              <span class="category-label">{{ cat.nameKey | translate }}</span>
+              <span class="entry-count">{{ cat.entries.length }}</span>
+            </button>
+          }
+        </nav>
+      }
+
+      <!-- Search results count -->
+      @if (isSearching()) {
+        <div class="search-info">
+          <span class="result-count">
+            {{ searchResults()?.length ?? 0 }} {{ 'legend.results' | translate }} "{{
+              searchTerm()
+            }}"
+          </span>
+        </div>
+      }
+    </aside>
+
+    <!-- ── Content ────────────────────────────────────────────────── -->
+    <main class="legend-content">
+      <!-- Normal view: selected category -->
+      @if (!isSearching()) {
+        @if (selectedCategory(); as cat) {
+          <div class="content-header">
+            <h2>{{ cat.nameKey | translate }}</h2>
+            <p class="content-description">{{ cat.descriptionKey | translate }}</p>
+          </div>
+
+          <div class="entries-grid">
+            @for (entry of cat.entries; track entry.id) {
+              <div class="entry-card">
+                <app-legend-symbol [symbol]="entry.symbol" class="entry-symbol" />
+                <div class="entry-info">
+                  <div class="entry-name">{{ entry.nameKey | translate }}</div>
+                  <div class="entry-description">{{ entry.descriptionKey | translate }}</div>
+                  @if (entry.standard) {
+                    <div class="entry-standard">
+                      <app-icon name="info" [size]="12" />
+                      {{ entry.standard }}
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      }
+
+      <!-- Search view -->
+      @if (isSearching()) {
+        @if (searchResults(); as results) {
+          @if (results.length === 0) {
+            <div class="no-results">
+              <app-icon name="search" [size]="48" class="no-results-icon" />
+              <p>{{ 'legend.no_results' | translate }} "{{ searchTerm() }}"</p>
+            </div>
+          } @else {
+            <div class="entries-grid entries-grid--search">
+              @for (result of results; track result.entry.id) {
+                <div class="entry-card entry-card--search">
+                  <app-legend-symbol [symbol]="result.entry.symbol" class="entry-symbol" />
+                  <div class="entry-info">
+                    <div class="entry-category-label">
+                      {{ result.category.nameKey | translate }}
+                    </div>
+                    <div class="entry-name">{{ result.entry.nameKey | translate }}</div>
+                    <div class="entry-description">
+                      {{ result.entry.descriptionKey | translate }}
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        }
+      }
+    </main>
+  </div>
+</app-modal>

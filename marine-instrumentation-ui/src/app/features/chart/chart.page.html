@@ -1,0 +1,226 @@
+<div
+  class="chart-page"
+  [class.fullscreen]="isFullscreen()"
+  [class.left-panel-open]="leftPanelOpen()"
+>
+  <!-- Map Canvas -->
+  @if (canvasVm$ | async; as vm) {
+    <app-chart-canvas class="chart-map" [vm]="vm" />
+  }
+
+  @if (topBarVm$ | async; as vm) {
+    <app-chart-top-bar class="chart-top-bar-host" [vm]="vm" />
+  }
+
+  <!-- ZONA: Top Left - Map Controls -->
+  <div class="chart-zone chart-zone--top-left">
+    <app-map-controls
+      [orientation]="orientation()"
+      [canCenter]="(controlsVm$ | async)?.canCenter ?? false"
+      [autoCenter]="(controlsVm$ | async)?.autoCenter ?? false"
+      [mapSourceId]="(controlsVm$ | async)?.sourceId ?? 'osm-raster'"
+      [anchorWatchActive]="anchorWatchActive()"
+      [showOpenSeaMap]="(controlsVm$ | async)?.showOpenSeaMap ?? false"
+      [showAisTracks]="showAisTracksSignal()"
+      [measureActive]="measurementActive()"
+      [addWaypointModeActive]="addWaypointMode()"
+      [hasActiveWaypoint]="hasActiveWaypoint()"
+      [panelOpen]="leftPanelOpen()"
+      [settingsPanelOpen]="chartManagerOpen()"
+      [environmentPanelActive]="
+        chartManagerOpen() && chartManagerStartSection() === 'environment'
+      "
+      (zoomIn)="handleZoomIn()"
+      (zoomOut)="handleZoomOut()"
+      (centerOnVessel)="handleCenterAndFollow()"
+      (toggleOrientation)="handleToggleOrientation()"
+      (addWaypoint)="handleAddWaypoint()"
+      (toggleBaseLayer)="handleToggleBaseLayer()"
+      (toggleOpenSeaMap)="handleToggleOpenSeaMap()"
+      (toggleAisTracks)="handleToggleAisTracks()"
+      (toggleMeasure)="handleToggleMeasure()"
+      (deleteActiveWaypoint)="handleDeleteActiveWaypoint()"
+      (toggleAnchorWatch)="handleToggleAnchorWatch()"
+      (togglePanel)="handleToggleLeftPanel()"
+      (toggleSettingsPanel)="handleToggleSettingsPanel()"
+      (openEnvironmentPanel)="handleOpenEnvironmentPanel()"
+    />
+  </div>
+
+  <!-- ZONA: Top Right - Alarm Badge + simulation run indicator -->
+  <div class="chart-zone chart-zone--top-right">
+    <app-alarm-status-widget />
+    <app-simulation-run-banner variant="chip" />
+  </div>
+
+  <!-- ZONA: Top Center - Autopilot control overlay -->
+  <div class="chart-zone chart-zone--autopilot">
+    <app-autopilot-chart-control />
+  </div>
+
+  <!-- ZONA: Left Panel (M2) -->
+  <div class="chart-zone chart-zone--left-panel">
+    <app-left-panel
+      [isOpen]="leftPanelOpen()"
+      [activeTab]="leftPanelTab()"
+      [waypointVm]="(waypointVm$ | async) ?? null"
+      [routesVm]="(routesVm$ | async) ?? null"
+      [aisTargets]="aisTargets()"
+      [selectedAisMmsi]="selectedAisMmsi()"
+      [aisSortBy]="aisSortBy()"
+      (toggleOpen)="handleToggleLeftPanel()"
+      (tabChange)="handleLeftPanelTabChange($event)"
+      (selectAisTarget)="handleSelectAisTarget($event)"
+      (aisSortByChange)="handleAisSortChange($event)"
+      (selectWaypoint)="handleSelectWaypoint($event)"
+      (renameWaypoint)="handleRenameWaypoint($event)"
+      (deleteWaypoint)="handleDeleteWaypoint($event)"
+      (navigateWaypoint)="handleNavigateToWaypoint($event)"
+      (clearActiveWaypoint)="handleClearActiveWaypoint()"
+      (exportWaypointsGpx)="handleExportWaypointsGpx()"
+      (exportRouteGpx)="handleExportRouteGpx()"
+      (followTarget)="handleFollowAisTarget($event)"
+    />
+  </div>
+
+  <!-- ZONA: Bottom Right - Quick Instruments -->
+  <div class="chart-zone chart-zone--bottom-right">
+    <app-quick-instruments
+      [sog]="sog() ?? null"
+      [cog]="cog() ?? null"
+      [hdg]="hdg() ?? null"
+      [depth]="depth() ?? null"
+      [aws]="aws() ?? null"
+      [awa]="awa() ?? null"
+      [depthUnit]="depthUnit()"
+      [speedUnit]="speedUnit()"
+      (openDrawer)="handleOpenInstruments()"
+    />
+  </div>
+
+  <!-- ZONA: Bottom Center - Playback (M8) -->
+  @if (isPlaybackActive()) {
+    <div class="chart-zone chart-zone--bottom-center">
+      <app-playback-bar
+        [state]="playbackState()"
+        (togglePlay)="handlePlaybackToggle()"
+        (stop)="handlePlaybackStop()"
+        (seek)="handlePlaybackSeek($event)"
+        (speedChange)="handlePlaybackSpeed($event)"
+        (skipForward)="handlePlaybackSkipForward()"
+        (skipBackward)="handlePlaybackSkipBackward()"
+      />
+    </div>
+  }
+
+  <!-- Fullscreen Toggle (FAB) -->
+  <app-fullscreen-toggle
+    class="fullscreen-fab"
+    [isFullscreen]="isFullscreen()"
+    (toggle)="handleToggleFullscreen()"
+  />
+
+  <!-- Instruments Drawer (M6) -->
+  <app-instruments-drawer
+    [isOpen]="showInstruments()"
+    [widgets]="instrumentWidgets()"
+    [data]="instrumentData()"
+    [depthUnit]="depthUnit()"
+    (close)="showInstruments.set(false)"
+    (reorder)="handleInstrumentReorder($event)"
+    (configure)="handleInstrumentConfigure()"
+  />
+
+  <!-- AIS Details Modal -->
+  @if (selectedAisTarget()) {
+    <div class="ais-details-overlay" (click)="handleCloseAisDetails()">
+      <app-ais-target-details
+        [target]="selectedAisTarget()!"
+        (close)="handleCloseAisDetails()"
+        class="ais-details-modal"
+        (click)="$event.stopPropagation()"
+      />
+    </div>
+  }
+
+  <button
+    class="weather-btn"
+    [class.weather-btn--active]="showWeather()"
+    [attr.aria-expanded]="showWeather()"
+    (click)="toggleWeather()"
+    aria-label="Open quick weather forecast"
+    title="Weather"
+  >
+    <app-icon name="sun" [size]="20" />
+  </button>
+
+  @if (showWeather()) {
+    <section class="weather-panel" aria-label="Quick weather forecast">
+      <button
+        type="button"
+        class="weather-panel__close"
+        aria-label="Close weather"
+        (click)="showWeather.set(false)"
+      >
+        <app-icon name="close" [size]="18" />
+      </button>
+      <app-meteo-widget variant="map" />
+    </section>
+  }
+
+  <app-chart-manager
+    [open]="chartManagerOpen()"
+    [startSection]="chartManagerStartSection()"
+    [vm]="(controlsVm$ | async) ?? null"
+    [selectedPackageGeometry]="selectedPackageGeometry()"
+    (close)="chartManagerOpen.set(false)"
+    (selectSource)="handleSelectChartSource($event)"
+    (importChart)="handleImportChart($event)"
+    (deleteChart)="handleDeleteChart($event)"
+    (refreshCatalog)="handleRefreshCatalog()"
+    (viewCoverage)="handleViewCoverage($event)"
+    (previewArea)="handlePreviewArea($event)"
+    (safetyDepthChange)="handleSafetyDepthChange($event)"
+    (requestAreaSelection)="handleAreaSelectionRequest($event)"
+    (requestWeatherAreaSelection)="handleWeatherAreaSelectionRequest($event)"
+    (selectPackage)="handleSelectPackage($event)"
+  />
+
+  @if (areaSelectionMode(); as selectionMode) {
+    <div class="area-selection-help" role="status">
+      <div>
+        <strong>{{
+          selectionMode === 'rectangle' ? 'Select two corners' : 'Tap vertices on the map'
+        }}</strong>
+        <small>
+          @if (areaSelectionPurpose() === 'weather') {
+            The weather layer will reload with an adaptive high-density grid.
+          } @else {
+            {{
+              selectionMode === 'polygon'
+                ? 'Use Finish after at least three points.'
+                : 'The package assistant reopens automatically.'
+            }}
+          }
+        </small>
+      </div>
+      @if (selectionMode === 'polygon') {
+        <button type="button" (click)="finishAreaSelection()">Finish</button>
+      }
+      <button type="button" (click)="cancelAreaSelection()">Cancel</button>
+    </div>
+  }
+
+  <!-- Chart Legend: "?" button + fullscreen modal -->
+  <button
+    class="legend-btn"
+    (click)="showLegend.set(!showLegend())"
+    [attr.aria-label]="'legend.open_button' | translate"
+    [attr.aria-expanded]="showLegend()"
+    title="Chart Legend"
+  >
+    <app-icon name="info" [size]="22" class="legend-btn-icon" />
+  </button>
+
+  <app-chart-legend [isOpen]="showLegend()" (close)="showLegend.set(false)" />
+</div>

@@ -1,0 +1,91 @@
+<div class="alarm-widget" [class.alarm-widget--open]="panelOpen()">
+  <button
+    type="button"
+    class="alarm-widget__trigger"
+    [attr.aria-label]="vm().ariaLabel"
+    [title]="vm().ariaLabel"
+    (click)="togglePanel($event)"
+  >
+    <app-badge
+      icon="alarm"
+      size="md"
+      [variant]="vm().variant"
+      [dot]="vm().count > 0"
+      [pulse]="vm().pulse"
+    >
+      {{ vm().countLabel }}
+    </app-badge>
+  </button>
+
+  @if (panelOpen()) {
+    <section
+      class="alarm-widget__panel"
+      role="dialog"
+      aria-label="Alarm center"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="alarm-widget__header">
+        <div class="alarm-widget__title-wrap">
+          <h3>Alerts</h3>
+          <span class="alarm-widget__count">{{ vm().countLabel }}</span>
+        </div>
+        <div class="alarm-widget__header-actions">
+          @if (vm().unacknowledgedCount > 0) {
+            <button
+              type="button"
+              class="alarm-widget__header-btn"
+              (click)="acknowledgeAll($event)"
+            >
+              ACK ALL
+            </button>
+          }
+          <button
+            type="button"
+            class="alarm-widget__header-btn alarm-widget__header-btn--link"
+            (click)="openAlarmsPage($event)"
+          >
+            VIEW
+          </button>
+        </div>
+      </header>
+      @if (vm().count === 0) {
+        <div class="alarm-widget__empty">No active alerts</div>
+      }
+      @if (vm().count > 0) {
+        <ul class="alarm-widget__list">
+          @for (alarm of vm().alarms; track alarm) {
+            <li class="alarm-item">
+              <div class="alarm-item__main">
+                <span class="alarm-item__severity" [attr.data-severity]="alarm.severity"></span>
+                <div class="alarm-item__text">
+                  <div class="alarm-item__message">{{ alarm.message }}</div>
+                  <div class="alarm-item__meta">
+                    {{ severityLabel(alarm.severity) }} · {{ stateLabel(alarm.state) }}
+                  </div>
+                </div>
+              </div>
+              <div class="alarm-item__actions">
+                @if (alarm.state === alarmState.Active) {
+                  <button
+                    type="button"
+                    class="alarm-item__btn"
+                    (click)="acknowledge(alarm.id, $event)"
+                  >
+                    ACK
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="alarm-item__btn alarm-item__btn--clear"
+                  (click)="clear(alarm.id, $event)"
+                >
+                  CLEAR
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</div>

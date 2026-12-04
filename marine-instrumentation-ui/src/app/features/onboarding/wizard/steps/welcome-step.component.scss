@@ -1,0 +1,139 @@
+.welcome-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 1rem;
+}
+
+.welcome-logo {
+  width: 100px;
+  height: 100px;
+  color: var(--gb-accent, #4a90d9);
+  animation: logo-enter 0.8s ease-out;
+}
+
+.welcome-logo svg {
+  width: 100%;
+  height: 100%;
+}
+
+.welcome-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--gb-text-value, #eceff4);
+  margin-top: 1.25rem;
+  letter-spacing: 0.05em;
+}
+
+.welcome-desc {
+  font-size: 0.875rem;
+  color: var(--gb-text-muted, #7b88a0);
+  margin-top: 0.5rem;
+  line-height: 1.5;
+  max-width: 380px;
+}
+
+.feature-list {
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  text-align: left;
+}
+
+.feature-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--gb-text-value, #eceff4);
+}
+
+.feature-icon {
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.wizard-nav {
+  margin-top: 1rem;
+}
+
+.btn-primary {
+  background: var(--gb-accent, #4a90d9);
+  color: white;
+  border: none;
+  padding: 0.75rem 2rem;
+  border-radius: 12px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  min-height: 44px;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.skip-link {
+  margin-top: 1rem;
+  background: none;
+  border: none;
+  color: var(--gb-text-muted, #7b88a0);
+  font-size: 0.8rem;
+  cursor: pointer;
+  opacity: 0.6;
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+.skip-link:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+@keyframes logo-enter {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (max-width: 640px), (max-height: 720px) {
+  .welcome-step {
+    box-sizing: border-box;
+    width: 100%;
+    padding: var(--space-2) 0;
+  }
+
+  .welcome-logo {
+    width: 72px;
+    height: 72px;
+  }
+
+  .welcome-title {
+    margin: var(--space-3) 0 0;
+    font-size: 1.15rem;
+  }
+
+  .welcome-desc {
+    margin-top: var(--space-2);
+  }
+
+  .feature-list {
+    margin: var(--space-4) 0;
+    gap: var(--space-2);
+  }
+
+  .wizard-nav,
+  .skip-link {
+    margin-top: var(--space-2);
+  }
+
+  .btn-primary {
+    width: min(100%, 320px);
+  }
+}

@@ -1,0 +1,66 @@
+:host {
+  display: block;
+}
+.sim-run-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 36px;
+  padding: 0 var(--space-4);
+  background: var(--gb-alarm-info-bg);
+  border-bottom: 1px solid var(--gb-alarm-info-border);
+}
+.sim-run-banner--chip {
+  height: 32px;
+  max-width: 280px;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--chart-overlay-border);
+  border-radius: var(--radius-md);
+  background: var(--chart-overlay-bg);
+  backdrop-filter: var(--chart-overlay-blur);
+  box-shadow: var(--chart-overlay-shadow);
+}
+.sim-run-banner__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gb-data-good);
+  flex-shrink: 0;
+}
+.sim-run-banner__label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--gb-text-muted);
+}
+.sim-run-banner__name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--gb-text-value);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sim-run-banner__time {
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  color: var(--gb-text-muted);
+}
+.sim-run-banner__abort {
+  height: 26px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm, 4px);
+  border: 1px solid var(--gb-data-stale);
+  color: var(--gb-data-stale);
+  background: transparent;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.sim-run-banner__abort:hover {
+  background: var(--gb-alarm-emergency-bg);
+}

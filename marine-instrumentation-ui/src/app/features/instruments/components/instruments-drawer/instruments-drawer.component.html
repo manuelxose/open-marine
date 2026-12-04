@@ -1,0 +1,61 @@
+<app-drawer [isOpen]="isOpen" [position]="position" [title]="title" (close)="close.emit()">
+  <div
+    class="instruments-grid"
+    cdkDropList
+    [cdkDropListData]="visibleWidgets"
+    (cdkDropListDropped)="handleReorder($event)"
+  >
+    @for (widget of visibleWidgets; track trackById($index, widget)) {
+      <div class="instrument-item" cdkDrag>
+        <button class="drag-handle" type="button" cdkDragHandle aria-label="Reorder widget">
+          <app-icon name="menu" size="16" />
+        </button>
+        @if (widget.type === 'compass') {
+          <app-compass-widget></app-compass-widget>
+        }
+        @if (widget.type === 'speed') {
+          <app-speedometer-widget></app-speedometer-widget>
+        }
+        @if (widget.type === 'depth') {
+          <app-depth-gauge-widget [unit]="depthUnit"></app-depth-gauge-widget>
+        }
+        @if (widget.type === 'wind') {
+          <app-wind-widget></app-wind-widget>
+        }
+        @if (widget.type === 'battery') {
+          <app-battery-widget></app-battery-widget>
+        }
+        @if (widget.type === 'meteo') {
+          <app-meteo-widget></app-meteo-widget>
+        }
+        <!-- Placeholder cards for instrument types without dedicated widgets -->
+        @if (widget.type === 'depth-sonar') {
+          <app-instrument-card label="SONAR" value="--"></app-instrument-card>
+        }
+        @if (widget.type === 'rudder') {
+          <app-instrument-card label="RUDDER" value="--"></app-instrument-card>
+        }
+        @if (widget.type === 'engine') {
+          <app-instrument-card label="ENGINE" value="--"></app-instrument-card>
+        }
+        @if (widget.type === 'tank') {
+          <app-instrument-card label="TANK" value="--"></app-instrument-card>
+        }
+        @if (widget.type === 'gps') {
+          <app-instrument-card
+            label="GPS"
+            [value]="data?.fixState ?? '--'"
+          ></app-instrument-card>
+        }
+        @if (widget.type === 'clock') {
+          <app-instrument-card label="UTC" [value]="utcLabel"></app-instrument-card>
+        }
+      </div>
+    }
+  </div>
+
+  <button class="configure-btn" type="button" (click)="configure.emit()">
+    <app-icon name="settings" />
+    Configure Instruments
+  </button>
+</app-drawer>

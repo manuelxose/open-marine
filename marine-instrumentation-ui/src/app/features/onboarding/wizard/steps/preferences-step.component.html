@@ -1,0 +1,91 @@
+<div class="preferences-step">
+  <h2 class="step-title">⚙️ {{ 'onboarding.preferences.title' | translate }}</h2>
+
+  <!-- Language -->
+  <div class="pref-group">
+    <label class="pref-label">{{ 'onboarding.preferences.language' | translate }}</label>
+    <select class="pref-select" [value]="currentLang()" (change)="onLanguageChange($event)">
+      <option value="en">English</option>
+      <option value="es">Español</option>
+    </select>
+  </div>
+
+  <!-- Theme -->
+  <div class="pref-group">
+    <label class="pref-label">{{ 'onboarding.preferences.theme' | translate }}</label>
+    <div class="option-group">
+      <button
+        class="option-pill"
+        [class.selected]="currentTheme() === 'day'"
+        (click)="setTheme('day')"
+      >
+        ☀️ {{ 'onboarding.preferences.day' | translate }}
+      </button>
+      <button
+        class="option-pill"
+        [class.selected]="currentTheme() === 'night'"
+        (click)="setTheme('night')"
+      >
+        🌙 {{ 'onboarding.preferences.night' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Speed Unit -->
+  <div class="pref-group">
+    <label class="pref-label">{{ 'onboarding.preferences.speedUnit' | translate }}</label>
+    <div class="option-group">
+      <button
+        class="option-pill"
+        [class.selected]="currentSpeedUnit() === 'kn'"
+        (click)="setSpeedUnit('kn')"
+      >
+        kn
+      </button>
+      <button
+        class="option-pill"
+        [class.selected]="currentSpeedUnit() === 'm/s'"
+        (click)="setSpeedUnit('m/s')"
+      >
+        m/s
+      </button>
+      <button
+        class="option-pill"
+        [class.selected]="currentSpeedUnit() === 'km/h'"
+        (click)="setSpeedUnit('km/h')"
+      >
+        km/h
+      </button>
+    </div>
+  </div>
+
+  <!-- Depth Unit -->
+  <div class="pref-group">
+    <label class="pref-label">{{ 'onboarding.preferences.depthUnit' | translate }}</label>
+    <div class="option-group">
+      <button
+        class="option-pill"
+        [class.selected]="currentDepthUnit() === 'm'"
+        (click)="setDepthUnit('m')"
+      >
+        m
+      </button>
+      <button
+        class="option-pill"
+        [class.selected]="currentDepthUnit() === 'ft'"
+        (click)="setDepthUnit('ft')"
+      >
+        ft
+      </button>
+    </div>
+  </div>
+
+  <div class="wizard-nav">
+    <button class="btn-secondary" (click)="back.emit()">
+      ← {{ 'onboarding.back' | translate }}
+    </button>
+    <button class="btn-primary" (click)="next.emit()">
+      {{ 'onboarding.next' | translate }} →
+    </button>
+  </div>
+</div>

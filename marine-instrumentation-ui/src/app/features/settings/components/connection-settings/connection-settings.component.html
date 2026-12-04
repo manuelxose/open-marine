@@ -1,0 +1,69 @@
+<div class="settings-section">
+  <h2>Signal K Connection</h2>
+
+  <div class="setting-item">
+    <div class="setting-info">
+      <span class="setting-label">Server URL</span>
+      <span class="setting-description">
+        Detected: <code>{{ activeUrl }}</code
+        ><br />
+        Host is resolved from the browser origin. Use
+        <code>?signalKHost=&lt;host&gt;</code> for Signal K or
+        <code>?testBenchHost=&lt;host&gt;</code> for the simulator API.
+      </span>
+    </div>
+    <div class="input-action-group">
+      <input
+        type="url"
+        class="setting-input setting-input--wide"
+        [(ngModel)]="testUrl"
+        placeholder="ws://localhost:3000"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button
+        type="button"
+        class="action-btn"
+        (click)="testConnection()"
+        [disabled]="(testStatus$ | async) === 'testing'"
+      >
+        {{ (testStatus$ | async) === 'testing' ? 'Testing…' : 'Test' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Connection status -->
+  <div
+    class="connection-status"
+    [attr.data-status]="
+      (connected$ | async) ? 'connected' : (online$ | async) ? 'disconnected' : 'offline'
+    "
+  >
+    <span class="status-dot"></span>
+    @if (connected$ | async) {
+      <span class="status-text">Connected to {{ activeHost }}</span>
+    }
+    @if ((connected$ | async) !== true && (online$ | async)) {
+      <span class="status-text">Disconnected from {{ activeHost }}</span>
+    }
+    @if ((online$ | async) !== true) {
+      <span class="status-text">Offline</span>
+    }
+  </div>
+
+  <!-- Test result -->
+  @if ((testStatus$ | async) !== 'idle') {
+    <div class="test-result" [attr.data-status]="testStatus$ | async">
+      <span class="test-dot"></span>
+      <span>{{ testMessage$ | async }}</span>
+    </div>
+  }
+
+  <div class="setting-item">
+    <div class="setting-info">
+      <span class="setting-label">Auto Reconnect</span>
+      <span class="setting-description">Automatically reconnect if connection drops.</span>
+    </div>
+    <span class="status-badge status-badge--on">Enabled</span>
+  </div>
+</div>
