@@ -2,6 +2,7 @@ import {
   PATHS,
   degToRad,
   radToDeg,
+  toPublishedAutopilotState,
   knotsToMetersPerSecond,
   type AutopilotMode,
   type AutopilotStatus,
@@ -28,21 +29,6 @@ import type { SimWorld } from "./sim/sim-world.js";
 import type { AutopilotCommands } from "./app/command-api.js";
 
 const OFF_COURSE_DEG = 10;
-
-/**
- * Map the engine's descriptive states to the Signal K-conventional autopilot
- * state strings the UI consumes (heading→auto, track→route).
- */
-const publishedState = (state: AutopilotStatus["state"]): string => {
-  switch (state) {
-    case "heading":
-      return "auto";
-    case "track":
-      return "route";
-    default:
-      return state;
-  }
-};
 
 /**
  * The autopilot brain. Runs a fixed-rate loop: read a sensor snapshot → apply
@@ -445,7 +431,7 @@ export class Engine implements AutopilotCommands {
     const motorCurrentA = snapshot.motorCurrentA ?? feedback.motorCurrentA;
 
     const values: SkValue[] = [
-      { path: PATHS.steering.autopilot.state, value: publishedState(status.state) },
+      { path: PATHS.steering.autopilot.state, value: toPublishedAutopilotState(status.state) },
       { path: PATHS.steering.autopilot.mode, value: status.mode },
       { path: PATHS.steering.autopilot.engaged, value: status.engaged },
       { path: PATHS.steering.autopilot.fault, value: status.fault },

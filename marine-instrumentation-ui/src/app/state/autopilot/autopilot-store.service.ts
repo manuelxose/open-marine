@@ -1,10 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { DatapointStoreService } from '../datapoints/datapoint-store.service';
 import { SignalKClientService } from '../../data-access/signalk/signalk-client.service';
-import { PATHS } from '@omi/marine-data-contract';
+import { PATHS, type PublishedAutopilotState } from '@omi/marine-data-contract';
 import { map, Observable, shareReplay } from 'rxjs';
 
-export type AutopilotState = 'standby' | 'auto' | 'wind' | 'route' | 'fault';
+export type AutopilotState = PublishedAutopilotState;
 
 const AUTOPILOT_PATHS = {
   state: PATHS.steering?.autopilot?.state ?? 'steering.autopilot.state',

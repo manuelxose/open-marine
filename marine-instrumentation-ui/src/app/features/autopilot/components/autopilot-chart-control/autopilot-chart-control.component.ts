@@ -213,7 +213,7 @@ export class AutopilotChartControlComponent {
 
   readonly stateLabel = computed(() => {
     const map: Record<AutopilotState, string> = {
-      standby: 'STANDBY', auto: 'AUTO', wind: 'WIND', route: 'TRACK', fault: 'FAULT',
+      standby: 'STANDBY', auto: 'AUTO', wind: 'WIND', route: 'TRACK', fault: 'FAULT', calibration: 'CAL',
     };
     return map[this.state()];
   });
