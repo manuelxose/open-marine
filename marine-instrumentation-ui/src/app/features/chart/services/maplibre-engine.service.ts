@@ -1,9 +1,8 @@
 import maplibregl from 'maplibre-gl';
-import type { Feature, FeatureCollection, LineString, Point, Polygon, Position } from 'geojson';
+import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import type { IhmFeatureInfoFeature } from '../../../data-access/chart/chart-engine-api.service';
 import type { WaypointFeatureCollection } from '../types/chart-geojson';
 import type { MapOrientation } from '../types/chart-vm';
-import { METERS_PER_NM, projectDestination } from '../../../core/calculations/navigation';
 import {
   DEFAULT_VESSEL_TYPE_COLORS,
   VESSEL_TYPE_KEYS,
@@ -35,101 +34,96 @@ export interface WindMapUpdate {
   source: 'true' | 'apparent';
 }
 
-const DEFAULT_STYLE: maplibregl.StyleSpecification = {
-  version: 8,
-  sources: {
-    'osm-raster': {
-      type: 'raster',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-      tileSize: 256,
-      maxzoom: 19,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    },
-  },
-  layers: [
-    {
-      id: 'osm-raster',
-      type: 'raster',
-      source: 'osm-raster',
-    },
-  ],
-};
+import {
+  DEFAULT_STYLE,
+  VESSEL_ICON_ID,
+  VESSEL_ICON_STALE_ID,
+  VESSEL_ICON_NO_FIX_ID,
+  VESSEL_SOURCE_ID,
+  VESSEL_HALO_LAYER_ID,
+  VESSEL_LAYER_ID,
+  TRACK_SOURCE_ID,
+  TRACK_LAYER_ID,
+  VECTOR_SOURCE_ID,
+  VECTOR_LAYER_ID,
+  HEADING_LINE_SOURCE_ID,
+  HEADING_LINE_LAYER_ID,
+  LAYLINES_SOURCE_ID,
+  LAYLINES_LAYER_ID,
+  WAYPOINT_SOURCE_ID,
+  WAYPOINT_LAYER_ID,
+  ROUTE_SOURCE_ID,
+  ROUTE_LAYER_ID,
+  TRUE_WIND_SOURCE_ID,
+  TRUE_WIND_LAYER_ID,
+  TRUE_WIND_ARROW_SOURCE_ID,
+  TRUE_WIND_ARROW_LAYER_ID,
+  TRUE_WIND_ARROW_LIGHT_ID,
+  TRUE_WIND_ARROW_MODERATE_ID,
+  TRUE_WIND_ARROW_STRONG_ID,
+  APPARENT_WIND_ARROW_ID,
+  WIND_BARB_SPEEDS,
+  WAVE_ICON_LOW_ID,
+  WAVE_ICON_MODERATE_ID,
+  WAVE_ICON_HIGH_ID,
+  APPARENT_WIND_COLOR,
+  RANGE_RINGS_SOURCE_ID,
+  RANGE_RINGS_LAYER_ID,
+  BEARING_LINE_SOURCE_ID,
+  BEARING_LINE_LAYER_ID,
+  AUTOPILOT_TARGET_SOURCE_ID,
+  AUTOPILOT_TARGET_LAYER_ID,
+  BENCH_ROUTE_SOURCE_ID,
+  BENCH_ROUTE_LAYER_ID,
+  BENCH_WAYPOINTS_SOURCE_ID,
+  BENCH_WAYPOINTS_LAYER_ID,
+  BENCH_WP_LABEL_LAYER_ID,
+  AIS_SOURCE_ID,
+  AIS_LAYER_ID,
+  AIS_FALLBACK_ICON_ID,
+  windBarbIconId,
+  AIS_TRACKS_SOURCE_ID,
+  AIS_TRACKS_LAYER_ID,
+  AIS_PREDICT_SOURCE_ID,
+  AIS_PREDICT_LAYER_ID,
+  CPA_LINE_SOURCE_ID,
+  CPA_LINE_LAYER_ID,
+  ANCHOR_SOURCE_ID,
+  ANCHOR_CIRCLE_LAYER_ID,
+  ANCHOR_BORDER_LAYER_ID,
+  ANCHOR_CENTER_LAYER_ID,
+  OPENSEAMAP_SOURCE_ID,
+  OPENSEAMAP_LAYER_ID,
+  MEASURE_SOURCE_ID,
+  MEASURE_LINE_LAYER_ID,
+  MEASURE_POINTS_SOURCE_ID,
+  MEASURE_POINTS_LAYER_ID,
+  MEASURE_LABEL_LAYER_ID,
+  SAVED_TRACKS_SOURCE_ID,
+  SAVED_TRACKS_LAYER_ID,
+  AREA_SELECTION_SOURCE_ID,
+  AREA_SELECTION_FILL_LAYER_ID,
+  AREA_SELECTION_LINE_LAYER_ID,
+  AREA_SELECTION_POINTS_LAYER_ID,
+  ENC_DEPTH_SOURCE_ID,
+  ENC_DEPTH_SECTOR_LAYER_ID,
+  ENC_DEPTH_HAZARD_LAYER_ID,
+  ENC_DEPTH_HAZARD_AREA_LAYER_ID,
+} from './maplibre-layer-ids';
+import { environmentPopupDetails, type EnvironmentPopupKind } from './environment-popup';
+import {
+  createChartInformationFeature,
+  iconCache,
+  createCircle,
+  createCircleMeters,
+  createWaveIcon,
+  createWindArrowIcon,
+  createWindBarbIcon,
+  labelElement,
+  orderEnvironmentLayers,
+  parseHexColor,
+} from './maplibre-helpers';
 
-const VESSEL_ICON_ID = 'chart-vessel-icon';
-const VESSEL_ICON_STALE_ID = 'chart-vessel-icon-stale';
-const VESSEL_ICON_NO_FIX_ID = 'chart-vessel-icon-no-fix';
-
-const VESSEL_SOURCE_ID = 'chart-vessel-source';
-const VESSEL_HALO_LAYER_ID = 'chart-vessel-halo-layer';
-const VESSEL_LAYER_ID = 'chart-vessel-layer';
-const TRACK_SOURCE_ID = 'chart-track-source';
-const TRACK_LAYER_ID = 'chart-track-layer';
-const VECTOR_SOURCE_ID = 'chart-vector-source';
-const VECTOR_LAYER_ID = 'chart-vector-layer';
-const HEADING_LINE_SOURCE_ID = 'chart-heading-line-source';
-const HEADING_LINE_LAYER_ID = 'chart-heading-line-layer';
-const LAYLINES_SOURCE_ID = 'chart-laylines-source';
-const LAYLINES_LAYER_ID = 'chart-laylines-layer';
-const WAYPOINT_SOURCE_ID = 'chart-waypoints-source';
-const WAYPOINT_LAYER_ID = 'chart-waypoints-layer';
-const ROUTE_SOURCE_ID = 'chart-route-source';
-const ROUTE_LAYER_ID = 'chart-route-layer';
-const TRUE_WIND_SOURCE_ID = 'chart-true-wind-source';
-const TRUE_WIND_LAYER_ID = 'chart-true-wind-layer';
-const TRUE_WIND_ARROW_SOURCE_ID = 'chart-true-wind-arrow-source';
-const TRUE_WIND_ARROW_LAYER_ID = 'chart-true-wind-arrow-layer';
-const TRUE_WIND_ARROW_LIGHT_ID = 'chart-wind-arrow-light';
-const TRUE_WIND_ARROW_MODERATE_ID = 'chart-wind-arrow-moderate';
-const TRUE_WIND_ARROW_STRONG_ID = 'chart-wind-arrow-strong';
-const APPARENT_WIND_ARROW_ID = 'chart-wind-arrow-apparent';
-const WIND_BARB_SPEEDS = Array.from({ length: 21 }, (_, index) => index * 5);
-const windBarbIconId = (speedKnots: number): string => `chart-weather-wind-barb-${speedKnots}`;
-const WAVE_ICON_LOW_ID = 'chart-wave-low';
-const WAVE_ICON_MODERATE_ID = 'chart-wave-moderate';
-const WAVE_ICON_HIGH_ID = 'chart-wave-high';
-const APPARENT_WIND_COLOR = '#38bdf8';
-const RANGE_RINGS_SOURCE_ID = 'chart-range-rings-source';
-const RANGE_RINGS_LAYER_ID = 'chart-range-rings-layer';
-const BEARING_LINE_SOURCE_ID = 'chart-bearing-line-source';
-const BEARING_LINE_LAYER_ID = 'chart-bearing-line-layer';
-const AUTOPILOT_TARGET_SOURCE_ID = 'chart-autopilot-target-source';
-const AUTOPILOT_TARGET_LAYER_ID = 'chart-autopilot-target-layer';
-const BENCH_ROUTE_SOURCE_ID = 'chart-bench-route-source';
-const BENCH_ROUTE_LAYER_ID = 'chart-bench-route-layer';
-const BENCH_WAYPOINTS_SOURCE_ID = 'chart-bench-waypoints-source';
-const BENCH_WAYPOINTS_LAYER_ID = 'chart-bench-waypoints-layer';
-const BENCH_WP_LABEL_LAYER_ID = 'chart-bench-wp-label-layer';
-const AIS_SOURCE_ID = 'chart-ais-source';
-const AIS_LAYER_ID = 'chart-ais-layer';
-const AIS_FALLBACK_ICON_ID = getAisVesselIconId('other');
-const AIS_TRACKS_SOURCE_ID = 'chart-ais-tracks-source';
-const AIS_TRACKS_LAYER_ID = 'chart-ais-tracks-layer';
-const AIS_PREDICT_SOURCE_ID = 'chart-ais-predict-source';
-const AIS_PREDICT_LAYER_ID = 'chart-ais-predict-layer';
-const CPA_LINE_SOURCE_ID = 'chart-cpa-line-source';
-const CPA_LINE_LAYER_ID = 'chart-cpa-line-layer';
-const ANCHOR_SOURCE_ID = 'chart-anchor-source';
-const ANCHOR_CIRCLE_LAYER_ID = 'chart-anchor-circle';
-const ANCHOR_BORDER_LAYER_ID = 'chart-anchor-border';
-const ANCHOR_CENTER_LAYER_ID = 'chart-anchor-center';
-const OPENSEAMAP_SOURCE_ID = 'openseamap-overlay';
-const OPENSEAMAP_LAYER_ID = 'openseamap-overlay-layer';
-const MEASURE_SOURCE_ID = 'chart-measure-source';
-const MEASURE_LINE_LAYER_ID = 'chart-measure-line';
-const MEASURE_POINTS_SOURCE_ID = 'chart-measure-points-source';
-const MEASURE_POINTS_LAYER_ID = 'chart-measure-points';
-const MEASURE_LABEL_LAYER_ID = 'chart-measure-label';
-const SAVED_TRACKS_SOURCE_ID = 'chart-saved-tracks-source';
-const SAVED_TRACKS_LAYER_ID = 'chart-saved-tracks-layer';
-const AREA_SELECTION_SOURCE_ID = 'chart-area-selection-source';
-const AREA_SELECTION_FILL_LAYER_ID = 'chart-area-selection-fill';
-const AREA_SELECTION_LINE_LAYER_ID = 'chart-area-selection-line';
-const AREA_SELECTION_POINTS_LAYER_ID = 'chart-area-selection-points';
-const ENC_DEPTH_SOURCE_ID = 'chart-enc-depth-advisory-source';
-const ENC_DEPTH_SECTOR_LAYER_ID = 'chart-enc-depth-advisory-sector';
-const ENC_DEPTH_HAZARD_LAYER_ID = 'chart-enc-depth-advisory-hazards';
-const ENC_DEPTH_HAZARD_AREA_LAYER_ID = 'chart-enc-depth-advisory-hazard-areas';
 
 export interface ChartAreaGeometry {
   type: 'Polygon';
@@ -171,168 +165,6 @@ const DIRTY_LAYER_ORDER = [
   'benchRoute',
 ] as const;
 
-type EnvironmentPopupKind = 'waves' | 'currents' | 'wind' | 'temperature';
-type EnvironmentSeverity = 'normal' | 'caution' | 'danger';
-
-interface EnvironmentPopupMetric {
-  label: string;
-  value: string;
-  bearing?: number;
-}
-
-interface EnvironmentPopupDetails {
-  title: string;
-  icon: string;
-  value: string;
-  unit: string;
-  state: string;
-  severity: EnvironmentSeverity;
-  metrics: EnvironmentPopupMetric[];
-  provenance: string;
-}
-
-const numericProperty = (
-  properties: Record<string, unknown>,
-  ...keys: string[]
-): number | null => {
-  for (const key of keys) {
-    const raw = properties[key];
-    if ((typeof raw === 'number' || typeof raw === 'string') && Number.isFinite(Number(raw))) {
-      return Number(raw);
-    }
-  }
-  return null;
-};
-
-const isTruthyProperty = (value: unknown): boolean => value === true || value === 'true' || value === 1;
-
-const compassPoint = (degrees: number): string => {
-  const points = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'] as const;
-  return points[Math.round(((degrees % 360) + 360) % 360 / 45) % points.length]!;
-};
-
-const directionMetric = (
-  properties: Record<string, unknown>,
-  label = 'Dirección',
-): EnvironmentPopupMetric => {
-  const direction = numericProperty(properties, 'directionDeg', 'direction');
-  return direction === null
-    ? { label, value: 'Sin dato' }
-    : {
-        label,
-        value: `${compassPoint(direction)} · ${Math.round(direction).toString().padStart(3, '0')}°`,
-        bearing: direction,
-      };
-};
-
-export const environmentPopupDetails = (
-  kind: EnvironmentPopupKind,
-  properties: Record<string, unknown>,
-): EnvironmentPopupDetails => {
-  const interpolated = isTruthyProperty(properties['interpolated']);
-  const sourceDistance = numericProperty(properties, 'sourceDistanceKm');
-  const sampling = interpolated
-    ? `Interpolado${sourceDistance !== null ? ` · nodo a ${sourceDistance.toFixed(1)} km` : ''}`
-    : 'Nodo del modelo';
-  const provider = typeof properties['provider'] === 'string' ? properties['provider'] : null;
-  const model = typeof properties['model'] === 'string' ? properties['model'] : null;
-  const validTime = typeof properties['validTime'] === 'string'
-    ? new Date(properties['validTime']).toLocaleString('es-ES', { timeZone: 'UTC', hour12: false })
-    : null;
-  const provenance = [
-    sampling,
-    provider,
-    model && model !== provider ? model : null,
-    validTime ? `${validTime} UTC` : null,
-  ].filter(Boolean).join(' · ');
-
-  if (kind === 'waves') {
-    const height = numericProperty(properties, 'heightMeters', 'significantHeight') ?? 0;
-    const period = numericProperty(properties, 'periodSeconds', 'meanPeriod');
-    const maximum = numericProperty(properties, 'maximumHeight');
-    const swell = numericProperty(properties, 'primarySwellHeight');
-    const swellPeriod = numericProperty(properties, 'primarySwellPeriod');
-    const windSea = numericProperty(properties, 'windSeaHeight');
-    const state = height < 0.5
-      ? 'Mar rizada'
-      : height < 1.25
-        ? 'Marejadilla'
-        : height < 2.5
-          ? 'Marejada'
-          : height < 4
-            ? 'Fuerte marejada'
-            : 'Mar gruesa';
-    return {
-      title: 'Oleaje',
-      icon: '🌊',
-      value: height.toFixed(1),
-      unit: 'm Hs',
-      state,
-      severity: height >= 4 ? 'danger' : height >= 2.5 ? 'caution' : 'normal',
-      metrics: [
-        directionMetric(properties, 'Procedencia'),
-        ...(period === null ? [] : [{ label: 'Periodo medio', value: `${period.toFixed(1)} s` }]),
-        ...(maximum === null ? [] : [{ label: 'Altura máxima', value: `${maximum.toFixed(1)} m` }]),
-        ...(swell === null ? [] : [{
-          label: 'Mar de fondo',
-          value: `${swell.toFixed(1)} m${swellPeriod === null ? '' : ` · ${swellPeriod.toFixed(1)} s`}`,
-        }]),
-        ...(windSea === null ? [] : [{ label: 'Mar de viento', value: `${windSea.toFixed(1)} m` }]),
-      ].filter((metric) => metric.value !== 'Sin dato'),
-      provenance,
-    };
-  }
-
-  if (kind === 'currents') {
-    const speed = numericProperty(properties, 'speedKnots') ?? 0;
-    return {
-      title: 'Corriente superficial',
-      icon: '↝',
-      value: speed.toFixed(2),
-      unit: 'kn',
-      state: speed < 0.3 ? 'Floja' : speed < 1 ? 'Moderada' : speed < 2 ? 'Fuerte' : 'Muy fuerte',
-      severity: speed >= 2 ? 'danger' : speed >= 1 ? 'caution' : 'normal',
-      metrics: [
-        directionMetric(properties),
-        {
-          label: 'Velocidad',
-          value: `${(speed * 0.514444).toFixed(2)} m/s`,
-        },
-      ],
-      provenance,
-    };
-  }
-
-  if (kind === 'wind') {
-    const speed = numericProperty(properties, 'speedKnots') ?? 0;
-    const gust = numericProperty(properties, 'gustKnots');
-    return {
-      title: 'Viento',
-      icon: '↗',
-      value: speed.toFixed(1),
-      unit: 'kn',
-      state: speed < 7 ? 'Flojo' : speed < 17 ? 'Moderado' : speed < 28 ? 'Fresco' : 'Fuerte',
-      severity: speed >= 28 ? 'danger' : speed >= 17 ? 'caution' : 'normal',
-      metrics: [
-        directionMetric(properties, 'Procedencia'),
-        { label: 'Racha', value: gust === null ? 'Sin dato' : `${gust.toFixed(1)} kn` },
-      ],
-      provenance,
-    };
-  }
-
-  const temperature = numericProperty(properties, 'value') ?? 0;
-  return {
-    title: 'Temperatura del mar',
-    icon: '°',
-    value: temperature.toFixed(1),
-    unit: '°C',
-    state: 'Superficie',
-    severity: 'normal',
-    metrics: [],
-    provenance,
-  };
-};
 
 export class MapLibreEngineService {
   private map: maplibregl.Map | null = null;
@@ -383,7 +215,6 @@ export class MapLibreEngineService {
 
   // Icon cache to avoid regenerating Canvas icons on every style reload.
   // Static (shared across all instances) so icons persist between page navigations.
-  private static readonly iconCache = new Map<string, ImageData>();
   private static iconsPreloaded = false;
 
   constructor() {
@@ -407,14 +238,14 @@ export class MapLibreEngineService {
     this.createVesselIcon('#eab308', '#fde047', true);
     this.createVesselIcon('#6b7280', '#9ca3af', true);
     // Pre-generate wind arrow icons
-    this.createWindArrowIcon('#22c55e');
-    this.createWindArrowIcon('#f59e0b');
-    this.createWindArrowIcon('#ef4444');
-    this.createWindArrowIcon(APPARENT_WIND_COLOR);
-    for (const speed of WIND_BARB_SPEEDS) this.createWindBarbIcon(speed);
-    this.createWaveIcon(1);
-    this.createWaveIcon(2);
-    this.createWaveIcon(3);
+    createWindArrowIcon('#22c55e');
+    createWindArrowIcon('#f59e0b');
+    createWindArrowIcon('#ef4444');
+    createWindArrowIcon(APPARENT_WIND_COLOR);
+    for (const speed of WIND_BARB_SPEEDS) createWindBarbIcon(speed);
+    createWaveIcon(1);
+    createWaveIcon(2);
+    createWaveIcon(3);
   }
 
   private readonly handleMapClick = (event: maplibregl.MapMouseEvent): void => {
@@ -839,7 +670,7 @@ export class MapLibreEngineService {
   }
 
   updateRangeRings(center: [number, number], intervalsNm: number[]): void {
-    const features = intervalsNm.map((nm) => this.createCircle(center, nm));
+    const features = intervalsNm.map((nm) => createCircle(center, nm));
     this.lastRangeRings = {
       type: 'FeatureCollection',
       features,
@@ -1067,7 +898,7 @@ export class MapLibreEngineService {
 
     this.ensureAnchorLayers();
 
-    const circleGeoJson = this.createCircleMeters(position, radiusMeters);
+    const circleGeoJson = createCircleMeters(position, radiusMeters);
     const centerGeoJson: FeatureCollection<Point> = {
       type: 'FeatureCollection',
       features: [
@@ -1199,28 +1030,6 @@ export class MapLibreEngineService {
         },
       });
     }
-  }
-
-  private createCircleMeters(center: [number, number], radiusMeters: number, points = 64): any {
-    const coords: Position[] = [];
-    for (let i = 0; i < points; i++) {
-      const bearing = (i / points) * 360;
-      const point = projectDestination({ lat: center[1], lon: center[0] }, bearing, radiusMeters);
-      coords.push([point.lon, point.lat]);
-    }
-    if (coords.length > 0 && coords[0]) {
-      coords.push(coords[0]); // Close polygon
-    }
-    return {
-      type: 'FeatureCollection',
-      features: [
-        {
-          type: 'Feature',
-          geometry: { type: 'Polygon', coordinates: [coords] },
-          properties: {},
-        },
-      ],
-    };
   }
 
   destroy(): void {
@@ -1519,7 +1328,7 @@ export class MapLibreEngineService {
       empty.textContent = 'No hay objetos náuticos consultables en este punto.';
       body.append(empty);
     } else {
-      primaryFeatures.forEach((feature) => body.append(this.createChartInformationFeature(feature)));
+      primaryFeatures.forEach((feature) => body.append(createChartInformationFeature(feature)));
     }
     if (contextFeatures.length > 0) {
       const context = document.createElement('details');
@@ -1528,7 +1337,7 @@ export class MapLibreEngineService {
       summary.textContent = `Contexto de la carta (${contextFeatures.length})`;
       context.append(summary);
       contextFeatures.forEach((feature) =>
-        context.append(this.createChartInformationFeature(feature)));
+        context.append(createChartInformationFeature(feature)));
       body.append(context);
     }
 
@@ -1547,41 +1356,6 @@ export class MapLibreEngineService {
       .setLngLat(lngLat)
       .setDOMContent(content)
       .addTo(this.map);
-  }
-
-  private createChartInformationFeature(feature: IhmFeatureInfoFeature): HTMLElement {
-    const card = document.createElement('section');
-    card.className = 'chart-information-popup__feature';
-    const header = document.createElement('header');
-    const title = document.createElement('strong');
-    title.textContent = feature.title;
-    header.append(title);
-    if (feature.objectClass) {
-      const badge = document.createElement('span');
-      badge.className = 'chart-information-popup__badge';
-      badge.textContent = feature.objectClass;
-      header.append(badge);
-    }
-    if (feature.cell) {
-      const cell = document.createElement('small');
-      cell.textContent = feature.cell;
-      header.append(cell);
-    }
-    card.append(header);
-    if (feature.attributes.length > 0) {
-      const attributes = document.createElement('dl');
-      for (const attribute of feature.attributes) {
-        const term = document.createElement('dt');
-        term.textContent = attribute.acronym
-          ? `${attribute.label} (${attribute.acronym})`
-          : attribute.label;
-        const value = document.createElement('dd');
-        value.textContent = attribute.value;
-        attributes.append(term, value);
-      }
-      card.append(attributes);
-    }
-    return card;
   }
 
   updateAisTargets(geojson: FeatureCollection<Point>): void {
@@ -1938,7 +1712,7 @@ export class MapLibreEngineService {
     dangerous = false,
   ): ImageData {
     const cacheKey = `ais-object:${kind}:${dangerous}`;
-    const cached = MapLibreEngineService.iconCache.get(cacheKey);
+    const cached = iconCache.get(cacheKey);
     if (cached) {
       return cached;
     }
@@ -1994,7 +1768,7 @@ export class MapLibreEngineService {
         ctx.stroke();
       }
       const imageData = ctx.getImageData(0, 0, size, size);
-      MapLibreEngineService.iconCache.set(cacheKey, imageData);
+      iconCache.set(cacheKey, imageData);
       return imageData;
     }
 
@@ -2013,7 +1787,7 @@ export class MapLibreEngineService {
       ctx.lineTo(cx, cy + 18);
       ctx.stroke();
       const imageData = ctx.getImageData(0, 0, size, size);
-      MapLibreEngineService.iconCache.set(cacheKey, imageData);
+      iconCache.set(cacheKey, imageData);
       return imageData;
     }
 
@@ -2033,7 +1807,7 @@ export class MapLibreEngineService {
     ctx.fill();
 
     const imageData = ctx.getImageData(0, 0, size, size);
-    MapLibreEngineService.iconCache.set(cacheKey, imageData);
+    iconCache.set(cacheKey, imageData);
     return imageData;
   }
 
@@ -2863,39 +2637,7 @@ export class MapLibreEngineService {
         });
       }
     }
-    this.orderEnvironmentLayers(map);
-  }
-
-  private orderEnvironmentLayers(map: maplibregl.Map): void {
-    if (typeof map.moveLayer !== 'function' || typeof map.getStyle !== 'function') return;
-    const depthAreaId = 'environment-encDepth-layer';
-    const depthDetailIds = [
-      'environment-marineMask-layer',
-      'environment-encDepth-layer-direction',
-      'environment-encDepth-layer-values',
-      'environment-encDepth-layer-samples',
-    ];
-    const layerIds = (map.getStyle().layers ?? []).map((layer) => layer.id);
-    const firstEnvironmentalField = layerIds.find((id) =>
-      id.startsWith('environment-')
-      && id !== depthAreaId
-      && !depthDetailIds.includes(id));
-
-    // Conservative depth tint belongs above the base chart, but below weather
-    // fields. Contours, soundings, hazards and the effective-mask outline remain
-    // readable above those fields while staying below navigation/AIS overlays.
-    if (map.getLayer(depthAreaId) && firstEnvironmentalField) {
-      map.moveLayer(depthAreaId, firstEnvironmentalField);
-    }
-    const firstNavigationLayer = layerIds.find((id) => id.startsWith('chart-'));
-    for (const layerId of depthDetailIds) {
-      if (!map.getLayer(layerId)) continue;
-      if (firstNavigationLayer && map.getLayer(firstNavigationLayer)) {
-        map.moveLayer(layerId, firstNavigationLayer);
-      } else {
-        map.moveLayer(layerId);
-      }
-    }
+    orderEnvironmentLayers(map);
   }
 
   private showEncDepthPopup(
@@ -4175,30 +3917,6 @@ export class MapLibreEngineService {
     }
   }
 
-  private createCircle(center: [number, number], radiusNm: number, points = 64): any {
-    const coords: Position[] = [];
-    const radiusMeters = radiusNm * METERS_PER_NM;
-
-    // Project points for the circle using geodesic projection
-    for (let i = 0; i < points; i++) {
-      const bearing = (i / points) * 360;
-      const point = projectDestination({ lat: center[1], lon: center[0] }, bearing, radiusMeters);
-      coords.push([point.lon, point.lat]);
-    }
-    if (coords.length > 0 && coords[0]) {
-      coords.push(coords[0]); // Close the polygon
-    }
-
-    return {
-      type: 'Feature',
-      geometry: {
-        type: 'Polygon',
-        coordinates: [coords],
-      },
-      properties: {},
-    };
-  }
-
   private isSameCenter(left: [number, number], right: [number, number]): boolean {
     return Math.abs(left[0] - right[0]) < 1e-5 && Math.abs(left[1] - right[1]) < 1e-5;
   }
@@ -4225,7 +3943,7 @@ export class MapLibreEngineService {
   }
 
   private adjustHexColor(hex: string, factor: number): string {
-    const rgb = this.parseHexColor(hex);
+    const rgb = parseHexColor(hex);
     if (!rgb) {
       return hex;
     }
@@ -4244,28 +3962,6 @@ export class MapLibreEngineService {
     });
   }
 
-  private parseHexColor(hex: string): { r: number; g: number; b: number } | null {
-    const value = hex.trim().replace('#', '');
-    if (/^[0-9a-fA-F]{3}$/.test(value)) {
-      const rDigit = value.slice(0, 1);
-      const gDigit = value.slice(1, 2);
-      const bDigit = value.slice(2, 3);
-      const r = Number.parseInt(rDigit + rDigit, 16);
-      const g = Number.parseInt(gDigit + gDigit, 16);
-      const b = Number.parseInt(bDigit + bDigit, 16);
-      return { r, g, b };
-    }
-
-    if (/^[0-9a-fA-F]{6}$/.test(value)) {
-      const r = Number.parseInt(value.slice(0, 2), 16);
-      const g = Number.parseInt(value.slice(2, 4), 16);
-      const b = Number.parseInt(value.slice(4, 6), 16);
-      return { r, g, b };
-    }
-
-    return null;
-  }
-
   private toHexColor(rgb: { r: number; g: number; b: number }): string {
     const clamp = (value: number): number => Math.max(0, Math.min(255, value));
     return `#${[rgb.r, rgb.g, rgb.b]
@@ -4274,165 +3970,16 @@ export class MapLibreEngineService {
   }
 
   private ensureTrueWindIcons(): void {
-    this.upsertIcon(TRUE_WIND_ARROW_LIGHT_ID, this.createWindArrowIcon('#22c55e'), 2);
-    this.upsertIcon(TRUE_WIND_ARROW_MODERATE_ID, this.createWindArrowIcon('#f59e0b'), 2);
-    this.upsertIcon(TRUE_WIND_ARROW_STRONG_ID, this.createWindArrowIcon('#ef4444'), 2);
-    this.upsertIcon(APPARENT_WIND_ARROW_ID, this.createWindArrowIcon(APPARENT_WIND_COLOR), 2);
+    this.upsertIcon(TRUE_WIND_ARROW_LIGHT_ID, createWindArrowIcon('#22c55e'), 2);
+    this.upsertIcon(TRUE_WIND_ARROW_MODERATE_ID, createWindArrowIcon('#f59e0b'), 2);
+    this.upsertIcon(TRUE_WIND_ARROW_STRONG_ID, createWindArrowIcon('#ef4444'), 2);
+    this.upsertIcon(APPARENT_WIND_ARROW_ID, createWindArrowIcon(APPARENT_WIND_COLOR), 2);
     for (const speed of WIND_BARB_SPEEDS) {
-      this.upsertIcon(windBarbIconId(speed), this.createWindBarbIcon(speed), 3);
+      this.upsertIcon(windBarbIconId(speed), createWindBarbIcon(speed), 3);
     }
-    this.upsertIcon(WAVE_ICON_LOW_ID, this.createWaveIcon(1), 2);
-    this.upsertIcon(WAVE_ICON_MODERATE_ID, this.createWaveIcon(2), 2);
-    this.upsertIcon(WAVE_ICON_HIGH_ID, this.createWaveIcon(3), 2);
-  }
-
-  private createWindArrowIcon(color: string): ImageData {
-    const cacheKey = `wind-arrow:${color}`;
-    const cached = MapLibreEngineService.iconCache.get(cacheKey);
-    if (cached) {
-      return cached;
-    }
-
-    const size = 64;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      return new ImageData(size, size);
-    }
-    ctx.clearRect(0, 0, size, size);
-    ctx.fillStyle = color;
-    ctx.strokeStyle = '#052e2b';
-    ctx.lineWidth = 3;
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(size / 2, 5);
-    ctx.lineTo(size - 8, size - 10);
-    ctx.lineTo(size / 2, size - 23);
-    ctx.lineTo(8, size - 10);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    const imageData = ctx.getImageData(0, 0, size, size);
-    MapLibreEngineService.iconCache.set(cacheKey, imageData);
-    return imageData;
-  }
-
-  private createWindBarbIcon(speedKnots: number): ImageData {
-    const roundedSpeed = Math.max(0, Math.min(100, Math.round(speedKnots / 5) * 5));
-    const cacheKey = `weather-wind-barb:${roundedSpeed}`;
-    const cached = MapLibreEngineService.iconCache.get(cacheKey);
-    if (cached) return cached;
-
-    const size = 128;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return new ImageData(size, size);
-
-    ctx.clearRect(0, 0, size, size);
-    // Draw in the original 96-unit coordinate system on a 128 px backing
-    // canvas. Registered at pixelRatio 3, this keeps barbs crisp without
-    // increasing their footprint or collision cost.
-    ctx.scale(4 / 3, 4 / 3);
-    // Canvas/MapLibre images cannot consume CSS tokens. These mirror
-    // --gb-bg-canvas (outline) and --gb-text-value (meteorological symbol).
-    const outline = '#07131f';
-    const foreground = '#eaf7ff';
-    const originX = 42;
-    const originY = 78;
-    const tipY = 10;
-
-    const draw = (color: string, width: number): void => {
-      ctx.strokeStyle = color;
-      ctx.fillStyle = color;
-      ctx.lineWidth = width;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      if (roundedSpeed < 3) {
-        ctx.beginPath();
-        ctx.arc(originX, originY, 9, 0, Math.PI * 2);
-        ctx.stroke();
-        return;
-      }
-
-      ctx.beginPath();
-      ctx.moveTo(originX, originY);
-      ctx.lineTo(originX, tipY);
-      ctx.stroke();
-
-      let remaining = roundedSpeed;
-      let y = tipY + 3;
-      while (remaining >= 50) {
-        ctx.beginPath();
-        ctx.moveTo(originX, y);
-        ctx.lineTo(originX + 27, y + 11);
-        ctx.lineTo(originX, y + 15);
-        ctx.closePath();
-        ctx.fill();
-        remaining -= 50;
-        y += 17;
-      }
-      while (remaining >= 10) {
-        ctx.beginPath();
-        ctx.moveTo(originX, y);
-        ctx.lineTo(originX + 27, y + 11);
-        ctx.stroke();
-        remaining -= 10;
-        y += 10;
-      }
-      if (remaining >= 5) {
-        ctx.beginPath();
-        ctx.moveTo(originX, y);
-        ctx.lineTo(originX + 15, y + 6);
-        ctx.stroke();
-      }
-    };
-
-    draw(outline, 8);
-    draw(foreground, 4);
-    const imageData = ctx.getImageData(0, 0, size, size);
-    MapLibreEngineService.iconCache.set(cacheKey, imageData);
-    return imageData;
-  }
-
-  private createWaveIcon(crests: 1 | 2 | 3): ImageData {
-    const cacheKey = `material-wave-icon:v1:${crests}`;
-    const cached = MapLibreEngineService.iconCache.get(cacheKey);
-    if (cached) return cached;
-
-    const size = 64;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return new ImageData(size, size);
-
-    ctx.clearRect(0, 0, size, size);
-    // Canvas/MapLibre images cannot consume CSS tokens. Palette mirrors
-    // --gb-bg-canvas, --gb-tick-reference, --gb-data-warn and
-    // --gb-needle-primary for low/moderate/high sea states.
-    const foreground = crests === 1 ? '#38bdf8' : crests === 2 ? '#facc15' : '#f97316';
-    const outline = '#07111f';
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    // Google Material Symbols rounded "tsunami" path, Apache-2.0. The source
-    // SVG and notice live in public/assets/icons.
-    const wavePath = new Path2D('M481-157q-30 20-64.5 28.5T347-120q-35 0-69-9.5T213-157q-22 13-45.5 21.5T119-123q-16 2-27.5-9T80-160q0-17 11-29t28-16q19-5 35.5-13t32.5-19q11-8 25.5-8t25.5 8q24 17 52 26.5t57 9.5q29 0 57.5-9t52.5-26q11-8 25-7.5t25 8.5q24 17 51.5 25.5T615-201q30 0 58-10.5t53-27.5q11-7 23-7.5t23 7.5q16 11 32 20t35 14q17 5 29 16.5t12 28.5q0 17-12 28.5t-29 8.5q-24-4-46.5-13T749-157q-30 18-64.5 27.5T615-120q-35 0-69.5-9.5T481-157ZM80-300v-80q0-97 37.5-181T220-707q65-62 152.5-97.5T560-840q17 0 35.5.5T631-836q20 3 29.5 21t.5 36q-10 21-15.5 42t-5.5 44q0 55 39 94t94 39h67q17 0 28.5 11.5T880-520q0 17-11.5 28.5T840-480h-67q-89 0-151-62t-62-151q0-14 2-29.5t6-30.5q-74 18-121 76.5T400-540q0 36 11.5 68.5T444-410l13-9q11-8 23-8t23 8q23 16 53.5 27t58.5 11q28 0 58.5-11t53.5-27q11-7 22.5-7.5T772-420l22 15q11 6 22.5 11.5T840-385q17 5 28.5 16.5T880-340q0 17-12 28.5t-29 8.5q-23-4-45.5-12.5T749-337q-32 20-65 28.5t-69 8.5q-36 0-72-10t-62-27q-31 19-65 27.5t-69 9.5q-35 1-69-9t-65-28q-31 18-64.5 27.5T80-300Zm265-81h10q5 0 10-1-22-35-33.5-75T320-540q0-81 37-146.5T460-794v44q-62 16-114.5 48.5t-92 78.5Q214-577 190-520.5T161-400q8-5 15-9t14-9q11-8 23-8.5t23 7.5q9 6 18 11t19 10q17 8 35 12.5t37 4.5Zm-34-207Z');
-    ctx.save();
-    ctx.translate(0, size);
-    ctx.scale(size / 960, size / 960);
-    ctx.strokeStyle = outline;
-    ctx.fillStyle = foreground;
-    ctx.lineWidth = 46;
-    ctx.stroke(wavePath);
-    ctx.fill(wavePath);
-    ctx.restore();
-    const imageData = ctx.getImageData(0, 0, size, size);
-    MapLibreEngineService.iconCache.set(cacheKey, imageData);
-    return imageData;
+    this.upsertIcon(WAVE_ICON_LOW_ID, createWaveIcon(1), 2);
+    this.upsertIcon(WAVE_ICON_MODERATE_ID, createWaveIcon(2), 2);
+    this.upsertIcon(WAVE_ICON_HIGH_ID, createWaveIcon(3), 2);
   }
 
   private windColor(speedMps: number): string {
@@ -4523,7 +4070,7 @@ export class MapLibreEngineService {
     const text = `COG ${dirLabel}° · ${label.sogKnots.toFixed(1)} kn`;
 
     if (!this.cogLabelMarker) {
-      const el = this.labelElement('#f59e0b');
+      const el = labelElement('#f59e0b');
       this.cogLabelMarker = new maplibregl.Marker({
         element: el,
         anchor: 'bottom',
@@ -4551,7 +4098,7 @@ export class MapLibreEngineService {
     const text = `HDG ${headingDeg.toFixed(0).padStart(3, '0')}°`;
 
     if (!this.headingLabelMarker) {
-      const el = this.labelElement('#0ea5e9');
+      const el = labelElement('#0ea5e9');
       this.headingLabelMarker = new maplibregl.Marker({
         element: el,
         anchor: 'bottom',
@@ -4591,7 +4138,7 @@ export class MapLibreEngineService {
     const text = parts.join(' · ');
 
     if (!this.apparentWindLabelMarker) {
-      const el = this.labelElement(color);
+      const el = labelElement(color);
       this.apparentWindLabelMarker = new maplibregl.Marker({
         element: el,
         anchor: 'bottom',
@@ -4669,27 +4216,9 @@ export class MapLibreEngineService {
     // future: heading time tick markers
   }
 
-  /** Shared DOM element factory for enterprise vector labels */
-  private labelElement(borderColor: string): HTMLDivElement {
-    const el = document.createElement('div');
-    el.style.padding = '4px 10px';
-    el.style.borderRadius = '6px';
-    el.style.background = 'rgba(2, 15, 23, 0.92)';
-    el.style.border = '1.5px solid rgba(255, 255, 255, 0.4)';
-    el.style.color = '#f8fafc';
-    el.style.font = '600 12px/1.3 system-ui, sans-serif';
-    el.style.whiteSpace = 'nowrap';
-    el.style.pointerEvents = 'none';
-    el.style.letterSpacing = '0.02em';
-    el.style.backdropFilter = 'blur(8px)';
-    el.style.boxShadow = '0 2px 12px rgba(0,0,0,0.5)';
-    el.style.borderColor = borderColor;
-    return el;
-  }
-
   private createVesselIcon(color1: string, color2: string, withSails = true): ImageData {
     const cacheKey = `vessel:${color1}:${color2}:${withSails}`;
-    const cached = MapLibreEngineService.iconCache.get(cacheKey);
+    const cached = iconCache.get(cacheKey);
     if (cached) {
       return cached;
     }
@@ -4773,7 +4302,7 @@ export class MapLibreEngineService {
     }
 
     const imageData = ctx.getImageData(0, 0, size, size);
-    MapLibreEngineService.iconCache.set(cacheKey, imageData);
+    iconCache.set(cacheKey, imageData);
     return imageData;
   }
 }

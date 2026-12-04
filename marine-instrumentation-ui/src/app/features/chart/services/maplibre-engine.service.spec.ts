@@ -1,4 +1,5 @@
-import { MapLibreEngineService, environmentPopupDetails } from './maplibre-engine.service';
+import { MapLibreEngineService } from './maplibre-engine.service';
+import { environmentPopupDetails } from './environment-popup';
 
 interface FakeMap {
   loaded: boolean;
