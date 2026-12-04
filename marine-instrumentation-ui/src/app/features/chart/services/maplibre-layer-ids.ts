@@ -1,3 +1,5 @@
+import type { FeatureCollection, LineString, Point } from 'geojson';
+
 import type maplibregl from 'maplibre-gl';
 import { getAisVesselIconId } from '../../../core/models/chart-vessel-types';
 
@@ -96,3 +98,13 @@ export const ENC_DEPTH_SOURCE_ID = 'chart-enc-depth-advisory-source';
 export const ENC_DEPTH_SECTOR_LAYER_ID = 'chart-enc-depth-advisory-sector';
 export const ENC_DEPTH_HAZARD_LAYER_ID = 'chart-enc-depth-advisory-hazards';
 export const ENC_DEPTH_HAZARD_AREA_LAYER_ID = 'chart-enc-depth-advisory-hazard-areas';
+
+export const EMPTY_POINTS: FeatureCollection<Point> = {
+  type: 'FeatureCollection',
+  features: [],
+};
+
+export const EMPTY_LINE: FeatureCollection<LineString> = {
+  type: 'FeatureCollection',
+  features: [],
+};

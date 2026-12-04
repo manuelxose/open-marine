@@ -9,8 +9,30 @@ import {
   getAisTargetIconId,
   getAisVesselIconId,
   type VesselTypeColors,
-  type VesselTypeFilter,
 } from '../../../core/models/chart-vessel-types';
+import { adjustHexColor, clamp, createAisIcon, createAisObjectIcon, createDangerousAisIcon, createVesselIcon, windArrowIcon, windColor } from './maplibre-icons';
+import {
+  ensureAisPredictionsLayer,
+  ensureAisTracksLayer,
+  ensureAnchorLayers,
+  ensureAreaSelectionLayers,
+  ensureAutopilotTargetLayer,
+  ensureBearingLineLayer,
+  ensureBenchRouteLayers,
+  ensureCpaLinesLayer,
+  ensureEncDepthAdvisoryLayer,
+  ensureHeadingLineLayer,
+  ensureLaylinesLayer,
+  ensureMeasurementLayers,
+  ensureRangeRingsLayer,
+  ensureRouteLayer,
+  ensureSavedTracksLayer,
+  ensureTrackLayer,
+  ensureTrueWindLayer,
+  ensureVectorLayer,
+  ensureWaypointsLayer,
+} from './maplibre-layers';
+import { EMPTY_LINE, EMPTY_POINTS } from './maplibre-layer-ids';
 import { MapLibreEnvironmentOverlays } from './maplibre-environment-overlays';
 
 export interface MapLibreInitView {
@@ -34,92 +56,15 @@ export interface WindMapUpdate {
   source: 'true' | 'apparent';
 }
 
-import {
-  DEFAULT_STYLE,
-  VESSEL_ICON_ID,
-  VESSEL_ICON_STALE_ID,
-  VESSEL_ICON_NO_FIX_ID,
-  VESSEL_SOURCE_ID,
-  VESSEL_HALO_LAYER_ID,
-  VESSEL_LAYER_ID,
-  TRACK_SOURCE_ID,
-  TRACK_LAYER_ID,
-  VECTOR_SOURCE_ID,
-  VECTOR_LAYER_ID,
-  HEADING_LINE_SOURCE_ID,
-  HEADING_LINE_LAYER_ID,
-  LAYLINES_SOURCE_ID,
-  LAYLINES_LAYER_ID,
-  WAYPOINT_SOURCE_ID,
-  WAYPOINT_LAYER_ID,
-  ROUTE_SOURCE_ID,
-  ROUTE_LAYER_ID,
-  TRUE_WIND_SOURCE_ID,
-  TRUE_WIND_LAYER_ID,
-  TRUE_WIND_ARROW_SOURCE_ID,
-  TRUE_WIND_ARROW_LAYER_ID,
-  TRUE_WIND_ARROW_LIGHT_ID,
-  TRUE_WIND_ARROW_MODERATE_ID,
-  TRUE_WIND_ARROW_STRONG_ID,
-  APPARENT_WIND_ARROW_ID,
-  WIND_BARB_SPEEDS,
-  WAVE_ICON_LOW_ID,
-  WAVE_ICON_MODERATE_ID,
-  WAVE_ICON_HIGH_ID,
-  APPARENT_WIND_COLOR,
-  RANGE_RINGS_SOURCE_ID,
-  RANGE_RINGS_LAYER_ID,
-  BEARING_LINE_SOURCE_ID,
-  BEARING_LINE_LAYER_ID,
-  AUTOPILOT_TARGET_SOURCE_ID,
-  AUTOPILOT_TARGET_LAYER_ID,
-  BENCH_ROUTE_SOURCE_ID,
-  BENCH_ROUTE_LAYER_ID,
-  BENCH_WAYPOINTS_SOURCE_ID,
-  BENCH_WAYPOINTS_LAYER_ID,
-  BENCH_WP_LABEL_LAYER_ID,
-  AIS_SOURCE_ID,
-  AIS_LAYER_ID,
-  AIS_FALLBACK_ICON_ID,
-  windBarbIconId,
-  AIS_TRACKS_SOURCE_ID,
-  AIS_TRACKS_LAYER_ID,
-  AIS_PREDICT_SOURCE_ID,
-  AIS_PREDICT_LAYER_ID,
-  CPA_LINE_SOURCE_ID,
-  CPA_LINE_LAYER_ID,
-  ANCHOR_SOURCE_ID,
-  ANCHOR_CIRCLE_LAYER_ID,
-  ANCHOR_BORDER_LAYER_ID,
-  ANCHOR_CENTER_LAYER_ID,
-  OPENSEAMAP_SOURCE_ID,
-  OPENSEAMAP_LAYER_ID,
-  MEASURE_SOURCE_ID,
-  MEASURE_LINE_LAYER_ID,
-  MEASURE_POINTS_SOURCE_ID,
-  MEASURE_POINTS_LAYER_ID,
-  MEASURE_LABEL_LAYER_ID,
-  SAVED_TRACKS_SOURCE_ID,
-  SAVED_TRACKS_LAYER_ID,
-  AREA_SELECTION_SOURCE_ID,
-  AREA_SELECTION_FILL_LAYER_ID,
-  AREA_SELECTION_LINE_LAYER_ID,
-  AREA_SELECTION_POINTS_LAYER_ID,
-  ENC_DEPTH_SOURCE_ID,
-  ENC_DEPTH_SECTOR_LAYER_ID,
-  ENC_DEPTH_HAZARD_LAYER_ID,
-  ENC_DEPTH_HAZARD_AREA_LAYER_ID,
-} from './maplibre-layer-ids';
+import { DEFAULT_STYLE, VESSEL_ICON_ID, VESSEL_ICON_STALE_ID, VESSEL_ICON_NO_FIX_ID, VESSEL_SOURCE_ID, VESSEL_HALO_LAYER_ID, VESSEL_LAYER_ID, TRACK_SOURCE_ID, TRACK_LAYER_ID, VECTOR_SOURCE_ID, VECTOR_LAYER_ID, HEADING_LINE_SOURCE_ID, HEADING_LINE_LAYER_ID, LAYLINES_SOURCE_ID, LAYLINES_LAYER_ID, WAYPOINT_SOURCE_ID, WAYPOINT_LAYER_ID, ROUTE_SOURCE_ID, TRUE_WIND_SOURCE_ID, TRUE_WIND_LAYER_ID, TRUE_WIND_ARROW_SOURCE_ID, TRUE_WIND_ARROW_LAYER_ID, TRUE_WIND_ARROW_LIGHT_ID, TRUE_WIND_ARROW_MODERATE_ID, TRUE_WIND_ARROW_STRONG_ID, APPARENT_WIND_ARROW_ID, WIND_BARB_SPEEDS, WAVE_ICON_LOW_ID, WAVE_ICON_MODERATE_ID, WAVE_ICON_HIGH_ID, APPARENT_WIND_COLOR, RANGE_RINGS_SOURCE_ID, RANGE_RINGS_LAYER_ID, BEARING_LINE_SOURCE_ID, BEARING_LINE_LAYER_ID, AUTOPILOT_TARGET_SOURCE_ID, AUTOPILOT_TARGET_LAYER_ID, BENCH_ROUTE_SOURCE_ID, BENCH_WAYPOINTS_SOURCE_ID, AIS_SOURCE_ID, AIS_LAYER_ID, AIS_FALLBACK_ICON_ID, windBarbIconId, AIS_TRACKS_SOURCE_ID, AIS_PREDICT_SOURCE_ID, CPA_LINE_SOURCE_ID, CPA_LINE_LAYER_ID, ANCHOR_SOURCE_ID, ANCHOR_CIRCLE_LAYER_ID, ANCHOR_BORDER_LAYER_ID, ANCHOR_CENTER_LAYER_ID, OPENSEAMAP_SOURCE_ID, OPENSEAMAP_LAYER_ID, MEASURE_SOURCE_ID, MEASURE_POINTS_SOURCE_ID, SAVED_TRACKS_SOURCE_ID, AREA_SELECTION_SOURCE_ID, AREA_SELECTION_FILL_LAYER_ID, AREA_SELECTION_LINE_LAYER_ID, AREA_SELECTION_POINTS_LAYER_ID, ENC_DEPTH_SOURCE_ID } from './maplibre-layer-ids';
 import {
   createChartInformationFeature,
-  iconCache,
   createCircle,
   createCircleMeters,
   createWaveIcon,
   createWindArrowIcon,
   createWindBarbIcon,
   labelElement,
-  parseHexColor,
 } from './maplibre-helpers';
 
 
@@ -127,16 +72,6 @@ export interface ChartAreaGeometry {
   type: 'Polygon';
   coordinates: number[][][];
 }
-
-const EMPTY_POINTS: FeatureCollection<Point> = {
-  type: 'FeatureCollection',
-  features: [],
-};
-
-const EMPTY_LINE: FeatureCollection<LineString> = {
-  type: 'FeatureCollection',
-  features: [],
-};
 
 const FRAME_LAYER_BUDGET = 1; // Reduced to 1 to prevent long RAF handlers.
 // Each layer update (setData + marker updates) can take 20-50ms.
@@ -232,9 +167,9 @@ export class MapLibreEngineService {
 
   private preloadCommonIcons(): void {
     // Pre-generate vessel icons (most common, used on every load)
-    this.createVesselIcon('#0284c7', '#38bdf8', true);
-    this.createVesselIcon('#eab308', '#fde047', true);
-    this.createVesselIcon('#6b7280', '#9ca3af', true);
+    createVesselIcon('#0284c7', '#38bdf8', true);
+    createVesselIcon('#eab308', '#fde047', true);
+    createVesselIcon('#6b7280', '#9ca3af', true);
     // Pre-generate wind arrow icons
     createWindArrowIcon('#22c55e');
     createWindArrowIcon('#f59e0b');
@@ -679,7 +614,7 @@ export class MapLibreEngineService {
   }
 
   setOwnVesselIconScale(scale: number): void {
-    this.ownVesselIconScale = this.clamp(scale, 0.5, 2.5);
+    this.ownVesselIconScale = clamp(scale, 0.5, 2.5);
     const effectiveScale = this.getEffectiveOwnVesselScale(this.ownVesselIconScale);
     if (!this.map || !this.mapReady || !this.map.getLayer(VESSEL_LAYER_ID)) {
       return;
@@ -688,7 +623,7 @@ export class MapLibreEngineService {
   }
 
   setAisTargetIconScale(scale: number): void {
-    this.aisTargetIconScale = this.clamp(scale, 0.4, 2.0);
+    this.aisTargetIconScale = clamp(scale, 0.4, 2.0);
     const effectiveScale = this.getEffectiveAisTargetScale(this.aisTargetIconScale);
     if (!this.map || !this.mapReady || !this.map.getLayer(AIS_LAYER_ID)) {
       return;
@@ -697,7 +632,7 @@ export class MapLibreEngineService {
   }
 
   setWindTrackMinZoom(minZoom: number): void {
-    this.windTrackMinZoom = this.clamp(minZoom, 0, 24);
+    this.windTrackMinZoom = clamp(minZoom, 0, 24);
     if (!this.map || !this.mapReady) {
       return;
     }
@@ -705,7 +640,7 @@ export class MapLibreEngineService {
   }
 
   setRangeRingsMinZoom(minZoom: number): void {
-    this.rangeRingsMinZoom = this.clamp(minZoom, 0, 24);
+    this.rangeRingsMinZoom = clamp(minZoom, 0, 24);
     if (!this.map || !this.mapReady) {
       return;
     }
@@ -760,7 +695,7 @@ export class MapLibreEngineService {
 
   private renderAreaSelection(): void {
     if (!this.map || !this.map.isStyleLoaded()) return;
-    this.ensureAreaSelectionLayers();
+    this.withMap(ensureAreaSelectionLayers);
     const source = this.map.getSource(AREA_SELECTION_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
     if (!source) return;
     const geometry = this.areaSelectionGeometry(true);
@@ -784,55 +719,6 @@ export class MapLibreEngineService {
       });
     }
     source.setData({ type: 'FeatureCollection', features } as FeatureCollection);
-  }
-
-  private ensureAreaSelectionLayers(): void {
-    if (!this.map || !this.map.isStyleLoaded()) return;
-    if (!this.map.getSource(AREA_SELECTION_SOURCE_ID)) {
-      this.map.addSource(AREA_SELECTION_SOURCE_ID, {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-    }
-    if (!this.map.getLayer(AREA_SELECTION_FILL_LAYER_ID)) {
-      this.map.addLayer({
-        id: AREA_SELECTION_FILL_LAYER_ID,
-        type: 'fill',
-        source: AREA_SELECTION_SOURCE_ID,
-        filter: ['==', '$type', 'Polygon'],
-        paint: {
-          'fill-color': '#38bdf8', // Mirrors --gb-tick-reference for WebGL.
-          'fill-opacity': 0.18,
-        },
-      });
-    }
-    if (!this.map.getLayer(AREA_SELECTION_LINE_LAYER_ID)) {
-      this.map.addLayer({
-        id: AREA_SELECTION_LINE_LAYER_ID,
-        type: 'line',
-        source: AREA_SELECTION_SOURCE_ID,
-        filter: ['in', '$type', 'Polygon', 'LineString'],
-        paint: {
-          'line-color': '#38bdf8', // Mirrors --gb-tick-reference for WebGL.
-          'line-width': 2.5,
-          'line-dasharray': [2, 1],
-        },
-      });
-    }
-    if (!this.map.getLayer(AREA_SELECTION_POINTS_LAYER_ID)) {
-      this.map.addLayer({
-        id: AREA_SELECTION_POINTS_LAYER_ID,
-        type: 'circle',
-        source: AREA_SELECTION_SOURCE_ID,
-        filter: ['==', '$type', 'Point'],
-        paint: {
-          'circle-radius': 6,
-          'circle-color': '#0b1220', // Mirrors --gb-bg-canvas for WebGL.
-          'circle-stroke-color': '#38bdf8', // Mirrors --gb-tick-reference for WebGL.
-          'circle-stroke-width': 3,
-        },
-      });
-    }
   }
 
   private removeAreaSelectionLayers(): void {
@@ -884,7 +770,7 @@ export class MapLibreEngineService {
       return;
     }
 
-    this.ensureAnchorLayers();
+    this.withMap(ensureAnchorLayers);
 
     const circleGeoJson = createCircleMeters(position, radiusMeters);
     const centerGeoJson: FeatureCollection<Point> = {
@@ -953,71 +839,13 @@ export class MapLibreEngineService {
     distanceNm: number | null,
   ): void {
     if (!this.map || !this.mapReady) return;
-    this.ensureMeasurementLayers();
+    this.withMap(ensureMeasurementLayers);
     this.applyMeasurement(pointA, pointB, bearingDeg, distanceNm);
   }
 
   clearMeasurement(): void {
     if (!this.map || !this.mapReady) return;
     this.applyMeasurement(null, null, null, null);
-  }
-
-  private ensureAnchorLayers(): void {
-    if (!this.map) return;
-
-    // Circle fill source + layer
-    if (!this.map.getSource(ANCHOR_SOURCE_ID)) {
-      this.map.addSource(ANCHOR_SOURCE_ID, {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-    }
-    if (!this.map.getLayer(ANCHOR_CIRCLE_LAYER_ID)) {
-      this.map.addLayer({
-        id: ANCHOR_CIRCLE_LAYER_ID,
-        type: 'fill',
-        source: ANCHOR_SOURCE_ID,
-        paint: {
-          'fill-color': '#4a90d9',
-          'fill-opacity': 0.12,
-        },
-      });
-    }
-    if (!this.map.getLayer(ANCHOR_BORDER_LAYER_ID)) {
-      this.map.addLayer({
-        id: ANCHOR_BORDER_LAYER_ID,
-        type: 'line',
-        source: ANCHOR_SOURCE_ID,
-        paint: {
-          'line-color': '#4a90d9',
-          'line-width': 2,
-          'line-opacity': 0.5,
-          'line-dasharray': [4, 4],
-        },
-      });
-    }
-
-    // Anchor center point source + layer
-    const centerSourceId = ANCHOR_CENTER_LAYER_ID + '-src';
-    if (!this.map.getSource(centerSourceId)) {
-      this.map.addSource(centerSourceId, {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] } as FeatureCollection<Point>,
-      });
-    }
-    if (!this.map.getLayer(ANCHOR_CENTER_LAYER_ID)) {
-      this.map.addLayer({
-        id: ANCHOR_CENTER_LAYER_ID,
-        type: 'circle',
-        source: centerSourceId,
-        paint: {
-          'circle-radius': 6,
-          'circle-color': '#4a90d9',
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': 2,
-        },
-      });
-    }
   }
 
   destroy(): void {
@@ -1221,6 +1049,10 @@ export class MapLibreEngineService {
         this.updateCamera();
         break;
     }
+  }
+
+  private withMap(fn: (map: maplibregl.Map) => void): void {
+    if (this.map) fn(this.map);
   }
 
   private requestFrame(callback: FrameRequestCallback): number {
@@ -1462,63 +1294,6 @@ export class MapLibreEngineService {
     }
   }
 
-  private ensureAisTracksLayer(): void {
-    if (!this.map) return;
-
-    if (!this.map.getSource(AIS_TRACKS_SOURCE_ID)) {
-      this.map.addSource(AIS_TRACKS_SOURCE_ID, {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-    }
-
-    if (!this.map.getLayer(AIS_TRACKS_LAYER_ID)) {
-      this.map.addLayer({
-        id: AIS_TRACKS_LAYER_ID,
-        type: 'line',
-        source: AIS_TRACKS_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-        paint: {
-          'line-color': ['case', ['boolean', ['get', 'isDangerous'], false], '#ef4444', '#9ca3af'],
-          'line-width': 1.5,
-          'line-opacity': ['interpolate', ['linear'], ['get', 'age'], 0, 0.75, 1, 0.05],
-        },
-      });
-    }
-  }
-
-  private ensureAisPredictionsLayer(): void {
-    if (!this.map) return;
-
-    if (!this.map.getSource(AIS_PREDICT_SOURCE_ID)) {
-      this.map.addSource(AIS_PREDICT_SOURCE_ID, {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-    }
-
-    if (!this.map.getLayer(AIS_PREDICT_LAYER_ID)) {
-      this.map.addLayer({
-        id: AIS_PREDICT_LAYER_ID,
-        type: 'line',
-        source: AIS_PREDICT_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-        paint: {
-          'line-color': ['case', ['boolean', ['get', 'isDangerous'], false], '#ef4444', '#f59e0b'],
-          'line-width': 1.5,
-          'line-opacity': 0.6,
-          'line-dasharray': [2, 3],
-        },
-      });
-    }
-  }
-
   private ensureAisLayer(): void {
     if (!this.map) return;
 
@@ -1547,87 +1322,6 @@ export class MapLibreEngineService {
         paint: {
           'icon-opacity': ['case', ['boolean', ['get', 'inactive'], false], 0.55, 1],
           'text-opacity': ['case', ['boolean', ['get', 'inactive'], false], 0.6, 1],
-        },
-      });
-    }
-  }
-
-  private ensureCpaLinesLayer(): void {
-    if (!this.map) return;
-
-    if (!this.map.getSource(CPA_LINE_SOURCE_ID)) {
-      this.map.addSource(CPA_LINE_SOURCE_ID, {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-    }
-
-    if (!this.map.getLayer(CPA_LINE_LAYER_ID)) {
-      this.map.addLayer({
-        id: CPA_LINE_LAYER_ID,
-        type: 'line',
-        source: CPA_LINE_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-        paint: {
-          'line-color': '#ef4444', // Red-500
-          'line-width': 2,
-          'line-dasharray': [2, 2], // Dashed line
-          'line-opacity': 0.8,
-        },
-      });
-    }
-  }
-
-  private ensureEncDepthAdvisoryLayer(): void {
-    if (!this.map) return;
-    if (!this.map.getSource(ENC_DEPTH_SOURCE_ID)) {
-      this.map.addSource(ENC_DEPTH_SOURCE_ID, {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-    }
-    if (!this.map.getLayer(ENC_DEPTH_SECTOR_LAYER_ID)) {
-      this.map.addLayer({
-        id: ENC_DEPTH_SECTOR_LAYER_ID,
-        type: 'fill',
-        source: ENC_DEPTH_SOURCE_ID,
-        filter: ['==', ['get', 'featureType'], 'sector'],
-        paint: {
-          // Mirrors --gb-alarm-warning / --gb-data-ok.
-          'fill-color': ['case', ['boolean', ['get', 'danger'], false], '#f97316', '#22c55e'],
-          'fill-opacity': ['case', ['boolean', ['get', 'danger'], false], 0.3, 0.08],
-        },
-      });
-    }
-    if (!this.map.getLayer(ENC_DEPTH_HAZARD_LAYER_ID)) {
-      this.map.addLayer({
-        id: ENC_DEPTH_HAZARD_LAYER_ID,
-        type: 'circle',
-        source: ENC_DEPTH_SOURCE_ID,
-        filter: ['==', ['get', 'featureType'], 'hazard'],
-        paint: {
-          // Mirrors --gb-alarm-critical.
-          'circle-color': '#ef4444',
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 5, 14, 11],
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': 2,
-        },
-      });
-    }
-    if (!this.map.getLayer(ENC_DEPTH_HAZARD_AREA_LAYER_ID)) {
-      this.map.addLayer({
-        id: ENC_DEPTH_HAZARD_AREA_LAYER_ID,
-        type: 'line',
-        source: ENC_DEPTH_SOURCE_ID,
-        filter: ['==', ['get', 'featureType'], 'hazard'],
-        paint: {
-          // Mirrors --gb-alarm-critical.
-          'line-color': '#ef4444',
-          'line-width': 3,
-          'line-opacity': 0.9,
         },
       });
     }
@@ -1675,16 +1369,16 @@ export class MapLibreEngineService {
 
       this.upsertAisIcon(
         normalId,
-        this.createAisIcon(color, this.adjustHexColor(color, -0.35), type),
+        createAisIcon(color, adjustHexColor(color, -0.35), type),
       );
-      this.upsertAisIcon(dangerousId, this.createDangerousAisIcon(color, type));
+      this.upsertAisIcon(dangerousId, createDangerousAisIcon(color, type));
     }
 
     for (const kind of ['navigation-aid', 'shore-station', 'sart'] as const) {
-      this.upsertAisIcon(getAisTargetIconId(kind, 'other'), this.createAisObjectIcon(kind));
+      this.upsertAisIcon(getAisTargetIconId(kind, 'other'), createAisObjectIcon(kind));
       this.upsertAisIcon(
         getAisTargetIconId(kind, 'other', true),
-        this.createAisObjectIcon(kind, true),
+        createAisObjectIcon(kind, true),
       );
     }
   }
@@ -1702,118 +1396,6 @@ export class MapLibreEngineService {
     }
 
     this.map.addImage(iconId, image, { pixelRatio });
-  }
-
-  private createDangerousAisIcon(baseColor: string, type: VesselTypeFilter): ImageData {
-    return this.createAisIcon(this.adjustHexColor(baseColor, 0.12), '#dc2626', type);
-  }
-
-  private createAisIcon(fillColor: string, strokeColor: string, type: VesselTypeFilter): ImageData {
-    return this.createVesselIcon(strokeColor, fillColor, type === 'sailing');
-  }
-
-  private createAisObjectIcon(
-    kind: 'navigation-aid' | 'shore-station' | 'sart',
-    dangerous = false,
-  ): ImageData {
-    const cacheKey = `ais-object:${kind}:${dangerous}`;
-    const cached = iconCache.get(cacheKey);
-    if (cached) {
-      return cached;
-    }
-
-    const size = 128;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      return new ImageData(size, size);
-    }
-
-    const cx = size / 2;
-    const cy = size / 2;
-    const accent = dangerous
-      ? '#dc2626'
-      : kind === 'navigation-aid'
-        ? '#f59e0b'
-        : kind === 'sart'
-          ? '#ef4444'
-          : '#38bdf8';
-    const stroke = this.adjustHexColor(accent, -0.35);
-    const fill = this.adjustHexColor(accent, 0.24);
-
-    ctx.clearRect(0, 0, size, size);
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-    ctx.shadowBlur = 10;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = stroke;
-    ctx.fillStyle = fill;
-    ctx.lineWidth = 5;
-
-    if (kind === 'shore-station') {
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 42);
-      ctx.lineTo(cx + 28, cy + 34);
-      ctx.lineTo(cx - 28, cy + 34);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 4;
-      for (const radius of [22, 34]) {
-        ctx.beginPath();
-        ctx.arc(cx, cy - 24, radius, -0.85, -0.2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(cx, cy - 24, radius, Math.PI + 0.2, Math.PI + 0.85);
-        ctx.stroke();
-      }
-      const imageData = ctx.getImageData(0, 0, size, size);
-      iconCache.set(cacheKey, imageData);
-      return imageData;
-    }
-
-    if (kind === 'sart') {
-      ctx.beginPath();
-      ctx.arc(cx, cy, 34, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.moveTo(cx - 18, cy);
-      ctx.lineTo(cx + 18, cy);
-      ctx.moveTo(cx, cy - 18);
-      ctx.lineTo(cx, cy + 18);
-      ctx.stroke();
-      const imageData = ctx.getImageData(0, 0, size, size);
-      iconCache.set(cacheKey, imageData);
-      return imageData;
-    }
-
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - 42);
-    ctx.lineTo(cx + 34, cy);
-    ctx.lineTo(cx, cy + 42);
-    ctx.lineTo(cx - 34, cy);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = stroke;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 8, 0, Math.PI * 2);
-    ctx.fill();
-
-    const imageData = ctx.getImageData(0, 0, size, size);
-    iconCache.set(cacheKey, imageData);
-    return imageData;
   }
 
   private cachedBearing: number | null = null;
@@ -1909,23 +1491,23 @@ export class MapLibreEngineService {
       () => this.environment.applyEnvironmentVectors(),
       () => this.environment.applyEnvironmentParticles(),
       () => this.ensureVesselLayer(),
-      () => this.ensureTrackLayer(),
-      () => this.ensureVectorLayer(),
-      () => this.ensureHeadingLineLayer(),
-      () => this.ensureLaylinesLayer(),
-      () => this.ensureTrueWindLayer(),
-      () => this.ensureWaypointsLayer(),
-      () => this.ensureRouteLayer(),
-      () => this.ensureSavedTracksLayer(),
-      () => this.ensureRangeRingsLayer(),
-      () => this.ensureBearingLineLayer(),
-      () => this.ensureAutopilotTargetLayer(),
-      () => this.ensureBenchRouteLayers(),
-      () => this.ensureAisTracksLayer(),
-      () => this.ensureAisPredictionsLayer(),
+      () => this.withMap(ensureTrackLayer),
+      () => this.withMap(ensureVectorLayer),
+      () => this.withMap(ensureHeadingLineLayer),
+      () => this.withMap(ensureLaylinesLayer),
+      () => this.withMap(ensureTrueWindLayer),
+      () => this.withMap(ensureWaypointsLayer),
+      () => this.withMap(ensureRouteLayer),
+      () => this.withMap(ensureSavedTracksLayer),
+      () => this.withMap(ensureRangeRingsLayer),
+      () => this.withMap(ensureBearingLineLayer),
+      () => this.withMap(ensureAutopilotTargetLayer),
+      () => this.withMap(ensureBenchRouteLayers),
+      () => this.withMap(ensureAisTracksLayer),
+      () => this.withMap(ensureAisPredictionsLayer),
       () => this.ensureAisLayer(),
-      () => this.ensureCpaLinesLayer(),
-      () => this.ensureEncDepthAdvisoryLayer(),
+      () => this.withMap(ensureCpaLinesLayer),
+      () => this.withMap(ensureEncDepthAdvisoryLayer),
     ];
 
     // Phase 2: Data application + camera (lighter but still can block)
@@ -2200,78 +1782,6 @@ export class MapLibreEngineService {
     );
   }
 
-  private ensureMeasurementLayers(): void {
-    if (!this.map) return;
-
-    // Line source
-    if (!this.map.getSource(MEASURE_SOURCE_ID)) {
-      this.map.addSource(MEASURE_SOURCE_ID, {
-        type: 'geojson',
-        data: EMPTY_LINE,
-      });
-    }
-    // Line layer — dashed orange
-    if (!this.map.getLayer(MEASURE_LINE_LAYER_ID)) {
-      this.map.addLayer({
-        id: MEASURE_LINE_LAYER_ID,
-        type: 'line',
-        source: MEASURE_SOURCE_ID,
-        paint: {
-          'line-color': '#f59e0b',
-          'line-width': 2.5,
-          'line-dasharray': [4, 3],
-        },
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-      });
-    }
-    // Label layer — text along line midpoint
-    if (!this.map.getLayer(MEASURE_LABEL_LAYER_ID)) {
-      this.map.addLayer({
-        id: MEASURE_LABEL_LAYER_ID,
-        type: 'symbol',
-        source: MEASURE_SOURCE_ID,
-        layout: {
-          'symbol-placement': 'line-center',
-          'text-field': ['get', 'label'],
-          'text-size': 13,
-          'text-font': ['Noto Sans Regular'],
-          'text-offset': [0, -1],
-          'text-allow-overlap': true,
-        },
-        paint: {
-          'text-color': '#f59e0b',
-          'text-halo-color': 'rgba(0,0,0,0.8)',
-          'text-halo-width': 2,
-        },
-      });
-    }
-
-    // Points source
-    if (!this.map.getSource(MEASURE_POINTS_SOURCE_ID)) {
-      this.map.addSource(MEASURE_POINTS_SOURCE_ID, {
-        type: 'geojson',
-        data: EMPTY_POINTS,
-      });
-    }
-    // Points layer — circle markers
-    if (!this.map.getLayer(MEASURE_POINTS_LAYER_ID)) {
-      this.map.addLayer({
-        id: MEASURE_POINTS_LAYER_ID,
-        type: 'circle',
-        source: MEASURE_POINTS_SOURCE_ID,
-        paint: {
-          'circle-radius': 5,
-          'circle-color': '#f59e0b',
-          'circle-stroke-color': '#000',
-          'circle-stroke-width': 1.5,
-        },
-      });
-    }
-  }
-
   private applyMeasurement(
     pointA: [number, number] | null,
     pointB: [number, number] | null,
@@ -2330,9 +1840,9 @@ export class MapLibreEngineService {
 
     const effectiveScale = this.getEffectiveOwnVesselScale(this.ownVesselIconScale);
 
-    this.upsertIcon(VESSEL_ICON_ID, this.createVesselIcon('#0284c7', '#38bdf8'), 2);
-    this.upsertIcon(VESSEL_ICON_STALE_ID, this.createVesselIcon('#eab308', '#fde047'), 2);
-    this.upsertIcon(VESSEL_ICON_NO_FIX_ID, this.createVesselIcon('#6b7280', '#9ca3af'), 2);
+    this.upsertIcon(VESSEL_ICON_ID, createVesselIcon('#0284c7', '#38bdf8'), 2);
+    this.upsertIcon(VESSEL_ICON_STALE_ID, createVesselIcon('#eab308', '#fde047'), 2);
+    this.upsertIcon(VESSEL_ICON_NO_FIX_ID, createVesselIcon('#6b7280', '#9ca3af'), 2);
 
     if (!this.map.getSource(VESSEL_SOURCE_ID)) {
       this.map.addSource(VESSEL_SOURCE_ID, {
@@ -2361,273 +1871,6 @@ export class MapLibreEngineService {
           'icon-allow-overlap': true,
           'icon-rotation-alignment': 'map',
           'icon-rotate': ['get', 'heading'],
-        },
-      });
-    }
-  }
-
-  private ensureTrackLayer(): void {
-    if (!this.map) {
-      return;
-    }
-
-    if (!this.map.getSource(TRACK_SOURCE_ID)) {
-      this.map.addSource(TRACK_SOURCE_ID, {
-        type: 'geojson',
-        data: EMPTY_LINE,
-      });
-    }
-
-    if (!this.map.getLayer(TRACK_LAYER_ID)) {
-      this.map.addLayer({
-        id: TRACK_LAYER_ID,
-        type: 'line',
-        source: TRACK_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-        paint: {
-          'line-color': '#0ea5e9',
-          'line-width': 3,
-          'line-opacity': 0.7,
-        },
-      });
-    }
-  }
-
-  private ensureVectorLayer(): void {
-    if (!this.map) {
-      return;
-    }
-
-    if (!this.map.getSource(VECTOR_SOURCE_ID)) {
-      this.map.addSource(VECTOR_SOURCE_ID, {
-        type: 'geojson',
-        data: EMPTY_LINE,
-      });
-    }
-
-    if (!this.map.getLayer(VECTOR_LAYER_ID)) {
-      this.map.addLayer({
-        id: VECTOR_LAYER_ID,
-        type: 'line',
-        source: VECTOR_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-          visibility: 'none',
-        },
-        paint: {
-          'line-color': '#f59e0b',
-          'line-width': 3.5,
-          'line-opacity': 0.95,
-          'line-dasharray': [1.5, 1.5],
-        },
-      });
-    }
-  }
-
-  private ensureHeadingLineLayer(): void {
-    if (!this.map) {
-      return;
-    }
-
-    if (!this.map.getSource(HEADING_LINE_SOURCE_ID)) {
-      this.map.addSource(HEADING_LINE_SOURCE_ID, {
-        type: 'geojson',
-        data: EMPTY_LINE,
-      });
-    }
-
-    if (!this.map.getLayer(HEADING_LINE_LAYER_ID)) {
-      this.map.addLayer({
-        id: HEADING_LINE_LAYER_ID,
-        type: 'line',
-        source: HEADING_LINE_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-          visibility: 'none',
-        },
-        paint: {
-          'line-color': '#0ea5e9',
-          'line-width': 3.2,
-          'line-opacity': 0.95,
-          'line-dasharray': [4, 2],
-        },
-      });
-    }
-  }
-
-  private ensureLaylinesLayer(): void {
-    if (!this.map) {
-      return;
-    }
-
-    if (!this.map.getSource(LAYLINES_SOURCE_ID)) {
-      this.map.addSource(LAYLINES_SOURCE_ID, {
-        type: 'geojson',
-        data: EMPTY_LINE,
-      });
-    }
-
-    if (!this.map.getLayer(LAYLINES_LAYER_ID)) {
-      this.map.addLayer({
-        id: LAYLINES_LAYER_ID,
-        type: 'line',
-        source: LAYLINES_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-          visibility: 'none',
-        },
-        paint: {
-          'line-color': '#a855f7',
-          'line-width': 1.8,
-          'line-opacity': 0.8,
-          'line-dasharray': [2, 2],
-        },
-      });
-    }
-  }
-
-  private ensureTrueWindLayer(): void {
-    if (!this.map) {
-      return;
-    }
-
-    if (!this.map.getSource(TRUE_WIND_SOURCE_ID)) {
-      this.map.addSource(TRUE_WIND_SOURCE_ID, {
-        type: 'geojson',
-        data: EMPTY_LINE,
-      });
-    }
-
-    if (!this.map.getLayer(TRUE_WIND_LAYER_ID)) {
-      this.map.addLayer({
-        id: TRUE_WIND_LAYER_ID,
-        type: 'line',
-        source: TRUE_WIND_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-          visibility: 'none',
-        },
-        paint: {
-          'line-color': ['coalesce', ['get', 'color'], '#10b981'],
-          'line-width': 4,
-          'line-opacity': 0.92,
-        },
-      });
-    }
-
-    if (!this.map.getLayer(VESSEL_HALO_LAYER_ID)) {
-      this.map.addLayer({
-        id: VESSEL_HALO_LAYER_ID,
-        type: 'circle',
-        source: VESSEL_SOURCE_ID,
-        paint: {
-          'circle-radius': ['match', ['get', 'state'], 'no-fix', 16, 'stale', 13, 11],
-          'circle-color': [
-            'case',
-            ['boolean', ['get', 'shallowAlarm'], false],
-            '#ef4444',
-            ['match', ['get', 'state'], 'no-fix', '#ef4444', 'stale', '#eab308', '#0ea5e9'],
-          ],
-          'circle-opacity': ['case', ['boolean', ['get', 'shallowAlarm'], false], 0.58, 0.32],
-          'circle-stroke-color': [
-            'match',
-            ['get', 'state'],
-            'no-fix',
-            '#fecaca',
-            'stale',
-            '#fef08a',
-            '#e0f2fe',
-          ],
-          'circle-stroke-width': 3,
-        },
-      });
-    }
-
-    if (!this.map.getSource(TRUE_WIND_ARROW_SOURCE_ID)) {
-      this.map.addSource(TRUE_WIND_ARROW_SOURCE_ID, {
-        type: 'geojson',
-        data: EMPTY_POINTS,
-      });
-    }
-
-    if (!this.map.getLayer(TRUE_WIND_ARROW_LAYER_ID)) {
-      this.map.addLayer({
-        id: TRUE_WIND_ARROW_LAYER_ID,
-        type: 'symbol',
-        source: TRUE_WIND_ARROW_SOURCE_ID,
-        layout: {
-          'icon-image': ['get', 'icon'],
-          'icon-size': 0.9,
-          'icon-allow-overlap': true,
-          'icon-ignore-placement': true,
-          'icon-rotation-alignment': 'map',
-          'icon-rotate': ['get', 'direction'],
-          visibility: 'none',
-        },
-      });
-    }
-  }
-
-  private ensureWaypointsLayer(): void {
-    if (!this.map) {
-      return;
-    }
-
-    if (!this.map.getSource(WAYPOINT_SOURCE_ID)) {
-      this.map.addSource(WAYPOINT_SOURCE_ID, {
-        type: 'geojson',
-        data: EMPTY_POINTS,
-      });
-    }
-
-    if (!this.map.getLayer(WAYPOINT_LAYER_ID)) {
-      this.map.addLayer({
-        id: WAYPOINT_LAYER_ID,
-        type: 'circle',
-        source: WAYPOINT_SOURCE_ID,
-        paint: {
-          'circle-radius': 6,
-          'circle-color': ['case', ['boolean', ['get', 'active'], false], '#0b7dbd', '#ffffff'],
-          'circle-stroke-color': '#22c55e',
-          'circle-stroke-width': 2,
-        },
-      });
-    }
-  }
-
-  private ensureRouteLayer(): void {
-    if (!this.map) {
-      return;
-    }
-
-    if (!this.map.getSource(ROUTE_SOURCE_ID)) {
-      this.map.addSource(ROUTE_SOURCE_ID, {
-        type: 'geojson',
-        data: EMPTY_LINE,
-      });
-    }
-
-    if (!this.map.getLayer(ROUTE_LAYER_ID)) {
-      this.map.addLayer({
-        id: ROUTE_LAYER_ID,
-        type: 'line',
-        source: ROUTE_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-        paint: {
-          'line-color': '#22c55e',
-          'line-width': 2,
-          'line-opacity': 0.85,
-          'line-dasharray': [2, 1.2],
         },
       });
     }
@@ -2719,8 +1962,8 @@ export class MapLibreEngineService {
     if (this.lastTrueWind.visible && this.lastTrueWind.coords.length >= 2) {
       winds.push({
         wind: this.lastTrueWind,
-        color: this.windColor(this.lastTrueWind.speedMps),
-        icon: this.windArrowIcon(this.lastTrueWind.speedMps),
+        color: windColor(this.lastTrueWind.speedMps),
+        icon: windArrowIcon(this.lastTrueWind.speedMps),
       });
     }
     if (this.lastApparentWind.visible && this.lastApparentWind.coords.length >= 2) {
@@ -2947,100 +2190,9 @@ export class MapLibreEngineService {
     if (!this.map) {
       return;
     }
-    this.ensureSavedTracksLayer();
+    this.withMap(ensureSavedTracksLayer);
     const source = this.map.getSource(SAVED_TRACKS_SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
     source?.setData(this.lastSavedTracks ?? EMPTY_LINE);
-  }
-
-  private ensureSavedTracksLayer(): void {
-    if (!this.map) {
-      return;
-    }
-    if (!this.map.getSource(SAVED_TRACKS_SOURCE_ID)) {
-      this.map.addSource(SAVED_TRACKS_SOURCE_ID, {
-        type: 'geojson',
-        data: EMPTY_LINE,
-      });
-    }
-    if (!this.map.getLayer(SAVED_TRACKS_LAYER_ID)) {
-      this.map.addLayer({
-        id: SAVED_TRACKS_LAYER_ID,
-        type: 'line',
-        source: SAVED_TRACKS_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-        paint: {
-          'line-color': '#a78bfa', // --gb-violet — saved tracks
-          'line-width': 2,
-          'line-opacity': 0.8,
-          'line-dasharray': [4, 3],
-        },
-      });
-    }
-  }
-
-  private ensureRangeRingsLayer(): void {
-    if (!this.map) {
-      return;
-    }
-
-    if (!this.map.getSource(RANGE_RINGS_SOURCE_ID)) {
-      this.map.addSource(RANGE_RINGS_SOURCE_ID, {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-    }
-
-    if (!this.map.getLayer(RANGE_RINGS_LAYER_ID)) {
-      this.map.addLayer({
-        id: RANGE_RINGS_LAYER_ID,
-        type: 'line',
-        source: RANGE_RINGS_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-        paint: {
-          'line-color': '#e11d48', // distinct red
-          'line-width': 1.5,
-          'line-opacity': 0.6,
-          'line-dasharray': [2, 2],
-        },
-      });
-    }
-  }
-
-  private ensureBearingLineLayer(): void {
-    if (!this.map) {
-      return;
-    }
-
-    if (!this.map.getSource(BEARING_LINE_SOURCE_ID)) {
-      this.map.addSource(BEARING_LINE_SOURCE_ID, {
-        type: 'geojson',
-        data: EMPTY_LINE,
-      });
-    }
-
-    if (!this.map.getLayer(BEARING_LINE_LAYER_ID)) {
-      this.map.addLayer({
-        id: BEARING_LINE_LAYER_ID,
-        type: 'line',
-        source: BEARING_LINE_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-        paint: {
-          'line-color': '#f59e0b', // amber-500
-          'line-width': 2,
-          'line-opacity': 0.8,
-          'line-dasharray': [3, 3],
-        },
-      });
-    }
   }
 
   private applyRangeRings(): void {
@@ -3087,112 +2239,6 @@ export class MapLibreEngineService {
 
     source.setData(data);
     this.map.setLayoutProperty(BEARING_LINE_LAYER_ID, 'visibility', 'visible');
-  }
-
-  private ensureAutopilotTargetLayer(): void {
-    if (!this.map) {
-      return;
-    }
-
-    if (!this.map.getSource(AUTOPILOT_TARGET_SOURCE_ID)) {
-      this.map.addSource(AUTOPILOT_TARGET_SOURCE_ID, {
-        type: 'geojson',
-        data: EMPTY_LINE,
-      });
-    }
-
-    if (!this.map.getLayer(AUTOPILOT_TARGET_LAYER_ID)) {
-      this.map.addLayer({
-        id: AUTOPILOT_TARGET_LAYER_ID,
-        type: 'line',
-        source: AUTOPILOT_TARGET_SOURCE_ID,
-        layout: {
-          'line-cap': 'round',
-          'line-join': 'round',
-        },
-        paint: {
-          'line-color': '#00e676', // gb-data-good green — autopilot is steering here
-          'line-width': 3,
-          'line-opacity': 0.9,
-          'line-dasharray': [2, 1.5],
-        },
-      });
-    }
-  }
-
-  private ensureBenchRouteLayers(): void {
-    if (!this.map) return;
-
-    if (!this.map.getSource(BENCH_ROUTE_SOURCE_ID)) {
-      this.map.addSource(BENCH_ROUTE_SOURCE_ID, {
-        type: 'geojson',
-        data: EMPTY_LINE,
-      });
-    }
-    if (!this.map.getLayer(BENCH_ROUTE_LAYER_ID)) {
-      this.map.addLayer({
-        id: BENCH_ROUTE_LAYER_ID,
-        type: 'line',
-        source: BENCH_ROUTE_SOURCE_ID,
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: {
-          'line-color': [
-            'case',
-            ['boolean', ['get', 'active'], false],
-            '#00e676',
-            'rgba(255,255,255,0.35)',
-          ],
-          'line-width': ['case', ['boolean', ['get', 'active'], false], 3, 1.5],
-          'line-dasharray': [3, 2],
-          'line-opacity': 0.9,
-        },
-      });
-    }
-
-    if (!this.map.getSource(BENCH_WAYPOINTS_SOURCE_ID)) {
-      this.map.addSource(BENCH_WAYPOINTS_SOURCE_ID, {
-        type: 'geojson',
-        data: EMPTY_POINTS,
-      });
-    }
-    if (!this.map.getLayer(BENCH_WAYPOINTS_LAYER_ID)) {
-      this.map.addLayer({
-        id: BENCH_WAYPOINTS_LAYER_ID,
-        type: 'circle',
-        source: BENCH_WAYPOINTS_SOURCE_ID,
-        paint: {
-          'circle-radius': ['case', ['boolean', ['get', 'active'], false], 7, 5],
-          'circle-color': [
-            'case',
-            ['boolean', ['get', 'completed'], false],
-            'rgba(255,255,255,0.25)',
-            ['boolean', ['get', 'active'], false],
-            '#00e676',
-            '#ffffff',
-          ],
-          'circle-stroke-color': '#00e676',
-          'circle-stroke-width': 2,
-        },
-      });
-    }
-    if (!this.map.getLayer(BENCH_WP_LABEL_LAYER_ID)) {
-      this.map.addLayer({
-        id: BENCH_WP_LABEL_LAYER_ID,
-        type: 'symbol',
-        source: BENCH_WAYPOINTS_SOURCE_ID,
-        layout: {
-          'text-field': ['get', 'label'],
-          'text-size': 11,
-          'text-offset': [0, 1.4],
-          'text-allow-overlap': false,
-        },
-        paint: {
-          'text-color': '#e2e8f0',
-          'text-halo-color': '#0f172a',
-          'text-halo-width': 1,
-        },
-      });
-    }
   }
 
   private applyBenchRoute(): void {
@@ -3275,52 +2321,18 @@ export class MapLibreEngineService {
     return Math.abs(left[0] - right[0]) < 1e-5 && Math.abs(left[1] - right[1]) < 1e-5;
   }
 
-  private clamp(value: number, min: number, max: number): number {
-    if (!Number.isFinite(value)) {
-      return min;
-    }
-    return Math.min(max, Math.max(min, value));
-  }
-
   private isEncBaseStyleActive(): boolean {
     return this.baseSource?.id === 'enc' || this.baseSource?.id === 'enc-vector';
   }
 
   private getEffectiveOwnVesselScale(scale: number): number {
     const adjusted = this.isEncBaseStyleActive() ? scale * 0.55 : scale;
-    return this.clamp(adjusted, 0.3, 2.5);
+    return clamp(adjusted, 0.3, 2.5);
   }
 
   private getEffectiveAisTargetScale(scale: number): number {
     const adjusted = this.isEncBaseStyleActive() ? scale * 0.42 : scale;
-    return this.clamp(adjusted, 0.2, 2.0);
-  }
-
-  private adjustHexColor(hex: string, factor: number): string {
-    const rgb = parseHexColor(hex);
-    if (!rgb) {
-      return hex;
-    }
-
-    const apply = (channel: number): number => {
-      if (factor >= 0) {
-        return Math.round(channel + (255 - channel) * factor);
-      }
-      return Math.round(channel * (1 + factor));
-    };
-
-    return this.toHexColor({
-      r: apply(rgb.r),
-      g: apply(rgb.g),
-      b: apply(rgb.b),
-    });
-  }
-
-  private toHexColor(rgb: { r: number; g: number; b: number }): string {
-    const clamp = (value: number): number => Math.max(0, Math.min(255, value));
-    return `#${[rgb.r, rgb.g, rgb.b]
-      .map((channel) => clamp(channel).toString(16).padStart(2, '0'))
-      .join('')}`;
+    return clamp(adjusted, 0.2, 2.0);
   }
 
   private ensureTrueWindIcons(): void {
@@ -3334,18 +2346,6 @@ export class MapLibreEngineService {
     this.upsertIcon(WAVE_ICON_LOW_ID, createWaveIcon(1), 2);
     this.upsertIcon(WAVE_ICON_MODERATE_ID, createWaveIcon(2), 2);
     this.upsertIcon(WAVE_ICON_HIGH_ID, createWaveIcon(3), 2);
-  }
-
-  private windColor(speedMps: number): string {
-    if (speedMps >= 10.8) return '#ef4444';
-    if (speedMps >= 5.5) return '#f59e0b';
-    return '#22c55e';
-  }
-
-  private windArrowIcon(speedMps: number): string {
-    if (speedMps >= 10.8) return TRUE_WIND_ARROW_STRONG_ID;
-    if (speedMps >= 5.5) return TRUE_WIND_ARROW_MODERATE_ID;
-    return TRUE_WIND_ARROW_LIGHT_ID;
   }
 
   private updateTrueWindLabel(
@@ -3570,93 +2570,4 @@ export class MapLibreEngineService {
     // future: heading time tick markers
   }
 
-  private createVesselIcon(color1: string, color2: string, withSails = true): ImageData {
-    const cacheKey = `vessel:${color1}:${color2}:${withSails}`;
-    const cached = iconCache.get(cacheKey);
-    if (cached) {
-      return cached;
-    }
-
-    const size = 128;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      return new ImageData(size, size);
-    }
-
-    ctx.clearRect(0, 0, size, size);
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-    ctx.shadowBlur = 10;
-
-    const cx = size / 2;
-    const cy = size / 2;
-
-    // Hull
-    const bowY = cy - 36;
-    const sternY = cy + 34;
-    const beamHalf = 18;
-    const hullGradient = ctx.createLinearGradient(0, bowY, 0, sternY);
-    hullGradient.addColorStop(0, color2);
-    hullGradient.addColorStop(1, color1);
-    ctx.fillStyle = hullGradient;
-    ctx.strokeStyle = this.adjustHexColor(color1, -0.15);
-    ctx.lineWidth = 4;
-    ctx.lineJoin = 'round';
-
-    ctx.beginPath();
-    ctx.moveTo(cx, bowY);
-    ctx.bezierCurveTo(cx + 24, bowY + 18, cx + beamHalf, sternY - 8, cx + beamHalf, sternY);
-    ctx.lineTo(cx - beamHalf, sternY);
-    ctx.bezierCurveTo(cx - beamHalf, sternY - 8, cx - 24, bowY + 18, cx, bowY);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.shadowBlur = 0;
-    if (withSails) {
-      const sailFill = this.adjustHexColor(color2, 0.52);
-      const sailStroke = this.adjustHexColor(color1, 0.12);
-
-      // Mast
-      ctx.strokeStyle = this.adjustHexColor(color1, -0.3);
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy + 20);
-      ctx.lineTo(cx, cy - 26);
-      ctx.stroke();
-
-      // Main sail
-      ctx.fillStyle = sailFill;
-      ctx.strokeStyle = sailStroke;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 24);
-      ctx.lineTo(cx + 18, cy + 12);
-      ctx.lineTo(cx, cy + 12);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Jib sail
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 22);
-      ctx.lineTo(cx - 15, cy + 2);
-      ctx.lineTo(cx, cy + 4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Cockpit dot
-      ctx.fillStyle = this.adjustHexColor(color2, 0.3);
-      ctx.beginPath();
-      ctx.arc(cx, cy + 12, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    const imageData = ctx.getImageData(0, 0, size, size);
-    iconCache.set(cacheKey, imageData);
-    return imageData;
-  }
 }
