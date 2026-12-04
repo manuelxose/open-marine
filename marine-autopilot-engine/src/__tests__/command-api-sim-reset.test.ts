@@ -23,7 +23,7 @@ const commands = (ok: boolean): AutopilotCommands => ({
     currentLimitA: 10,
     voltageCutoff: 11.5,
   }),
-    setTuning: (_partial) => commands(ok).getTuning(),
+    setTuning: () => commands(ok).getTuning(),
   emergencyStop: () => undefined,
   driveTest: () => ({ ok: true }),
   resetSimulation: () => ok ? { ok: true } : { ok: false, reason: "simulation reset requires AP_MOTOR_BACKEND=sim" },

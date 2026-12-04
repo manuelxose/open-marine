@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/cli.js",
     "test": "tsx --test src/__tests__/imu-integration.test.ts",
+    "test:headless": "tsx --test src/__tests__/imu-integration.test.ts",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

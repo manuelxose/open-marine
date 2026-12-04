@@ -22,8 +22,17 @@ export interface CreatePackagePlanRequest {
   selectedProviderIds?: string[];
 }
 
+export interface PackagePlannerOptions {
+  /** Disk reading source; tests inject a fixed volume so the host disk does not decide the outcome. */
+  diskSpace?: () => { totalBytes: number; availableBytes: number };
+}
+
 export class PackagePlannerService {
-  constructor(private readonly dataDir: string) {}
+  private readonly diskSpaceOverride?: () => { totalBytes: number; availableBytes: number };
+
+  constructor(private readonly dataDir: string, options: PackagePlannerOptions = {}) {
+    this.diskSpaceOverride = options.diskSpace;
+  }
 
   createPlan(request: CreatePackagePlanRequest): PackagePlan {
     const geometry = validateAreaGeometry(request.geometry);
@@ -224,6 +233,7 @@ export class PackagePlannerService {
   }
 
   private diskSpace(): { totalBytes: number; availableBytes: number } {
+    if (this.diskSpaceOverride) return this.diskSpaceOverride();
     try {
       const stats = fs.statfsSync(this.dataDir);
       return {
