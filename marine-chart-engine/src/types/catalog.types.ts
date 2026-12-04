@@ -57,30 +57,6 @@ export interface RemoteChartEntry {
   wmsLayer?: string;
 }
 
-export interface TileCacheEntry {
-  key: string;
-  providerId: string;
-  z: number;
-  x: number;
-  y: number;
-  fetchedAt: string;
-  ttlDays: number;
-  contentType: string;
-}
-
-export interface DownloadJob {
-  id: string;
-  providerId: string;
-  chartId: string;
-  status: 'queued' | 'running' | 'completed' | 'failed';
-  progressPercent: number;
-  bytesDownloaded: number;
-  bytesTotal: number;
-  error?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface ChartCatalogFilter {
   region?: ChartProviderRegion;
   providerId?: string;

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { WeatherForecastService } from '../services/weather-forecast.service.js';
-import type { WindFieldService } from '../services/wind-field.service.js';
+import type { WindFieldService } from '../marine-environment/infrastructure/wind-field.service.js';
 import { filterFeatureCollection, parseAreaPolygon } from '../services/geojson-area-filter.js';
 import { parseChartIds, type MarineGeometryService } from '../services/marine-geometry.service.js';
 

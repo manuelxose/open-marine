@@ -167,7 +167,7 @@ Complete local bathymetry should be imported as raster MBTiles. EMODnet WMS is a
 The `ria-vigo` preset uses bounds `[-9.05, 42.05, -8.40, 42.40]`. It includes the inner ria, Cies, approaches and Baiona. Check its requirements and tile estimates with:
 
 ```bash
-curl http://localhost:8088/packages/ria-vigo
+curl http://localhost:8088/catalog/packages/ria-vigo
 ```
 
 1. Download the permitted EMODnet DTM extract for those bounds.

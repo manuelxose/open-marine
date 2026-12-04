@@ -1,4 +1,4 @@
-import type { OpenMeteoMarineService } from '../../services/open-meteo-marine.service.js';
+import type { OpenMeteoMarineService } from './open-meteo-marine.service.js';
 import { MarineProviderError, type MarineProvider } from '../application/marine-provider.js';
 import type { MarineField, MarineFieldRequest, ProviderCandidate } from '../domain/marine-field.js';
 

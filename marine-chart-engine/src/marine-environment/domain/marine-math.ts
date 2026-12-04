@@ -20,11 +20,6 @@ export const meteorologicalFromToVector = (
 export const vectorToBearing = (u: number, v: number): number =>
   (Math.atan2(u, v) * 180 / Math.PI + 360) % 360;
 
-export const oceanographicFromToVector = (
-  speedMetersPerSecond: number,
-  fromDegrees: number,
-): { u: number; v: number } => meteorologicalFromToVector(speedMetersPerSecond, fromDegrees);
-
 export const geodesicDistanceKm = (
   latitudeA: number,
   longitudeA: number,

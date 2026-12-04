@@ -1,4 +1,4 @@
-import type { WindFieldService } from '../../services/wind-field.service.js';
+import type { WindFieldService } from './wind-field.service.js';
 import type {
   MarineField,
   MarineFieldRequest,

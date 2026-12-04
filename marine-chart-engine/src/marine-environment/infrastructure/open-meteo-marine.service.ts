@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { BoundingBox } from '../marine-environment/domain/marine-field.js';
+import type { BoundingBox } from '../domain/marine-field.js';
 
 const FRESH_MS = 30 * 60 * 1000;
 const STALE_MS = 24 * 60 * 60 * 1000;

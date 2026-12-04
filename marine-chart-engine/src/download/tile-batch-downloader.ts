@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { MBTilesGenerator } from '../toolkit/mbtiles-generator.js';
+import { MBTilesGenerator } from './mbtiles-generator.js';
 import type { TileCacheService } from '../services/tile-cache.service.js';
 import type { XyzProxyService } from '../services/xyz-proxy.service.js';
 import type { WmsProxyService } from '../services/wms-proxy.service.js';

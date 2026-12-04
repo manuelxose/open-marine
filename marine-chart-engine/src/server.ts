@@ -26,8 +26,8 @@ import { EnvironmentCatalogService } from './services/environment-catalog.servic
 import { TideService } from './services/tide.service.js';
 import { EnvironmentSyncService } from './services/environment-sync.service.js';
 import { WeatherForecastService } from './services/weather-forecast.service.js';
-import { WindFieldService } from './services/wind-field.service.js';
-import { OpenMeteoMarineService } from './services/open-meteo-marine.service.js';
+import { WindFieldService } from './marine-environment/infrastructure/wind-field.service.js';
+import { OpenMeteoMarineService } from './marine-environment/infrastructure/open-meteo-marine.service.js';
 import { EncHazardService } from './services/enc-hazard.service.js';
 import { IhmFeatureInfoService } from './services/ihm-feature-info.service.js';
 import { DownloadManager } from './download/download-manager.js';
@@ -285,7 +285,6 @@ app.use(
   ),
 );
 app.use('/catalog/packages', createPackagesRouter(chartPackages));
-app.use('/packages', createPackagesRouter(chartPackages));
 
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   const message = error instanceof Error ? error.message : String(error);
