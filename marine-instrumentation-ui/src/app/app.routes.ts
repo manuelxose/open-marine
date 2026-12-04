@@ -97,13 +97,6 @@ export const routes: Routes = [
     pathMatch: 'full',
   },
 
-  // Dev-only routes (no guard)
-  {
-    path: 'styleguide',
-    loadComponent: () => import('./features/styleguide/styleguide.page').then(m => m.StyleguidePage),
-    title: 'Styleguide',
-  },
-
   // Legend — standalone access from sidebar
   {
     path: 'legend',

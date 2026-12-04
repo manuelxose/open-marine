@@ -4,9 +4,7 @@ module.exports = {
     "dist",
     "dist-tmp",
     "node_modules",
-    "mock-server.js",
-    "vitest.config.ts",
-    "src/app/features/chart/services/performance-test.js"
+    "vitest.config.ts"
   ],
   overrides: [
     {

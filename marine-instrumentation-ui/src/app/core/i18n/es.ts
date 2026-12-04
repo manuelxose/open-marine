@@ -95,7 +95,6 @@ export const es: Translations = {
     alarms: 'Alarmas',
     diagnostics: 'DiagnÃ³stico',
     settings: 'Ajustes',
-    styleguide: 'Guia de estilos',
   },
   chart: {
     controls: {
