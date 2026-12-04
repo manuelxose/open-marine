@@ -15,7 +15,7 @@ import type { EnvironmentPanelVm } from '../../../types/dashboard-vm';
   templateUrl: './environment-panel.component.html',
   styleUrls: ['./environment-panel.component.css'],
 })
-export class EnvironmentPanelComponent {
+export class DashboardEnvironmentPanelComponent {
   private readonly qualityService = inject(DataQualityService);
 
   @Input({ required: true }) vm!: EnvironmentPanelVm;

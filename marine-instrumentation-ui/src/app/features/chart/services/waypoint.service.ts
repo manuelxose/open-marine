@@ -3,7 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject, combineLatest, map, shareReplay } from 'rxjs';
 import { WaypointStoreService, Waypoint as ResourceWaypoint } from '../../../state/resources/waypoint-store.service';
 
-export interface Waypoint {
+export interface MapWaypoint {
   id: string;
   name: string;
   lat: number;
@@ -27,7 +27,7 @@ export class WaypointService {
   readonly waypoints$ = this.waypointStore.waypoints$.pipe(
     map((waypoints) => waypoints
       .map((wp) => this.mapResourceWaypoint(wp))
-      .filter((wp): wp is Waypoint => !!wp)),
+      .filter((wp): wp is MapWaypoint => !!wp)),
     shareReplay({ bufferSize: 1, refCount: true })
   );
   readonly activeId$ = this.activeIdSubject.asObservable();
@@ -123,7 +123,7 @@ export class WaypointService {
     }
   }
 
-  private mapResourceWaypoint(resource: ResourceWaypoint): Waypoint | null {
+  private mapResourceWaypoint(resource: ResourceWaypoint): MapWaypoint | null {
     if (!resource) {
       return null;
     }

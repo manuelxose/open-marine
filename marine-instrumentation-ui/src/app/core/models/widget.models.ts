@@ -29,7 +29,7 @@ export interface WidgetConfig {
     order: number;
 }
 
-export interface DashboardLayout {
+export interface WidgetLayout {
     widgets: WidgetConfig[];
 }
 
@@ -184,7 +184,7 @@ const DEFAULT_PANEL_LAYOUT: { id: string; visible: boolean }[] = [
     { id: 'depth-simple', visible: false }
 ];
 
-export const DEFAULT_LAYOUT: DashboardLayout = {
+export const DEFAULT_LAYOUT: WidgetLayout = {
     widgets: DEFAULT_PANEL_LAYOUT.map((entry, order) => {
         const def = WIDGET_DEFINITIONS.find((d) => d.id === entry.id);
         return {

@@ -1,12 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, combineLatest, map, shareReplay } from 'rxjs';
 import type { FeatureCollection, LineString } from 'geojson';
-import { WaypointService, type Waypoint } from './waypoint.service';
+import { WaypointService, type MapWaypoint } from './waypoint.service';
 import { bearingDistanceNm } from '../../../core/calculations/navigation';
 
-export interface RouteLeg {
-  from: Waypoint;
-  to: Waypoint;
+export interface MapRouteLeg {
+  from: MapWaypoint;
+  to: MapWaypoint;
   bearingDeg: number;
   distanceNm: number;
 }
@@ -29,7 +29,7 @@ const arraysEqual = (left: string[], right: string[]): boolean => {
 export class RouteService {
   private readonly waypointService = inject(WaypointService);
   private readonly orderSubject = new BehaviorSubject<string[]>([]);
-  private waypointsCache: Waypoint[] = [];
+  private waypointsCache: MapWaypoint[] = [];
 
   readonly order$ = this.orderSubject.asObservable();
 
@@ -38,7 +38,7 @@ export class RouteService {
       const byId = new Map(waypoints.map((wp) => [wp.id, wp]));
       const ordered = order
         .map((id) => byId.get(id))
-        .filter((waypoint): waypoint is Waypoint => !!waypoint);
+        .filter((waypoint): waypoint is MapWaypoint => !!waypoint);
 
       const missing = waypoints.filter((wp) => !order.includes(wp.id));
       return [...ordered, ...missing];
@@ -69,7 +69,7 @@ export class RouteService {
         to,
         bearingDeg: nav.bearingDeg,
         distanceNm: nav.distanceNm,
-      } satisfies RouteLeg;
+      } satisfies MapRouteLeg;
     }),
     shareReplay({ bufferSize: 1, refCount: true }),
   );

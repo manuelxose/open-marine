@@ -73,7 +73,7 @@ import type {
   MapOrientation,
 } from '../types/chart-vm';
 import { ChartSettingsService, type EncLayerConfig } from '../../../state/chart/chart-settings.service';
-import { WaypointService, type Waypoint } from './waypoint.service';
+import { WaypointService, type MapWaypoint } from './waypoint.service';
 import { RouteService } from './route.service';
 import { buildEncStyle } from '../../../data-access/chart/enc-style';
 import type { ChartSourceConfig, MapLibreInitView, WindMapUpdate } from './maplibre-engine.service';
@@ -2159,7 +2159,7 @@ export class ChartFacadeService {
     return point.value;
   }
 
-  private mapWaypoint(waypoint: Waypoint): ChartWaypointVm {
+  private mapWaypoint(waypoint: MapWaypoint): ChartWaypointVm {
     return {
       id: waypoint.id,
       name: waypoint.name,

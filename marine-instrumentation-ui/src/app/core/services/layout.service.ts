@@ -2,7 +2,7 @@ import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject } from 'rxjs';
 import {
-    DashboardLayout,
+    WidgetLayout,
     DEFAULT_LAYOUT,
     WidgetConfig,
     WidgetDefinition,
@@ -14,7 +14,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class LayoutService {
-    private readonly _layout = new BehaviorSubject<DashboardLayout>(DEFAULT_LAYOUT);
+    private readonly _layout = new BehaviorSubject<WidgetLayout>(DEFAULT_LAYOUT);
     public readonly layout$ = this._layout.asObservable();
     private readonly definitionById = new Map<string, WidgetDefinition>(
         WIDGET_DEFINITIONS.map((definition) => [definition.id, definition]),
@@ -25,7 +25,7 @@ export class LayoutService {
             const saved = localStorage.getItem('omi-layout');
             if (saved) {
                 try {
-                    const parsed = JSON.parse(saved) as DashboardLayout;
+                    const parsed = JSON.parse(saved) as WidgetLayout;
                     // normalizeLayout migrates legacy entries and guarantees
                     // all default panels are present.
                     this._layout.next(this.normalizeLayout(parsed));
@@ -49,7 +49,7 @@ export class LayoutService {
      * - de-duplicate by placement id and repair invalid order values
      * - ensure all default panels exist, then assign contiguous order indices
      */
-    private normalizeLayout(layout: DashboardLayout): DashboardLayout {
+    private normalizeLayout(layout: WidgetLayout): WidgetLayout {
         const unique = new Map<string, WidgetConfig>();
 
         for (const widget of layout.widgets ?? []) {
@@ -124,7 +124,7 @@ export class LayoutService {
     /**
      * Get current layout snapshot
      */
-    getSnapshot(): DashboardLayout {
+    getSnapshot(): WidgetLayout {
         return this._layout.value;
     }
 
