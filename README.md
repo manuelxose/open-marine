@@ -9,9 +9,8 @@ Open Marine Instrumentation is a local/LAN marine navigation stack for a Raspber
 | Signal K | 3000 | Marine data bus and WebSocket stream |
 | UI | 4200 in dev, systemd/nginx in Raspberry deployments | Angular chart and instruments UI |
 | Autopilot engine | 3990 | Autopilot command API and state machine |
-| Test bench | 4100 | Isolated simulation and scenario orchestration |
+| Simulation platform | 4100 | Isolated simulation and scenario orchestration (`bench` mode) |
 | Chart engine | 8088 | Local nautical chart catalog, import jobs, raster/vector tiles |
-| Tile server | 8080 | MBTiles → XYZ tile endpoint for the chart |
 
 ## Quick start
 
@@ -27,7 +26,7 @@ npm run status               # running services snapshot
 
 ## Command table
 
-Every npm script below was executed on this workstation while consolidating the scripts (Windows 11, Node 24, npm 12). `PASS` means it ran here and exited 0; `NA here` means it is correct and documented but needs hardware, WSL or another platform, so it could not run here. Exit codes are the real ones.
+Every npm script below was executed on this workstation while consolidating the scripts (Windows 11, Node 24). `PASS` means it ran here and exited 0; `NA here` means it is correct and documented but needs hardware, WSL or another platform, so it could not run here. Exit codes are the real ones.
 
 ### Build, test and lint
 
@@ -146,6 +145,7 @@ A workspace declares its test policy in its own `package.json`: `test:headless` 
 
 ## Documentation
 
+- [Architecture](docs/ARCHITECTURE.md) — modules, layers and dependency rules
 - [Raspberry deployment](docs/RASPBERRY_DEPLOYMENT.md)
 - [Nautical charts](docs/CHARTS.md)
 - [Chart engine](marine-chart-engine/README.md)

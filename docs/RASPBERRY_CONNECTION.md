@@ -125,8 +125,8 @@ sudo systemctl restart omi-ui.service
 sudo systemctl restart omi-ais.service
 ```
 
-`omi-ais.service` runs `scripts/start-ais.sh`, which launches AIS-catcher against the RTL-SDR
-dongle and streams NMEA0183 over UDP to `127.0.0.1:10110` (tunable via `AIS_PPM`, `AIS_GAIN`,
+`omi-ais.service` runs `tools/ais-catcher/AIS-catcher` directly against the RTL-SDR
+dongle and streams NMEA0183 over UDP to `127.0.0.1:10110` (the manual `scripts/start-ais.sh` launcher is tunable via `AIS_PPM`, `AIS_GAIN`,
 `AIS_HOST`, `AIS_PORT` in `config/omi.env`). Signal K's `ais-catcher-udp` piped provider listens
 on that port and turns the AIS sentences into vessel targets under
 `/signalk/v1/api/vessels`.
