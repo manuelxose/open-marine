@@ -2,11 +2,22 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BehaviorSubject } from 'rxjs';
+import {
+  testSignalKConnection,
+  type ConnectionTestResult,
+  type ConnectionTestStatus as TestStatus,
+} from '../../../../data-access/signalk/signalk-connection-test';
+
+const TEST_MESSAGES: Record<ConnectionTestResult, string> = {
+  connected: 'Connected successfully.',
+  timeout: 'Connection timed out after 5 seconds.',
+  unreachable: 'Unable to connect. Check the URL and try again.',
+  'invalid-url': 'Invalid URL format.',
+};
 import { SignalKClientService } from '../../../../data-access/signalk/signalk-client.service';
 import { NetworkStatusService } from '../../../../core/services/network-status.service';
 import { APP_ENVIRONMENT } from '../../../../core/config/app-environment.token';
 
-type TestStatus = 'idle' | 'testing' | 'success' | 'error';
 
 @Component({
   selector: 'app-connection-settings',
@@ -240,41 +251,15 @@ export class ConnectionSettingsComponent {
   readonly testStatus$ = new BehaviorSubject<TestStatus>('idle');
   readonly testMessage$ = new BehaviorSubject<string>('');
 
-  testConnection(): void {
+  async testConnection(): Promise<void> {
     if (this.testStatus$.value === 'testing') return;
 
     this.testStatus$.next('testing');
     this.testMessage$.next('Connecting…');
 
-    const base = this.testUrl.replace(/\/+$/, '');
-    const wsBase = base.startsWith('ws') ? base : `ws://${base}`;
-    const url = `${wsBase}/signalk/v1/stream?subscribe=none`;
-    let ws: WebSocket | null = null;
-
-    const timeout = setTimeout(() => {
-      ws?.close();
-      this.testStatus$.next('error');
-      this.testMessage$.next('Connection timed out after 5 seconds.');
-    }, 5000);
-
-    try {
-      ws = new WebSocket(url);
-      ws.onopen = () => {
-        clearTimeout(timeout);
-        this.testStatus$.next('success');
-        this.testMessage$.next('Connected successfully.');
-        ws?.close();
-      };
-      ws.onerror = () => {
-        clearTimeout(timeout);
-        this.testStatus$.next('error');
-        this.testMessage$.next('Unable to connect. Check the URL and try again.');
-      };
-    } catch {
-      clearTimeout(timeout);
-      this.testStatus$.next('error');
-      this.testMessage$.next('Invalid URL format.');
-    }
+    const result = await testSignalKConnection(this.testUrl);
+    this.testStatus$.next(result === 'connected' ? 'success' : 'error');
+    this.testMessage$.next(TEST_MESSAGES[result]);
   }
 
   private extractWsBase(wsUrl: string): string {

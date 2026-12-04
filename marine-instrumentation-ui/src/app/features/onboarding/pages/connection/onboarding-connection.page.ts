@@ -3,8 +3,19 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { BehaviorSubject } from 'rxjs';
+import {
+  testSignalKConnection,
+  type ConnectionTestResult,
+  type ConnectionTestStatus as TestStatus,
+} from '../../../../data-access/signalk/signalk-connection-test';
 
-type TestStatus = 'idle' | 'testing' | 'success' | 'error';
+const TEST_MESSAGES: Record<ConnectionTestResult, string> = {
+  connected: 'Connected to Signal K server.',
+  timeout: 'Connection timed out after 5 seconds.',
+  unreachable: 'Unable to connect. Check the URL and try again.',
+  'invalid-url': 'Invalid URL format.',
+};
+
 
 @Component({
   selector: 'app-onboarding-connection',
@@ -261,41 +272,15 @@ export class OnboardingConnectionPage {
   readonly testStatus$ = new BehaviorSubject<TestStatus>('idle');
   readonly statusMessage$ = new BehaviorSubject<string>('');
 
-  testConnection(): void {
+  async testConnection(): Promise<void> {
     if (this.testStatus$.value === 'testing') return;
 
     this.testStatus$.next('testing');
     this.statusMessage$.next('Connecting…');
 
-    const url = this.buildWsUrl(this.serverUrl);
-    let ws: WebSocket | null = null;
-
-    const timeout = setTimeout(() => {
-      ws?.close();
-      this.testStatus$.next('error');
-      this.statusMessage$.next('Connection timed out after 5 seconds.');
-    }, 5000);
-
-    try {
-      ws = new WebSocket(url);
-
-      ws.onopen = () => {
-        clearTimeout(timeout);
-        this.testStatus$.next('success');
-        this.statusMessage$.next('Connected to Signal K server.');
-        ws?.close();
-      };
-
-      ws.onerror = () => {
-        clearTimeout(timeout);
-        this.testStatus$.next('error');
-        this.statusMessage$.next('Unable to connect. Check the URL and try again.');
-      };
-    } catch {
-      clearTimeout(timeout);
-      this.testStatus$.next('error');
-      this.statusMessage$.next('Invalid URL format.');
-    }
+    const result = await testSignalKConnection(this.serverUrl);
+    this.testStatus$.next(result === 'connected' ? 'success' : 'error');
+    this.statusMessage$.next(TEST_MESSAGES[result]);
   }
 
   skipWithDemo(): void {
@@ -303,12 +288,6 @@ export class OnboardingConnectionPage {
     this.router.navigate(['/onboarding/vessel'], {
       queryParams: { demo: true },
     });
-  }
-
-  private buildWsUrl(raw: string): string {
-    const base = raw.replace(/\/+$/, '');
-    if (base.includes('/signalk/')) return base;
-    return `${base}/signalk/v1/stream?subscribe=none`;
   }
 
   private defaultServerUrl(): string {

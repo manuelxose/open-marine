@@ -19,7 +19,7 @@ import { PATHS } from '@omi/marine-data-contract';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
 import type { DataPoint } from '../../core/models/datapoint.models';
 import { bearingDegrees, haversineDistanceMeters } from '../../core/calculations/navigation';
-import { SimulationApiError, SimulationApiService, type RunSummary } from './simulation-api.service';
+import { SimulationApiError, SimulationApiService, type RunSummary } from '../../data-access/simulation/simulation-api.service';
 
 export type SimulationTab = 'scenarios' | 'execution' | 'charts' | 'data' | 'history';
 
