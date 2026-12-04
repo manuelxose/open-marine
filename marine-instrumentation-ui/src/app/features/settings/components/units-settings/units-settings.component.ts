@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PreferencesService } from '../../../../services/preferences.service';
+import { PreferencesService } from '../../../../core/preferences/preferences.service';
 
 @Component({
   selector: 'app-units-settings',
@@ -19,7 +19,7 @@ import { PreferencesService } from '../../../../services/preferences.service';
         </div>
         <select
           class="setting-select"
-          [ngModel]="p.speedUnit"
+          [ngModel]="p.units.speed"
           (ngModelChange)="prefs.setSpeedUnit($event)"
         >
           <option value="kn">Knots (kn)</option>
@@ -35,7 +35,7 @@ import { PreferencesService } from '../../../../services/preferences.service';
         </div>
         <select
           class="setting-select"
-          [ngModel]="p.depthUnit"
+          [ngModel]="p.units.depth"
           (ngModelChange)="prefs.setDepthUnit($event)"
         >
           <option value="m">Meters (m)</option>

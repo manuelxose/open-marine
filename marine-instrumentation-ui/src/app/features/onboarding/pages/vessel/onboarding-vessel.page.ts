@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { VesselProfileService } from '../../../../state/vessel/vessel-profile.service';
-import { PreferencesService, type SpeedUnit, type DepthUnit, type ThemeMode } from '../../../../services/preferences.service';
+import { PreferencesService } from '../../../../core/preferences/preferences.service';
+import type { SpeedUnit, DepthUnit, ThemeMode } from '../../../../core/preferences/preferences.schema';
 import { AppStateService } from '../../../../state/app/app-state.service';
 
 @Component({

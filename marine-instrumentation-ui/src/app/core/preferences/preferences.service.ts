@@ -12,6 +12,7 @@ import {
 import { migratePreferences } from './migrations';
 
 const STORAGE_KEY = 'omi-preferences-v2';
+const LEGACY_STORAGE_KEY = 'omi-preferences';
 
 @Injectable({
   providedIn: 'root',
@@ -98,6 +99,10 @@ export class PreferencesService {
     }));
   }
 
+  setShallowThreshold(shallowThreshold: number): void {
+    this.update({ shallowThreshold });
+  }
+
   setMapSourceId(mapSourceId: string): void {
     this.update((current) => ({
       ...current,
@@ -115,21 +120,20 @@ export class PreferencesService {
 
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        const migrated = migratePreferences(parsed);
-        this._prefs$.next(migrated);
-        this.applyTheme(migrated.theme);
-      } else {
-        // Handle legacy key if v2 doesn't exist
-        const legacy = localStorage.getItem('omi-preferences');
-        if (legacy) {
-           const migrated = migratePreferences(JSON.parse(legacy));
-           this._prefs$.next(migrated);
-           this.applyTheme(migrated.theme);
-           // Save to new key
-           this.save(migrated);
-        }
+      const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (!saved && !legacyRaw) return;
+
+      const legacy = legacyRaw ? migratePreferences(JSON.parse(legacyRaw)) : null;
+      let prefs = saved ? migratePreferences(JSON.parse(saved)) : legacy!;
+      if (saved && legacy) {
+        // The retired settings service owned units and the shallow threshold under the legacy key.
+        prefs = { ...prefs, units: legacy.units, shallowThreshold: legacy.shallowThreshold };
+      }
+      this._prefs$.next(prefs);
+      this.applyTheme(prefs.theme);
+      if (legacyRaw) {
+        this.save(prefs);
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
       }
     } catch (e) {
       console.warn('Failed to load preferences, using defaults', e);

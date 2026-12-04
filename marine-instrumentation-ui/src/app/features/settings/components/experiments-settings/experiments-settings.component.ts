@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PreferencesService } from '../../../../core/services/preferences.service';
+import { PreferencesService } from '../../../../core/preferences/preferences.service';
 import { AppToggleComponent } from '../../../../shared/components/app-toggle/app-toggle.component';
 
 @Component({

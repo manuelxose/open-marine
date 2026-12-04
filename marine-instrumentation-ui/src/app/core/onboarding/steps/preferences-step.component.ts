@@ -1,7 +1,8 @@
 import { Component, ChangeDetectionStrategy, inject, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '../../../shared/pipes/translate.pipe';
-import { PreferencesService, type SpeedUnit, type DepthUnit, type ThemeMode } from '../../services/preferences.service';
+import { PreferencesService } from '../../preferences/preferences.service';
+import type { SpeedUnit, DepthUnit, ThemeMode } from '../../preferences/preferences.schema';
 import { LanguageService, type Language } from '../../services/language.service';
 
 @Component({

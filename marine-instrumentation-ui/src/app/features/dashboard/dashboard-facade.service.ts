@@ -13,7 +13,7 @@ import {
   timer,
 } from 'rxjs';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
-import { PreferencesService } from '../../services/preferences.service';
+import { PreferencesService } from '../../core/preferences/preferences.service';
 import { SignalKClientService } from '../../data-access/signalk/signalk-client.service';
 import { NetworkStatusService } from '../../core/services/network-status.service';
 import {
@@ -213,11 +213,11 @@ export class DashboardFacadeService {
     isLoading: this.isLoading$,
   }).pipe(
     map(({ sog, cog, heading, depth, aws, awa, voltage, rpm, prefs, isLoading }) => {
-      const sogMetric = formatSpeed(coerceNumber(sog?.value), prefs.speedUnit);
+      const sogMetric = formatSpeed(coerceNumber(sog?.value), prefs.units.speed);
       const cogMetric = formatAngleDegrees(coerceNumber(cog?.value));
       const headingMetric = formatAngleDegrees(coerceNumber(heading?.value));
-      const depthMetric = formatDepth(coerceNumber(depth?.value), prefs.depthUnit);
-      const awsMetric = formatSpeed(coerceNumber(aws?.value), prefs.speedUnit);
+      const depthMetric = formatDepth(coerceNumber(depth?.value), prefs.units.depth);
+      const awsMetric = formatSpeed(coerceNumber(aws?.value), prefs.units.speed);
       const voltageMetric = formatVoltage(coerceNumber(voltage?.value));
       const rpmMetric = formatRpm(coerceNumber(rpm?.value));
 
@@ -262,7 +262,7 @@ export class DashboardFacadeService {
     isLoading: this.isLoading$,
   }).pipe(
     map(({ fixLabel, position, sog, cog, heading, sogSeries, prefs, isLoading }) => {
-      const sogMetric = formatSpeed(coerceNumber(sog?.value), prefs.speedUnit);
+      const sogMetric = formatSpeed(coerceNumber(sog?.value), prefs.units.speed);
       const cogMetric = formatAngleDegrees(coerceNumber(cog?.value));
       const headingMetric = formatAngleDegrees(coerceNumber(heading?.value));
       const statusTone: StatusTone =
@@ -319,9 +319,9 @@ export class DashboardFacadeService {
     map(({ aws, awa, tws, twd, twa, series, prefs, isLoading }) => ({
       title: 'dashboard.panels.wind',
       metrics: [
-        { ...metric('dashboard.metrics.aws', formatSpeed(coerceNumber(aws?.value), prefs.speedUnit)), series },
+        { ...metric('dashboard.metrics.aws', formatSpeed(coerceNumber(aws?.value), prefs.units.speed)), series },
         metric('dashboard.metrics.awa', formatAngleDegrees(coerceNumber(awa?.value))),
-        metric('dashboard.metrics.tws', formatSpeed(coerceNumber(tws?.value), prefs.speedUnit)),
+        metric('dashboard.metrics.tws', formatSpeed(coerceNumber(tws?.value), prefs.units.speed)),
         metric('dashboard.metrics.twd', formatAngleDegrees(coerceNumber(twd?.value))),
         metric('dashboard.metrics.twa', formatAngleDegrees(coerceNumber(twa?.value))),
       ],
@@ -353,7 +353,7 @@ export class DashboardFacadeService {
       title: 'dashboard.panels.depth',
       metrics: [
         {
-          ...metric('dashboard.metrics.depth', formatDepth(coerceNumber(depth?.value), prefs.depthUnit)),
+          ...metric('dashboard.metrics.depth', formatDepth(coerceNumber(depth?.value), prefs.units.depth)),
           series,
         },
       ],

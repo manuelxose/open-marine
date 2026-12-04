@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PreferencesService } from '../../../../services/preferences.service';
+import { PreferencesService } from '../../../../core/preferences/preferences.service';
 import { ThemeService } from '../../../../core/theme/theme.service';
 
 @Component({
