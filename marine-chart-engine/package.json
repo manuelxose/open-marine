@@ -31,8 +31,6 @@
     "@types/better-sqlite3": "^7.6.13",
     "@types/express": "^5.0.6",
     "@types/multer": "^2.1.0",
-    "@types/node": "^25.0.10",
-    "@types/topojson-client": "^3.1.5",
-    "typescript": "^5.9.3"
+    "@types/topojson-client": "^3.1.5"
   }
 }

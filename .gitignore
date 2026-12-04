@@ -34,10 +34,6 @@ coverage/
 .idea/
 .vscode/*
 !.vscode/settings.json
-!.vscode/extensions.json
-!.vscode/launch.json
-!.vscode/tasks.json
-.vscode/history/
 *.suo
 *.sln.docstates
 *.swp
@@ -47,11 +43,8 @@ coverage/
 
 # OS
 Thumbs.db
-.DS_Store
 *.log
 *.pid
-marine-test-bench/data/
-data/test-bench.sqlite*
 marine-simulation-platform/data/
 
 # Logs
@@ -70,14 +63,10 @@ lerna-debug.log*
 # Temporary files
 *.tmp
 *.bak
-*.swp
-*.swo
-*~
 .cache/
 .turbo/
 
 # Local env files
-.env.local
 
 # Chart cache (generated tiles)
 marine-chart-engine/data/chart-cache/
@@ -86,7 +75,6 @@ marine-chart-engine/resources/
 
 # Signal K runtime data (local)
 signalk-runtime/data/
-.env.*.local
 
 # IDE local files
 .vscode/settings.json.bak
@@ -95,14 +83,11 @@ signalk-runtime/data/
 .idea/shelf
 
 # Firebase
-.firebase/
-.firebaserc
 
 # Generated files
 .generated/
 __pycache__/
 *.py[cod]
-marine-chart-engine/data/chart-cache/
 marine-chart-engine/data/environment/
 marine-chart-engine/data/charts/downloads.local.json
 
@@ -130,3 +115,6 @@ AI_GUIDE.md
 copilot-instructions.md
 .mcp.json
 mcp.json
+
+# Local AI tooling
+.serena/

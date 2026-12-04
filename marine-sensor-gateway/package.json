@@ -12,8 +12,5 @@
     "format": "prettier --write .",
     "test:no-tests": "node -e \"console.log('marine-sensor-gateway has no test suite yet')\"",
     "test:no-tests:reason": "AIS forwarder only; the IMU/GPS/wind publishers are Python under rpi/ and have no TS tests yet"
-  },
-  "devDependencies": {
-    "@types/node": "^20.14.10"
   }
 }

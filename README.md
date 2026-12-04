@@ -45,7 +45,6 @@ Every npm script below was executed on this workstation while consolidating the 
 | `npm run lint` | `lint:workspaces` + `lint:scripts` | PASS, exit 0 |
 | `npm run lint:workspaces` | ESLint per workspace, `tsc --noEmit` for charts | PASS, exit 0 |
 | `npm run lint:scripts` | `node --check` over every `.mjs` in `scripts/` | PASS, exit 0 |
-| `npm run lint:charts` | Type-check the chart engine (no ESLint config yet) | PASS, exit 0 |
 | `npm run format` | Prettier across workspaces | PASS (rewrites files; not run for verification) |
 
 Tests need the native `better-sqlite3` binding. If `npm test` reports `Could not locate the bindings file`, run `npm rebuild better-sqlite3`. The `allowScripts` block in the root `package.json` keeps that build script enabled for `npm ci`.
@@ -116,7 +115,7 @@ Every hardware action was validated only for argument handling, confirmations an
 |---|---|---|
 | `npm run init` | `scripts/init-cross-platform.mjs` → `init.ps1` (Windows) / `init.sh` (Linux) | NA here for a full run: it installs system packages and downloads tools. `node --check` and the launcher dispatch are verified |
 | `npm run migrate:raspberry` / `deploy:raspberry` | `scripts/migrate-to-raspberry-cross-platform.mjs` → the `.ps1`/`.sh` implementations | NA here: needs the target Raspberry Pi |
-| `node scripts/raspberry-dhcp-probe.py` | Probes Raspberry DHCP addresses on the LAN | NA here: needs the LAN and Python |
+| `python scripts/raspberry-dhcp-probe.py` | Probes Raspberry DHCP addresses on the LAN | NA here: needs the LAN and Python |
 
 ## Raspberry Layout
 
