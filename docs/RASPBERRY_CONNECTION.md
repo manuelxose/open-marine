@@ -42,7 +42,6 @@ Running services on the Raspberry:
 | `omi-ais.service` | AIS-catcher (RTL-SDR) -> UDP `10110` -> Signal K AIS targets |
 | `omi-autopilot.service` | Autopilot engine (control + safety); command API on `3990`, boots in STANDBY |
 | `omi-ui.service` | Compiled Angular UI on port `4200` |
-| `omi-test-bench.service` | Isolated virtual test bench; Signal K `3100`, autopilot `3991`, orchestrator `4100` |
 
 ## Banco de pruebas aislado
 

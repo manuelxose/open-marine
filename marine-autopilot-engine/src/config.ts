@@ -1,6 +1,6 @@
 import type { PidConfig } from "./control/pid-controller.js";
 
-export type MotorBackendKind = "sim" | "serial" | "hil" | "gpio" | "can";
+export type MotorBackendKind = "sim" | "serial" | "hil";
 export type SensorBackendKind = "sim" | "signalk";
 
 export interface EngineConfig {
@@ -74,11 +74,11 @@ const str = (key: string, fallback: string): string => {
 };
 
 const backend = (key: string, fallback: MotorBackendKind): MotorBackendKind => {
-  const raw = process.env[key];
-  if (raw === "sim" || raw === "serial" || raw === "hil" || raw === "gpio" || raw === "can") {
-    return raw;
-  }
-  return fallback;
+  const raw = process.env[key]?.trim();
+  if (!raw) return fallback;
+  if (raw === "sim" || raw === "serial" || raw === "hil") return raw;
+  // Fail loudly: silently falling back would leave a boat with an undriven motor.
+  throw new Error(`${key}=${raw} is not supported (use sim | serial | hil)`);
 };
 
 const sensorBackend = (fallback: SensorBackendKind): SensorBackendKind => {

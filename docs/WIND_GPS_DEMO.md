@@ -62,7 +62,7 @@ Install the prepared service after adjusting `User`, `WorkingDirectory`, and
 `ExecStart` if the repository is not in `/home/manu/open-marine`:
 
 ```bash
-sudo cp marine-sensor-gateway/rpi/systemd/omi-wind.service /etc/systemd/system/
+sudo cp deploy/systemd/omi-wind.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now omi-wind.service
 systemctl status omi-wind.service

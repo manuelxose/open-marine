@@ -43,7 +43,7 @@ Install the service after building:
 ```bash
 sudo mkdir -p /var/lib/open-marine/charts /var/lib/open-marine/chart-cache /var/lib/open-marine/chart-uploads
 sudo chown -R manu:manu /var/lib/open-marine
-sudo cp marine-sensor-gateway/rpi/systemd/omi-charts.service /etc/systemd/system/omi-charts.service
+sudo cp deploy/systemd/omi-charts.service /etc/systemd/system/omi-charts.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now omi-charts
 ```

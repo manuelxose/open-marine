@@ -42,7 +42,6 @@ Every npm script below was executed on this workstation while consolidating the 
 | `npm run test:ui` | `marine-instrumentation-ui` headless vitest run | PASS, exit 0 (66 passed, 2 skipped) |
 | `npm run test:autopilot` | `marine-autopilot-engine` PID, safety, HIL, serial tests | PASS, exit 0 (54 tests) |
 | `npm run test:charts` | `marine-chart-engine` build + `node --test` | PASS, exit 0 (70 tests) |
-| `npm run test:test-bench` | Alias of `test:simulation` | PASS, exit 0 |
 | `npm run lint` | `lint:workspaces` + `lint:scripts` | PASS, exit 0 |
 | `npm run lint:workspaces` | ESLint per workspace, `tsc --noEmit` for charts | PASS, exit 0 |
 | `npm run lint:scripts` | `node --check` over every `.mjs` in `scripts/` | PASS, exit 0 |
@@ -53,7 +52,7 @@ Tests need the native `better-sqlite3` binding. If `npm test` reports `Could not
 
 ### Individual builds
 
-`build:contract`, `build:gateway`, `build:simulation`, `build:ui`, `build:autopilot`, `build:charts`, plus the aliases `build:simulator` and `build:test-bench`. All are `npm run build -w <workspace>` wrappers (PASS through `npm run build`).
+`build:contract`, `build:gateway`, `build:simulation`, `build:ui`, `build:autopilot`, `build:charts`. All are `npm run build -w <workspace>` wrappers (PASS through `npm run build`).
 
 ### Services and UI
 
@@ -65,7 +64,7 @@ Tests need the native `better-sqlite3` binding. If `npm test` reports `Could not
 | `npm run stop:signalk` | `docker compose down` in `signalk-runtime/` | NA here (needs Docker) |
 | `npm run logs:signalk` | Follows the Signal K container logs | NA here (needs Docker) |
 | `npm run start:charts` | Chart engine server on 8088 (`npm run build` + `node --watch`) | PASS when started (long-running) |
-| `npm run start:test-bench` / `start:simulation-bench` | Simulation test bench on 4100 | PASS when started (long-running) |
+| `npm run start:simulation-bench` | Simulation test bench on 4100 | PASS when started (long-running) |
 | `npm run start:wind-demo` | Wind/GPS simulation feeding Signal K | NA here (needs a running Signal K at :3000) |
 | `npm run status` | Prints configured services and their reachability | PASS, exit 0 |
 

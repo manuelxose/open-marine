@@ -11,8 +11,6 @@ import { SimSensorSource } from "./sim/sim-sensor-source.js";
 import { SimCourseBridge } from "./sim/sim-course-bridge.js";
 import { PATHS } from "@omi/marine-data-contract";
 import { SerialMotor } from "./actuators/backends/serial-backend.js";
-import { GpioMotor } from "./actuators/backends/gpio-backend.js";
-import { CanMotor } from "./actuators/backends/can-backend.js";
 import { HilMotor } from "./actuators/backends/hil-backend.js";
 
 const log = new Logger("autopilot", process.env.AP_LOG_LEVEL === "debug" ? "debug" : "info");
@@ -72,12 +70,8 @@ const main = async (): Promise<void> => {
       config.hilSessionMs,
       log.child("hil"),
     );
-  } else if (config.motorBackend === "serial") {
-    motor = new SerialMotor({ port: config.serialPort, baud: config.serialBaud }, log.child("serial"));
-  } else if (config.motorBackend === "gpio") {
-    motor = new GpioMotor(log.child("gpio"));
   } else {
-    motor = new CanMotor(log.child("can"));
+    motor = new SerialMotor({ port: config.serialPort, baud: config.serialBaud }, log.child("serial"));
   }
 
   if (config.sensorBackend === "sim") {
