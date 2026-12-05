@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { PATHS } from '@omi/marine-data-contract';
-import { BehaviorSubject, catchError, combineLatest, filter, interval, map, of, startWith, switchMap } from 'rxjs';
+import { BehaviorSubject, auditTime, catchError, combineLatest, filter, interval, map, of, startWith, switchMap } from 'rxjs';
 import { ChartEngineApiService, type EncHazardResponse } from '../../../data-access/chart/chart-engine-api.service';
 import { ChartSettingsService } from '../../../state/chart/chart-settings.service';
 import { DatapointStoreService } from '../../../state/datapoints/datapoint-store.service';
@@ -35,6 +35,8 @@ export class EncDepthAheadService {
       this.store.observe<number>(PATHS.navigation.headingTrue).pipe(startWith(undefined)),
       this.settings.settings$,
     ]).pipe(
+      // Position/speed/course tick at sensor rate; query the engine at most once per 2 s.
+      auditTime(2_000),
       filter(([, position, speed]) =>
         typeof position?.value?.latitude === 'number'
         && typeof position.value.longitude === 'number'
