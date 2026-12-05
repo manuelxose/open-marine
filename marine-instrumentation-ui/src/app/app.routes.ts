@@ -1,7 +1,7 @@
 // Routes configuration
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
-import { onboardingGuard } from './core/guards/onboarding.guard';
+import { onboardingGuard } from './state/app/onboarding.guard';
 
 export const routes: Routes = [
   // Root redirect → chart (default home per DOC_3)
@@ -87,7 +87,7 @@ export const routes: Routes = [
   },
   {
     path: 'settings',
-    loadComponent: () => import('./pages/settings/settings.page').then(m => m.SettingsPage),
+    loadComponent: () => import('./features/settings/pages/settings.page').then(m => m.SettingsPage),
     title: 'Settings',
     canActivate: [onboardingGuard],
   },
@@ -95,13 +95,6 @@ export const routes: Routes = [
     path: 'widgets',
     redirectTo: 'instruments',
     pathMatch: 'full',
-  },
-
-  // Dev-only routes (no guard)
-  {
-    path: 'styleguide',
-    loadComponent: () => import('./features/styleguide/styleguide.page').then(m => m.StyleguidePage),
-    title: 'Styleguide',
   },
 
   // Legend — standalone access from sidebar

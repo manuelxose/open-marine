@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, catchError, map, Observable, tap, throwError } from 'rxjs';
 import { SignalKResourcesService } from '../../data-access/signalk/resources/signalk-resources.service';
 import { SKWaypoint } from '../../data-access/signalk/resources/resource.models';
@@ -8,24 +8,28 @@ export interface Waypoint extends SKWaypoint {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class WaypointStoreService {
+  private skResources = inject(SignalKResourcesService);
+
   private readonly _waypoints = new BehaviorSubject<Map<string, Waypoint>>(new Map());
-  
+
   public readonly waypoints$ = this._waypoints.asObservable().pipe(
-    map(m => Array.from(m.values()).sort((a, b) => {
+    map((m) =>
+      Array.from(m.values()).sort((a, b) => {
         // Sort by timestamp descending if available, else name
         const ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
         const tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
         return tb - ta;
-    }))
+      }),
+    ),
   );
 
   private readonly _loading = new BehaviorSubject<boolean>(false);
   public readonly loading$ = this._loading.asObservable();
 
-  constructor(private skResources: SignalKResourcesService) {
+  constructor() {
     this.loadAll();
   }
 
@@ -35,10 +39,10 @@ export class WaypointStoreService {
       next: (resourceMap) => {
         const map = new Map<string, Waypoint>();
         if (resourceMap) {
-            for (const [id, wp] of Object.entries(resourceMap)) {
-                const normalized = this.normalizeWaypoint({ ...wp, id });
-                map.set(id, normalized);
-            }
+          for (const [id, wp] of Object.entries(resourceMap)) {
+            const normalized = this.normalizeWaypoint({ ...wp, id });
+            map.set(id, normalized);
+          }
         }
         this._waypoints.next(map);
         this._loading.next(false);
@@ -46,30 +50,30 @@ export class WaypointStoreService {
       error: (err) => {
         console.error('Failed to load waypoints', err);
         this._loading.next(false);
-      }
+      },
     });
   }
 
   public createWaypoint(wp: Omit<Waypoint, 'id'>): Observable<string> {
-     // For creation, we might generate a UUID if the server expects us to PUT at a specific ID, 
-     // or POST to collection. 
-     // Signal K Resources API: POST to /resources/waypoints, returns { id: '...' }
-     const payloads = this.buildWaypointPayloadVariants(wp);
+    // For creation, we might generate a UUID if the server expects us to PUT at a specific ID,
+    // or POST to collection.
+    // Signal K Resources API: POST to /resources/waypoints, returns { id: '...' }
+    const payloads = this.buildWaypointPayloadVariants(wp);
 
-     return this.attemptCreateWaypoint(payloads).pipe(
-        map(res => res.id),
-        tap((id) => {
-            const newWp = { ...wp, id, timestamp: new Date().toISOString() };
-            const current = this._waypoints.value;
-            const next = new Map(current);
-            next.set(id, newWp);
-            this._waypoints.next(next);
-        }),
-        catchError((err) => {
-            console.error('Failed to create waypoint', err);
-            return throwError(() => err);
-        })
-     );
+    return this.attemptCreateWaypoint(payloads).pipe(
+      map((res) => res.id),
+      tap((id) => {
+        const newWp = { ...wp, id, timestamp: new Date().toISOString() };
+        const current = this._waypoints.value;
+        const next = new Map(current);
+        next.set(id, newWp);
+        this._waypoints.next(next);
+      }),
+      catchError((err) => {
+        console.error('Failed to create waypoint', err);
+        return throwError(() => err);
+      }),
+    );
   }
 
   public updateWaypoint(id: string, wp: Partial<Waypoint>): void {
@@ -78,7 +82,7 @@ export class WaypointStoreService {
     if (!existing) return;
 
     const updated = { ...existing, ...wp, timestamp: new Date().toISOString() };
-    
+
     // Optimistic local update (or wait for confirmation?)
     // Let's do optimistic for better UI, revert on error.
     const next = new Map(current);
@@ -93,32 +97,32 @@ export class WaypointStoreService {
         const reverted = new Map(this._waypoints.value);
         reverted.set(id, existing); // Put back original
         this._waypoints.next(reverted);
-      }
+      },
     });
   }
 
   public deleteWaypoint(id: string): void {
-      const current = this._waypoints.value;
-      if (!current.has(id)) return;
+    const current = this._waypoints.value;
+    if (!current.has(id)) return;
 
-      const next = new Map(current);
-      next.delete(id);
-      this._waypoints.next(next);
+    const next = new Map(current);
+    next.delete(id);
+    this._waypoints.next(next);
 
-      this.skResources.deleteResource('waypoints', id).subscribe({
-          error: (err) => {
-              console.error('Failed to delete waypoint', err);
-              // Revert
-              const reverted = new Map(this._waypoints.value);
-              const original = current.get(id);
-              if (original) reverted.set(id, original);
-              this._waypoints.next(reverted);
-          }
-      });
+    this.skResources.deleteResource('waypoints', id).subscribe({
+      error: (err) => {
+        console.error('Failed to delete waypoint', err);
+        // Revert
+        const reverted = new Map(this._waypoints.value);
+        const original = current.get(id);
+        if (original) reverted.set(id, original);
+        this._waypoints.next(reverted);
+      },
+    });
   }
 
   public getWaypoint(id: string): Waypoint | undefined {
-      return this._waypoints.value.get(id);
+    return this._waypoints.value.get(id);
   }
 
   private buildWaypointPayload(wp: Partial<Waypoint>): SKWaypoint {
@@ -192,7 +196,7 @@ export class WaypointStoreService {
           return this.attemptCreateWaypoint(payloads, index + 1);
         }
         return throwError(() => err);
-      })
+      }),
     );
   }
 
@@ -207,7 +211,7 @@ export class WaypointStoreService {
           return this.attemptSetWaypoint(id, payloads, index + 1);
         }
         return throwError(() => err);
-      })
+      }),
     );
   }
 
@@ -235,6 +239,11 @@ export class WaypointStoreService {
   }
 
   private isBadRequest(err: unknown): boolean {
-    return !!err && typeof err === 'object' && 'status' in err && (err as { status?: number }).status === 400;
+    return (
+      !!err &&
+      typeof err === 'object' &&
+      'status' in err &&
+      (err as { status?: number }).status === 400
+    );
   }
 }

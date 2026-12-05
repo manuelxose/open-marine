@@ -2,10 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { PATHS } from '@omi/marine-data-contract';
 import { BehaviorSubject, catchError, combineLatest, filter, interval, map, of, startWith, switchMap } from 'rxjs';
 import { ChartEngineApiService, type EncHazardResponse } from '../../../data-access/chart/chart-engine-api.service';
-import { ChartSettingsService } from '../../chart/services/chart-settings.service';
+import { ChartSettingsService } from '../../../state/chart/chart-settings.service';
 import { DatapointStoreService } from '../../../state/datapoints/datapoint-store.service';
 import { AlarmStoreService } from '../../../state/alarms/alarm-store.service';
-import { AlarmSeverity } from '../../../state/alarms/alarm.models';
+import { AlarmSeverity } from '../../../core/models/alarm.models';
 
 export interface EncDepthAheadState {
   status: 'idle' | 'safe' | 'danger' | 'unavailable';

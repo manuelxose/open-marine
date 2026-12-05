@@ -1,0 +1,336 @@
+<div class="page-container">
+  <header class="page-header">
+    <h1>{{ 'nav.resources' | translate }}</h1>
+    <div class="header-actions">
+      <app-button variant="ghost" (click)="showGuide = !showGuide" title="Info">
+        <app-icon name="info" size="18"></app-icon>
+      </app-button>
+      @if (viewMode === 'list') {
+        <app-button variant="secondary" (click)="viewMode = 'import'">
+          <app-icon name="arrow-up" size="18"></app-icon> Import GPX
+        </app-button>
+      }
+    </div>
+  </header>
+
+  <!-- INFO GUIDE -->
+  @if (showGuide) {
+    <div class="guide-panel">
+      <h3 class="guide-title">{{ 'resources.guide.title' | translate }}</h3>
+      <div class="guide-sections">
+        <div class="guide-section">
+          <strong>{{ 'resources.guide.waypoint_title' | translate }}</strong>
+          <p>{{ 'resources.guide.waypoint_desc' | translate }}</p>
+        </div>
+        <div class="guide-section">
+          <strong>{{ 'resources.guide.route_title' | translate }}</strong>
+          <p>{{ 'resources.guide.route_desc' | translate }}</p>
+        </div>
+        <div class="guide-section">
+          <strong>{{ 'resources.guide.track_title' | translate }}</strong>
+          <p>{{ 'resources.guide.track_desc' | translate }}</p>
+        </div>
+        <div class="guide-section">
+          <strong>{{ 'resources.guide.navigate_title' | translate }}</strong>
+          <p>{{ 'resources.guide.navigate_desc' | translate }}</p>
+        </div>
+      </div>
+      <app-button variant="ghost" (click)="dismissGuide()">{{
+        'resources.guide.dismiss' | translate
+      }}</app-button>
+    </div>
+  }
+
+  @if (viewMode === 'list') {
+    <div class="tabs">
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'waypoints'"
+        (click)="activeTab = 'waypoints'"
+      >
+        Waypoints
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'routes'"
+        (click)="activeTab = 'routes'"
+      >
+        Routes
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'tracks'"
+        (click)="activeTab = 'tracks'"
+      >
+        Tracks
+      </button>
+    </div>
+  }
+
+  <div class="content-area">
+    <!-- WAYPOINTS TAB -->
+    @if (activeTab === 'waypoints') {
+      @if (viewMode === 'list') {
+        <div class="tab-content">
+          <div class="tab-actions">
+            <app-button (click)="startCreateWaypoint()">
+              <app-icon name="plus" size="18"></app-icon> New Waypoint
+            </app-button>
+          </div>
+          @if (facade.waypoints$ | async; as waypoints) {
+            @if (waypoints.length > 0) {
+              <div class="track-list">
+                @for (wp of waypoints; track wp) {
+                  <div class="track-row">
+                    <div
+                      class="track-info"
+                      (click)="startEditWaypoint(wp.id, waypoints)"
+                      style="cursor: pointer"
+                    >
+                      <div class="track-name">{{ wp.name || 'Unnamed' }}</div>
+                      <div class="track-meta">{{ formatPosition(wp) }}</div>
+                    </div>
+                    <div class="row-actions">
+                      <app-button
+                        variant="ghost"
+                        (click)="facade.navigateToWaypoint(wp.id)"
+                        title="Navigate"
+                      >
+                        <app-icon name="compass" size="16"></app-icon>
+                      </app-button>
+                      <app-button
+                        variant="ghost"
+                        (click)="facade.deleteWaypoint(wp.id)"
+                        title="Delete"
+                      >
+                        <app-icon name="trash" size="16"></app-icon>
+                      </app-button>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="empty-state">No waypoints yet.</div>
+            }
+          }
+        </div>
+      }
+      @if (viewMode === 'create-waypoint' || viewMode === 'edit-waypoint') {
+        <div class="form-container">
+          <h3>{{ viewMode === 'create-waypoint' ? 'Create Waypoint' : 'Edit Waypoint' }}</h3>
+          <app-waypoint-form
+            [initialValue]="editingWaypointFormValue"
+            [editMode]="viewMode === 'edit-waypoint'"
+            (save)="handleSaveWaypoint($event)"
+            (cancel)="viewMode = 'list'"
+          ></app-waypoint-form>
+        </div>
+      }
+    }
+
+    <!-- ROUTES TAB -->
+    @if (activeTab === 'routes') {
+      @if (viewMode === 'list') {
+        <div class="tab-content">
+          <div class="tab-actions">
+            <app-button (click)="startCreateRoute()">
+              <app-icon name="plus" size="18"></app-icon>
+              {{ 'resources.new_route' | translate }}
+            </app-button>
+          </div>
+          @if (facade.routes$ | async; as routes) {
+            @if (routes.length > 0) {
+              <div class="track-list">
+                @for (route of routes; track trackByRouteId($index, route)) {
+                  <div class="track-row">
+                    <div class="track-info">
+                      <div class="track-name">{{ route.name || 'Unnamed route' }}</div>
+                      <div class="track-meta">
+                        {{ routeWaypointCount(route) }} WP
+                        @if (route.totalDistanceNm) {
+                          <span>
+                            &middot; {{ route.totalDistanceNm | number: '1.1-1' }} NM</span
+                          >
+                        }
+                      </div>
+                    </div>
+                    <div class="row-actions">
+                      <app-button
+                        variant="ghost"
+                        (click)="facade.navigateToRoute(route.id)"
+                        title="Navigate"
+                      >
+                        <app-icon name="compass" size="16"></app-icon>
+                      </app-button>
+                      <app-button variant="ghost" (click)="startEditRoute(route)" title="Edit">
+                        <app-icon name="edit" size="16"></app-icon>
+                      </app-button>
+                      <app-button
+                        variant="ghost"
+                        (click)="facade.deleteRoute(route.id)"
+                        title="Delete"
+                      >
+                        <app-icon name="trash" size="16"></app-icon>
+                      </app-button>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="empty-state">No routes yet. Create one from your waypoints.</div>
+            }
+          }
+        </div>
+      }
+      <!-- CREATE / EDIT ROUTE -->
+      @if (viewMode === 'create-route' || viewMode === 'edit-route') {
+        <div class="form-container">
+          <h3>
+            {{
+              viewMode === 'create-route'
+                ? ('resources.create_route' | translate)
+                : ('resources.edit_route' | translate)
+            }}
+          </h3>
+          <div class="route-form">
+            <label class="route-form-label">{{ 'resources.route_name' | translate }}</label>
+            <input
+              class="input-control"
+              [value]="editingRouteName"
+              (input)="onRouteNameInput($event)"
+              [placeholder]="'resources.route_name' | translate"
+            />
+            @if (facade.waypoints$ | async; as waypoints) {
+              @if (waypoints.length > 0) {
+                <div class="route-wp-picker">
+                  <label class="route-form-label">{{
+                    'resources.select_waypoints' | translate
+                  }}</label>
+                  @for (wp of waypoints; track wp) {
+                    <div class="route-wp-row">
+                      <label class="route-wp-check">
+                        <input
+                          type="checkbox"
+                          [checked]="isWaypointSelected(wp.id)"
+                          (change)="toggleRouteWaypoint(wp)"
+                        />
+                        <span>{{ wp.name || 'Unnamed' }}</span>
+                        <span class="track-meta">{{ formatPosition(wp) }}</span>
+                      </label>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="track-meta">{{ 'resources.no_waypoints' | translate }}</p>
+              }
+            }
+            <div class="route-form-actions">
+              <app-button variant="secondary" (click)="viewMode = 'list'">{{
+                'resources.cancel' | translate
+              }}</app-button>
+              <app-button
+                variant="primary"
+                (click)="saveRoute()"
+                [disabled]="!canSaveRoute()"
+                >{{ 'resources.save' | translate }}</app-button
+              >
+            </div>
+          </div>
+        </div>
+      }
+    }
+
+    <!-- TRACKS TAB -->
+    @if (activeTab === 'tracks') {
+      @if (viewMode === 'list') {
+        <div class="tab-content">
+          @if (facade.isRecordingTrack$ | async; as recording) {
+            <div class="track-controls">
+              <div class="track-status">
+                <span class="status-dot" [class.active]="recording"></span>
+                <span>{{ recording ? 'Recording track...' : 'Not recording' }}</span>
+              </div>
+              <div class="track-actions">
+                @if (!recording) {
+                  <app-button variant="primary" (click)="facade.startTrackRecording()"
+                    >Start Recording</app-button
+                  >
+                }
+                @if (recording) {
+                  <app-button variant="secondary" (click)="facade.stopTrackRecording()"
+                    >Stop</app-button
+                  >
+                }
+                @if (recording) {
+                  <app-button variant="ghost" (click)="facade.discardTrack()"
+                    >Discard</app-button
+                  >
+                }
+              </div>
+            </div>
+          }
+          @if (facade.currentTrack$ | async; as currentTrack) {
+            @if (currentTrack.length > 1) {
+              <div class="track-save">
+                <div class="track-save-info">
+                  <div class="track-points">{{ currentTrack.length }} points captured</div>
+                </div>
+                <div class="track-save-actions">
+                  <input
+                    class="input-control"
+                    [value]="trackName"
+                    (input)="onTrackNameInput($event)"
+                    placeholder="Track name"
+                  />
+                  <app-button
+                    variant="primary"
+                    (click)="saveTrack()"
+                    [disabled]="!trackName.trim()"
+                    >Save Track</app-button
+                  >
+                  <app-button variant="ghost" (click)="facade.discardTrack()"
+                    >Discard</app-button
+                  >
+                </div>
+              </div>
+            }
+          }
+          @if (facade.tracks$ | async; as tracks) {
+            @if (tracks.length > 0) {
+              <div class="track-list">
+                @for (track of tracks; track trackByTrackId($index, track)) {
+                  <div class="track-row">
+                    <div class="track-info">
+                      <div class="track-name">{{ track.name || 'Unnamed track' }}</div>
+                      <div class="track-meta">{{ trackPointCount(track) }} pts</div>
+                    </div>
+                    <app-button
+                      variant="ghost"
+                      (click)="facade.deleteTrack(track.id)"
+                      title="Delete"
+                    >
+                      <app-icon name="trash" size="16"></app-icon>
+                    </app-button>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="empty-state">No saved tracks yet.</div>
+            }
+          }
+        </div>
+      }
+    }
+
+    <!-- IMPORT -->
+    @if (viewMode === 'import') {
+      <div class="form-container">
+        <h3>Import GPX</h3>
+        <app-gpx-import
+          (importData)="handleImport($event)"
+          (cancelImport)="viewMode = 'list'"
+        ></app-gpx-import>
+      </div>
+    }
+  </div>
+</div>

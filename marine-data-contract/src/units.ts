@@ -6,6 +6,8 @@ export const UNITS = {
   current: "A",
 } as const;
 
+export const KNOTS_TO_METERS_PER_SECOND = 0.514444;
+
 export const degToRad = (degrees: number): number => {
   return (degrees * Math.PI) / 180;
 };
@@ -15,9 +17,9 @@ export const radToDeg = (radians: number): number => {
 };
 
 export const knotsToMetersPerSecond = (knots: number): number => {
-  return knots * 0.514444;
+  return knots * KNOTS_TO_METERS_PER_SECOND;
 };
 
 export const metersPerSecondToKnots = (metersPerSecond: number): number => {
-  return metersPerSecond / 0.514444;
+  return metersPerSecond / KNOTS_TO_METERS_PER_SECOND;
 };

@@ -1,39 +1,38 @@
 import { Injectable, inject } from '@angular/core';
 import { DatapointStoreService } from '../datapoints/datapoint-store.service';
 import { SignalKClientService } from '../../data-access/signalk/signalk-client.service';
-import { PATHS } from '@omi/marine-data-contract';
+import { PATHS, type PublishedAutopilotState } from '@omi/marine-data-contract';
 import { map, Observable, shareReplay } from 'rxjs';
 
-export type AutopilotState = 'standby' | 'auto' | 'wind' | 'route' | 'fault';
+export type AutopilotState = PublishedAutopilotState;
 
 const AUTOPILOT_PATHS = {
-  state: PATHS.steering?.autopilot?.state ?? 'steering.autopilot.state',
-  fault: PATHS.steering?.autopilot?.fault ?? 'steering.autopilot.fault',
-  windHazard: PATHS.steering?.autopilot?.windHazard ?? 'steering.autopilot.windHazard',
-  noGo: PATHS.steering?.autopilot?.noGo ?? 'steering.autopilot.noGo',
-  engaged: PATHS.steering?.autopilot?.engaged ?? 'steering.autopilot.engaged',
+  state: PATHS.steering.autopilot.state,
+  fault: PATHS.steering.autopilot.fault,
+  windHazard: PATHS.steering.autopilot.windHazard,
+  noGo: PATHS.steering.autopilot.noGo,
+  engaged: PATHS.steering.autopilot.engaged,
   targetHeadingTrue:
-    PATHS.steering?.autopilot?.target?.headingTrue ?? 'steering.autopilot.target.headingTrue',
+    PATHS.steering.autopilot.target.headingTrue,
   targetHeadingMagnetic:
-    PATHS.steering?.autopilot?.target?.headingMagnetic ?? 'steering.autopilot.target.headingMagnetic',
+    PATHS.steering.autopilot.target.headingMagnetic,
   targetWindAngleApparent:
-    PATHS.steering?.autopilot?.target?.windAngleApparent ??
-    'steering.autopilot.target.windAngleApparent',
+    PATHS.steering.autopilot.target.windAngleApparent,
   targetRudderAngle:
-    PATHS.steering?.autopilot?.target?.rudderAngle ?? 'steering.autopilot.target.rudderAngle',
+    PATHS.steering.autopilot.target.rudderAngle,
   motorCurrent:
-    PATHS.steering?.autopilot?.drive?.motorCurrent ?? 'steering.autopilot.drive.motorCurrent',
-  rudderAngle: PATHS.steering?.rudderAngle ?? 'steering.rudderAngle',
+    PATHS.steering.autopilot.drive.motorCurrent,
+  rudderAngle: PATHS.steering.rudderAngle,
   batteryVoltage:
-    PATHS.electrical?.batteries?.house?.voltage ?? 'electrical.batteries.house.voltage',
+    PATHS.electrical.batteries.house.voltage,
   routeActiveLeg:
-    PATHS.steering?.autopilot?.route?.activeLeg ?? 'steering.autopilot.route.activeLeg',
+    PATHS.steering.autopilot.route.activeLeg,
   routeLength:
-    PATHS.steering?.autopilot?.route?.length ?? 'steering.autopilot.route.length',
+    PATHS.steering.autopilot.route.length,
   routeComplete:
-    PATHS.steering?.autopilot?.route?.complete ?? 'steering.autopilot.route.complete',
+    PATHS.steering.autopilot.route.complete,
   routeWaypoints:
-    PATHS.steering?.autopilot?.route?.waypoints ?? 'steering.autopilot.route.waypoints',
+    PATHS.steering.autopilot.route.waypoints,
 } as const;
 
 export { AUTOPILOT_PATHS };

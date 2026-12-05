@@ -1,6 +1,6 @@
 import type { StyleSpecification } from 'maplibre-gl';
-import { buildEncVectorTileStyle } from '../../features/chart/layers/enc-style';
-import type { EncLayerConfig } from '../../features/chart/services/chart-settings.service';
+import { buildEncVectorTileStyle } from './enc-style';
+import type { EncLayerConfig } from '../../state/chart/chart-settings.service';
 import type { EngineChartSource } from './chart-engine-api.service';
 import type { PackageManifest } from './chart-remote-catalog.service';
 

@@ -1,0 +1,66 @@
+<div class="cal-overlay" (click)="close.emit()">
+  <div
+    class="cal"
+    (click)="$event.stopPropagation()"
+    role="dialog"
+    aria-label="Autopilot calibration"
+  >
+    <header class="cal__head">
+      <h2>Calibration</h2>
+      <button class="cal__x" (click)="close.emit()" aria-label="Close">✕</button>
+    </header>
+
+    <div class="cal__body">
+      <section class="cal__group">
+        <h3>PID</h3>
+        <div class="cal__grid">
+          @for (f of pidFields; track f) {
+            <label class="cal__field">
+              <span class="cal__label">{{ f.label }}</span>
+              <input type="number" [step]="f.step" [(ngModel)]="model[f.key]" />
+              <span class="cal__hint">{{ f.hint }}</span>
+            </label>
+          }
+        </div>
+      </section>
+
+      <section class="cal__group">
+        <h3>Limits</h3>
+        <div class="cal__grid">
+          @for (f of limitFields; track f) {
+            <label class="cal__field">
+              <span class="cal__label">{{ f.label }}</span>
+              <input type="number" [step]="f.step" [(ngModel)]="model[f.key]" />
+              <span class="cal__hint">{{ f.hint }}</span>
+            </label>
+          }
+        </div>
+      </section>
+
+      <section class="cal__group">
+        <h3>Dock-side test</h3>
+        @if (!isStandby()) {
+          <p class="cal__note">⚠ Disengage to STANDBY to jog the helm.</p>
+        }
+        <div class="cal__jog">
+          <button [disabled]="!isStandby()" (click)="facade.driveTest('port', 2)">
+            ◀ JOG PORT
+          </button>
+          <button [disabled]="!isStandby()" (click)="facade.driveTest('stbd', 2)">
+            JOG STBD ▶
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <footer class="cal__foot">
+      <button class="cal__estop" (click)="facade.emergencyStop()">■ EMERGENCY STOP</button>
+      <div class="cal__actions">
+        <button class="cal__reset" (click)="reset()">Reset defaults</button>
+        <button class="cal__save" [disabled]="saving()" (click)="save()">
+          {{ saving() ? 'Saving…' : 'Apply' }}
+        </button>
+      </div>
+    </footer>
+  </div>
+</div>

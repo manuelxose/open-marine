@@ -230,7 +230,7 @@ Si no responde:
 ssh omi-raspberry-cable
 ```
 
-Los scripts aceptan `-SshHost omi-raspberry-cable` cuando sea necesario.
+Todos los comandos aceptan `--ssh-host omi-raspberry-cable` cuando sea necesario (`npm run pico2 -- <area> <action> --ssh-host omi-raspberry-cable`).
 
 ## 10. Secuencia completa para probar el motor
 
@@ -241,7 +241,7 @@ Los scripts aceptan `-SshHost omi-raspberry-cable` cuando sea necesario.
 3. Consultar estado:
 
 ```powershell
-.\scripts\pico2-motor.ps1 -Action Status
+npm run pico2 -- motor status
 ```
 
 Debe mostrar:
@@ -258,7 +258,7 @@ fault=
 6. Ejecutar la prueba del E-stop:
 
 ```powershell
-.\scripts\pico2\motor-safety-test.ps1 -Seconds 15
+npm run pico2 -- motor safety-test --seconds 15
 ```
 
 El script exige inicialmente `estop_raw=0`. Después hay que pulsar el E-stop
@@ -267,7 +267,7 @@ dentro del tiempo indicado y debe detectar `estop_raw=1`.
 7. Conectar el sensor de corriente, dejar el motor detenido y calibrar:
 
 ```powershell
-.\scripts\pico2\motor-current-calibrate.ps1 -VoltsPerAmp 0.040 -LimitAmps 10
+npm run pico2 -- motor current-calibrate --volts-per-amp 0.040 --limit-amps 10
 ```
 
 `0.040` es solo un ejemplo. Sustituirlo por el valor real de la ficha técnica.
@@ -282,44 +282,44 @@ dentro del tiempo indicado y debe detectar `estop_raw=1`.
 6. Activar el perfil de comisionado:
 
 ```powershell
-.\scripts\pico2-motor.ps1 -Action Deploy -Profile motor-commissioning
+npm run pico2 -- motor deploy --profile motor-commissioning
 ```
 
 7. Verificar preflight:
 
 ```powershell
-.\scripts\pico2\motor-preflight.ps1 -Profile motor-commissioning
+npm run pico2 -- motor preflight --profile motor-commissioning
 ```
 
 8. Probar un pulso de un segundo al 10 %:
 
 ```powershell
-.\scripts\pico2\motor-pulse.ps1 -Direction starboard
+npm run pico2 -- motor pulse --direction starboard
 ```
 
 9. Esperar a parada completa y probar el otro sentido:
 
 ```powershell
-.\scripts\pico2\motor-pulse.ps1 -Direction port
+npm run pico2 -- motor pulse --direction port
 ```
 
 10. Si ambos sentidos son correctos, probar la rampa:
 
 ```powershell
-.\scripts\pico2\motor-ramp.ps1 -Direction starboard
-.\scripts\pico2\motor-ramp.ps1 -Direction port
+npm run pico2 -- motor ramp --direction starboard
+npm run pico2 -- motor ramp --direction port
 ```
 
 11. Comprobar telemetría de corriente durante un pulso:
 
 ```powershell
-.\scripts\pico2\motor-current-test.ps1
+npm run pico2 -- motor current-test
 ```
 
 12. Finalizar siempre con:
 
 ```powershell
-.\scripts\pico2\led-off.ps1
+npm run pico2 -- led off
 ```
 
 Comprobar con multímetro que GP15 queda a 0 V.
@@ -341,12 +341,12 @@ No intercambiar cables con el circuito energizado.
 
 | Script | Acción | Final seguro |
 | --- | --- | --- |
-| `led-off.ps1` | Envía parada inmediata `X` y consulta estado | PWM=0 |
-| `led-on.ps1 -Duty N` | Mantiene GP15 a `N` % hasta `Ctrl+C` | Envía `X` al salir |
-| `led-fade.ps1 -Seconds N` | Tres ciclos suaves 0→100→0 | PWM=0 |
-| `led-steps.ps1 -Seconds N` | Escalones 0/10/25/50/75/100 % | PWM=0 |
-| `led-blink.ps1` | Diez parpadeos de 500 ms | PWM=0 |
-| `watchdog-test.ps1` | Deja de enviar heartbeat y verifica corte en 500 ms | Fallo enclavado/PWM=0 |
+| `npm run pico2 -- led off` | Envía parada inmediata `X` y consulta estado | PWM=0 |
+| `npm run pico2 -- led on --duty N` | Mantiene GP15 a `N` % hasta `Ctrl+C` | Envía `X` al salir |
+| `npm run pico2 -- led fade --seconds N` | Tres ciclos suaves 0→100→0 | PWM=0 |
+| `npm run pico2 -- led steps --seconds N` | Escalones 0/10/25/50/75/100 % | PWM=0 |
+| `npm run pico2 -- led blink` | Diez parpadeos de 500 ms | PWM=0 |
+| `npm run pico2 -- watchdog test` | Deja de enviar heartbeat y verifica corte en 500 ms | Fallo enclavado/PWM=0 |
 
 No ejecutar estos scripts con el MD30C conectado a un motor energizado.
 
@@ -354,12 +354,12 @@ No ejecutar estos scripts con el MD30C conectado a un motor energizado.
 
 | Script | Acción |
 | --- | --- |
-| `motor-safety-test.ps1` | Comprueba NC seguro y después apertura al pulsar E-stop; guarda la verificación |
-| `motor-current-calibrate.ps1` | Promedia ADC con motor parado y guarda cero, sensibilidad y límite |
-| `motor-preflight.ps1 -Profile ...` | Exige perfil exacto y `ready=1`; no mueve el motor |
-| `motor-pulse.ps1 -Direction ...` | 10 % durante 1 s y parada |
-| `motor-ramp.ps1 -Direction ...` | 2/4/6/8/10 %, 0,8 s por escalón, con pausas |
-| `motor-current-test.ps1` | Gira al 10 % durante 1 s y captura corriente mientras gira |
+| `npm run pico2 -- motor safety-test` | Comprueba NC seguro y después apertura al pulsar E-stop; guarda la verificación |
+| `npm run pico2 -- motor current-calibrate` | Promedia ADC con motor parado y guarda cero, sensibilidad y límite |
+| `npm run pico2 -- motor preflight --profile P` | Exige perfil exacto y `ready=1`; no mueve el motor |
+| `npm run pico2 -- motor pulse --direction D` | 10 % durante 1 s y parada |
+| `npm run pico2 -- motor ramp --direction D` | 2/4/6/8/10 %, 0,8 s por escalón, con pausas |
+| `npm run pico2 -- motor current-test` | Gira al 10 % durante 1 s y captura corriente mientras gira |
 
 Los scripts de movimiento requieren confirmación interna
 `--confirm-motor-safe`, bloqueo exclusivo del puerto y parada en error o
@@ -369,12 +369,12 @@ Los scripts de movimiento requieren confirmación interna
 
 | Script | Acción |
 | --- | --- |
-| `bench-motor-preflight.ps1` | Verifica perfil exacto, comunicación, heartbeat, límites y PWM=0 sin mover |
-| `bench-motor-pulse.ps1` | Pulso configurable de 1-20 % y 50-1000 ms; exige confirmación |
-| `bench-motor-direction-test.ps1` | 5 %/800 ms en ambos sentidos con 3 s de pausa |
-| `bench-motor-ramp.ps1` | 2/4/6/8/10 %, 800 ms por escalón y pausa segura |
-| `bench-motor-stop.ps1` | Repite parada y comprueba `enabled=drive=pwm_output=0` |
-| `bench-motor-watchdog-test.ps1` | Corta el heartbeat, mide el corte y muestra PASS/FAIL |
+| `npm run pico2 -- bench preflight` | Verifica perfil exacto, comunicación, heartbeat, límites y PWM=0 sin mover |
+| `npm run pico2 -- bench pulse` | Pulso configurable de 1-20 % y 50-1000 ms; exige confirmación |
+| `npm run pico2 -- bench direction-test` | 5 %/800 ms en ambos sentidos con 3 s de pausa |
+| `npm run pico2 -- bench ramp` | 2/4/6/8/10 %, 800 ms por escalón y pausa segura |
+| `npm run pico2 -- bench stop` | Repite parada y comprueba `enabled=drive=pwm_output=0` |
+| `npm run pico2 -- watchdog bench-test` | Corta el heartbeat, mide el corte y muestra PASS/FAIL |
 
 Este perfil no usa GP26 y muestra `current=unavailable`. Es únicamente para un
 motor DC pequeño, fijo y sin carga. Los detalles y la secuencia exacta están en
@@ -385,7 +385,7 @@ el README de `marine-autopilot-engine/pico2`.
 El orquestador común es:
 
 ```powershell
-.\scripts\pico2-motor.ps1 -Action ACCION
+npm run pico2 -- <area> <action>   (see the top of this guide)
 ```
 
 Acciones principales:
@@ -411,12 +411,12 @@ real. No pertenece a `marine-simulation-platform`.
 
 | Script | Acción |
 | --- | --- |
-| `hil-start.ps1 -ConfirmPhysicalMotor` | Preflight `hil-motor`, bloqueo USB y arranque en Standby |
-| `hil-engage.ps1` | Engancha el piloto en modo compass e inicia la sesión física |
-| `hil-heading-change.ps1 -Degrees N` | Modifica el rumbo objetivo ±N grados |
-| `hil-disengage.ps1` | Vuelve a Standby y para el motor |
-| `hil-stop.ps1` | Termina proceso HIL y fuerza PWM=0 |
-| `hil-control.ps1 -Action status` | Consulta si el proceso está activo |
+| `npm run pico2 -- hil start --confirm-physical-motor` | Preflight `hil-motor`, bloqueo USB y arranque en Standby |
+| `npm run pico2 -- hil engage` | Engancha el piloto en modo compass e inicia la sesión física |
+| `npm run pico2 -- hil heading-change --degrees N` | Modifica el rumbo objetivo ±N grados |
+| `npm run pico2 -- hil disengage` | Vuelve a Standby y para el motor |
+| `npm run pico2 -- hil stop` | Termina proceso HIL y fuerza PWM=0 |
+| `npm run pico2 -- hil status` | Consulta si el proceso está activo |
 
 `Degrees` son grados de rumbo objetivo, no grados mecánicos del motor.
 
@@ -431,28 +431,28 @@ HIL:
 Secuencia:
 
 ```powershell
-.\scripts\pico2-motor.ps1 -Action Deploy -Profile hil-motor
-.\scripts\pico2\motor-preflight.ps1 -Profile hil-motor
-.\scripts\pico2\hil-start.ps1 -ConfirmPhysicalMotor
-.\scripts\pico2\hil-engage.ps1
-.\scripts\pico2\hil-heading-change.ps1 -Degrees 10
-.\scripts\pico2\hil-disengage.ps1
-.\scripts\pico2\hil-stop.ps1
+npm run pico2 -- motor deploy --profile hil-motor
+npm run pico2 -- motor preflight --profile hil-motor
+npm run pico2 -- hil start --confirm-physical-motor
+npm run pico2 -- hil engage
+npm run pico2 -- hil heading-change --degrees 10
+npm run pico2 -- hil disengage
+npm run pico2 -- hil stop
 ```
 
 ### 11.5 Piloto real
 
 | Script | Acción |
 | --- | --- |
-| `autopilot-hardware-start.ps1 -ConfirmMotorSafe` | Exige perfil `production`, sensores reales y arranca en Standby |
-| `autopilot-hardware-stop.ps1` | Detiene el piloto y fuerza PWM=0 |
+| `npm run pico2 -- production start --confirm-physical-motor` | Exige perfil `production`, sensores reales y arranca en Standby |
+| `npm run pico2 -- production stop` | Detiene el piloto y fuerza PWM=0 |
 
 Antes del arranque final:
 
 ```powershell
-.\scripts\pico2-motor.ps1 -Action Deploy -Profile production
-.\scripts\pico2\motor-preflight.ps1 -Profile production
-.\scripts\pico2\autopilot-hardware-start.ps1 -ConfirmMotorSafe
+npm run pico2 -- motor deploy --profile production
+npm run pico2 -- motor preflight --profile production
+npm run pico2 -- production start --confirm-physical-motor
 ```
 
 El arranque no engancha automáticamente el piloto. La orden AUTO o el cambio
@@ -547,9 +547,9 @@ E-stop y corriente calibrados.
 Falta verificar el E-stop, calibrar corriente o instalar de nuevo el perfil:
 
 ```powershell
-.\scripts\pico2\motor-safety-test.ps1
-.\scripts\pico2\motor-current-calibrate.ps1 -VoltsPerAmp VALOR_REAL
-.\scripts\pico2-motor.ps1 -Action Deploy -Profile motor-commissioning
+npm run pico2 -- motor safety-test
+npm run pico2 -- motor current-calibrate --volts-per-amp VALOR_REAL
+npm run pico2 -- motor deploy --profile motor-commissioning
 ```
 
 ### `estop_raw=1` con E-stop liberado

@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HistoryPoint } from '../../state/datapoints/datapoint.models';
+import { HistoryPoint } from '../models/datapoint.models';
 
 interface HistoryRecord extends HistoryPoint {
   path: string;

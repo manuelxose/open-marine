@@ -1,4 +1,7 @@
-import { MapLibreEngineService, environmentPopupDetails } from './maplibre-engine.service';
+import type maplibregl from 'maplibre-gl';
+import { MapLibreEngineService } from './maplibre-engine.service';
+import { MapLibreEnvironmentOverlays } from './maplibre-environment-overlays';
+import { environmentPopupDetails } from './environment-popup';
 
 interface FakeMap {
   loaded: boolean;
@@ -20,21 +23,21 @@ interface MapLibreEngineHarness {
   map: FakeMap;
   mapReady: boolean;
   styleGeneration: number;
-  styleReadyGeneration: number;
-  initializedStyleGeneration: number;
   styleInitFrames: Set<number>;
   styleInitIdle: number | null;
   styleInitTimer: ReturnType<typeof setTimeout> | null;
+  environment: MapLibreEnvironmentOverlays;
+  cancelFrame(handle: number): void;
+  beginStyleChange(): void;
+}
+
+/** Private state of the overlay manager that the tests seed and inspect. */
+interface OverlaysHarness {
   weatherApplyFrame: number | null;
   environmentApplyFrame: number | null;
   weatherLayers: Map<string, { tileUrl: string | null; visible: boolean }>;
   environmentVectors: Map<string, { dataUrl: string | null; visible: boolean }>;
-  activeParticleLayers: Map<string, { setOpacity(opacity: number): void }>;
   weatherOpacity: number;
-  cancelFrame(handle: number): void;
-  applyWeatherOverlays(generation: number): void;
-  applyEnvironmentVectors(generation: number): void;
-  beginStyleChange(): void;
 }
 
 const fakeMap = (): FakeMap => ({
@@ -58,41 +61,50 @@ const fakeMap = (): FakeMap => ({
   },
 });
 
+const createOverlays = (map: FakeMap) => {
+  const state = { generation: 20, ready: 19 };
+  const overlays = new MapLibreEnvironmentOverlays({
+    map: () => map as unknown as maplibregl.Map,
+    styleGeneration: () => state.generation,
+    canMutateStyle: (generation = state.generation) =>
+      generation === state.generation && generation === state.ready,
+    requestFrame: () => 0,
+    cancelFrame: () => undefined,
+  });
+  const harness = overlays as unknown as OverlaysHarness;
+  harness.weatherLayers = new Map([
+    ['wind', { tileUrl: 'http://localhost/weather/{z}/{x}/{y}.png', visible: true }],
+  ]);
+  return { overlays, harness, state };
+};
+
 const createEngine = (map: FakeMap) => {
   const engine = Object.create(MapLibreEngineService.prototype) as MapLibreEngineHarness;
   engine.map = map;
   engine.mapReady = false;
   engine.styleGeneration = 20;
-  engine.styleReadyGeneration = 19;
-  engine.initializedStyleGeneration = 0;
   engine.styleInitFrames = new Set<number>();
   engine.styleInitIdle = null;
   engine.styleInitTimer = null;
-  engine.weatherApplyFrame = null;
-  engine.environmentApplyFrame = null;
-  engine.weatherLayers = new Map([
-    ['wind', { tileUrl: 'http://localhost/weather/{z}/{x}/{y}.png', visible: true }],
-  ]);
-  engine.environmentVectors = new Map();
-  engine.activeParticleLayers = new Map();
-  engine.weatherOpacity = 0.6;
+  engine.environment = createOverlays(map).overlays;
+  engine.cancelFrame = () => undefined;
   return engine;
 };
 
 describe('MapLibre style generation guards', () => {
   it('does not mutate sources before style.load or for a stale generation', () => {
     const map = fakeMap();
-    const engine = createEngine(map);
+    const { overlays, state } = createOverlays(map);
 
-    engine.applyWeatherOverlays(20);
+    overlays.applyWeatherOverlays(20);
     expect(map.sources.size).toBe(0);
 
     map.loaded = true;
-    engine.applyWeatherOverlays(19);
+    overlays.applyWeatherOverlays(19);
     expect(map.sources.size).toBe(0);
 
-    engine.styleReadyGeneration = 20;
-    engine.applyWeatherOverlays(20);
+    state.ready = 20;
+    overlays.applyWeatherOverlays(20);
     expect(map.sources.has('weather-wind')).toBe(true);
     expect(map.layers.has('weather-wind-layer')).toBe(true);
   });
@@ -100,25 +112,25 @@ describe('MapLibre style generation guards', () => {
   it('invalidates twenty consecutive style changes without retaining overlay frames', () => {
     const map = fakeMap();
     const engine = createEngine(map);
-    engine.cancelFrame = () => undefined;
+    const overlays = engine.environment as unknown as OverlaysHarness;
 
     for (let index = 0; index < 20; index++) {
-      engine.weatherApplyFrame = index + 1;
-      engine.environmentApplyFrame = index + 21;
+      overlays.weatherApplyFrame = index + 1;
+      overlays.environmentApplyFrame = index + 21;
       engine.beginStyleChange();
     }
 
     expect(engine.styleGeneration).toBe(40);
-    expect(engine.weatherApplyFrame).toBeNull();
-    expect(engine.environmentApplyFrame).toBeNull();
+    expect(overlays.weatherApplyFrame).toBeNull();
+    expect(overlays.environmentApplyFrame).toBeNull();
   });
 
   it('renders standard meteorological wind barbs and wave-height symbols', () => {
     const map = fakeMap();
-    const engine = createEngine(map);
+    const { overlays, harness, state } = createOverlays(map);
     map.loaded = true;
-    engine.styleReadyGeneration = 20;
-    engine.environmentVectors = new Map([
+    state.ready = 20;
+    harness.environmentVectors = new Map([
       ['seaTemperature', { dataUrl: '/temperature.geojson', visible: true }],
       ['wind', { dataUrl: '/wind.geojson', visible: true }],
       ['currents', { dataUrl: '/currents.geojson', visible: true }],
@@ -127,7 +139,7 @@ describe('MapLibre style generation guards', () => {
       ['encDepth', { dataUrl: '/depth-overlay.geojson', visible: true }],
     ]);
 
-    engine.applyEnvironmentVectors(20);
+    overlays.applyEnvironmentVectors(20);
 
     for (const id of ['seaTemperature', 'currents', 'waves']) {
       const field = map.addedLayers.find((layer) => layer.id === `environment-${id}-layer`);
@@ -178,16 +190,16 @@ describe('MapLibre style generation guards', () => {
 
   it('updates marine mask and ENC depth opacity using their actual layer types', () => {
     const map = fakeMap();
-    const engine = createEngine(map);
+    const { overlays, harness, state } = createOverlays(map);
     map.loaded = true;
-    engine.styleReadyGeneration = 20;
-    engine.environmentVectors = new Map([
+    state.ready = 20;
+    harness.environmentVectors = new Map([
       ['marineMask', { dataUrl: '/marine-mask.geojson', visible: true }],
       ['encDepth', { dataUrl: '/depth-overlay.geojson', visible: true }],
     ]);
-    engine.applyEnvironmentVectors(20);
+    overlays.applyEnvironmentVectors(20);
 
-    (engine as unknown as MapLibreEngineService).setWeatherOpacity(0.5);
+    overlays.setWeatherOpacity(0.5);
 
     expect(map.paintUpdates).toContainEqual({
       layerId: 'environment-marineMask-layer',

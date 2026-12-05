@@ -43,7 +43,7 @@ Install the service after building:
 ```bash
 sudo mkdir -p /var/lib/open-marine/charts /var/lib/open-marine/chart-cache /var/lib/open-marine/chart-uploads
 sudo chown -R manu:manu /var/lib/open-marine
-sudo cp marine-sensor-gateway/rpi/systemd/omi-charts.service /etc/systemd/system/omi-charts.service
+sudo cp deploy/systemd/omi-charts.service /etc/systemd/system/omi-charts.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now omi-charts
 ```
@@ -69,7 +69,7 @@ journalctl -u omi-charts -f
 - `GET /charts/:chartId/raster/{z}/{x}/{y}.png`
 - `GET /charts/:chartId/vector/{z}/{x}/{y}.pbf`
 - `GET /bathymetry/emodnet/{z}/{x}/{y}.png`
-- `GET /packages/ria-vigo`
+- `GET /catalog/packages/ria-vigo`
 - `GET /environment/catalog`
 - `GET /environment/:layerId/times`
 - `GET /environment/:layerId/:time.geojson`
@@ -99,7 +99,7 @@ Jobs are in-memory and report `queued`, `running`, `completed`, or `failed`. The
 
 ## Ria de Vigo preset
 
-`GET /packages/ria-vigo` exposes the fixed bounds `[-9.05, 42.05, -8.40, 42.40]`, covering the inner ria, Cies, approaches and Baiona. IHM P2-P5 are selected automatically by zoom and remain online-only. EMODnet is marked offline-capable under its CC BY 4.0 product policy and can be captured with the resumable area-download endpoint or imported from an official DTM extract. OpenSeaMap remains online-only; import a legally obtained local seamark extract for its offline equivalent.
+`GET /catalog/packages/ria-vigo` exposes the fixed bounds `[-9.05, 42.05, -8.40, 42.40]`, covering the inner ria, Cies, approaches and Baiona. IHM P2-P5 are selected automatically by zoom and remain online-only. EMODnet is marked offline-capable under its CC BY 4.0 product policy and can be captured with the resumable area-download endpoint or imported from an official DTM extract. OpenSeaMap remains online-only; import a legally obtained local seamark extract for its offline equivalent.
 
 Imported local sources are added dynamically and returned by `GET /charts`. Bulk area caching is rejected for providers marked online-only; this includes IHM and the public OpenSeaMap tile service.
 

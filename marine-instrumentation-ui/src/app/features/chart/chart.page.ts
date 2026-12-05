@@ -26,11 +26,14 @@ import { DatapointStoreService } from '../../state/datapoints/datapoint-store.se
 import { AisStoreService } from '../../state/ais/ais-store.service';
 import { PlaybackStoreService } from '../../state/playback/playback-store.service';
 import { MapLibreEngineService } from './services/maplibre-engine.service';
-import { createCoalescedMapEffect, createCoalescedConfigEffect } from './services/coalesced-map-effects';
+import {
+  createCoalescedMapEffect,
+  createCoalescedConfigEffect,
+} from './services/coalesced-map-effects';
 import {
   ChartSettingsService,
   DEFAULT_VESSEL_TYPE_COLORS,
-} from './services/chart-settings.service';
+} from '../../state/chart/chart-settings.service';
 
 // Components
 import { ChartCanvasComponent } from './components/chart-canvas/chart-canvas.component';
@@ -38,7 +41,10 @@ import { MapControlsComponent } from './components/map-controls/map-controls.com
 
 import { QuickInstrumentsComponent } from './components/quick-instruments/quick-instruments.component';
 import { LeftPanelComponent } from './components/left-panel/left-panel.component';
-import { ChartManagerComponent, type ManagerSection } from './components/chart-manager/chart-manager.component';
+import {
+  ChartManagerComponent,
+  type ManagerSection,
+} from './components/chart-manager/chart-manager.component';
 import type { AreaSelectionMode } from './components/chart-source-catalog/chart-source-catalog.component';
 import type { AreaGeometry } from '../../data-access/chart/chart-remote-catalog.service';
 import { APP_ENVIRONMENT } from '../../core/config/app-environment.token';
@@ -52,8 +58,8 @@ import { ChartLegendComponent } from '../chart-legend/chart-legend.component';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { AutopilotChartControlComponent } from '../autopilot/components/autopilot-chart-control/autopilot-chart-control.component';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
-import { SimulationRunBannerComponent } from '../../ui/layout/simulation-run-banner/simulation-run-banner.component';
-import { MeteoWidgetComponent } from '../../ui/instruments/meteo-widget/meteo-widget.component';
+import { SimulationRunBannerComponent } from '../diagnostics/components/simulation-run-banner/simulation-run-banner.component';
+import { MeteoWidgetComponent } from '../instruments/widgets/meteo-widget/meteo-widget.component';
 
 // Utils & Types
 import {
@@ -69,12 +75,8 @@ import {
   bearingDistanceNm,
   metersPerSecondToKnots,
   toDegrees,
-} from '../../state/calculations/navigation';
-import {
-  ChartImportRequestVm,
-  ChartLeftPanelTab,
-  MapOrientation,
-} from './types/chart-vm';
+} from '../../core/calculations/navigation';
+import { ChartImportRequestVm, ChartLeftPanelTab, MapOrientation } from './types/chart-vm';
 import { FeatureCollection, LineString, Point } from 'geojson';
 import { RouteFeatureCollection, WaypointFeatureCollection } from './types/chart-geojson';
 import {
@@ -83,7 +85,10 @@ import {
   PlaybackState,
 } from '../../state/playback/playback.models';
 import { AisTarget } from '../../core/models/ais.model';
-import { DEFAULT_CHART_SOURCE_ID, IHM_WMS_CHART_SOURCE_ID } from '../../data-access/chart/chart-sources';
+import {
+  DEFAULT_CHART_SOURCE_ID,
+  IHM_WMS_CHART_SOURCE_ID,
+} from '../../data-access/chart/chart-sources';
 import { EncDepthAheadService } from '../alarms/services/enc-depth-ahead.service';
 import { ChartEngineApiService } from '../../data-access/chart/chart-engine-api.service';
 import { AlarmStoreService } from '../../state/alarms/alarm-store.service';
@@ -121,719 +126,8 @@ const INITIAL_PLAYBACK_STATE: PlaybackState = {
     MeteoWidgetComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div
-      class="chart-page"
-      [class.fullscreen]="isFullscreen()"
-      [class.left-panel-open]="leftPanelOpen()"
-    >
-      <!-- Map Canvas -->
-      <app-chart-canvas *ngIf="canvasVm$ | async as vm" class="chart-map" [vm]="vm" />
-
-      <app-chart-top-bar *ngIf="topBarVm$ | async as vm" class="chart-top-bar-host" [vm]="vm" />
-
-      <!-- ZONA: Top Left - Map Controls -->
-      <div class="chart-zone chart-zone--top-left">
-        <app-map-controls
-          [orientation]="orientation()"
-          [canCenter]="(controlsVm$ | async)?.canCenter ?? false"
-          [autoCenter]="(controlsVm$ | async)?.autoCenter ?? false"
-          [mapSourceId]="(controlsVm$ | async)?.sourceId ?? 'osm-raster'"
-          [anchorWatchActive]="anchorWatchActive()"
-          [showOpenSeaMap]="(controlsVm$ | async)?.showOpenSeaMap ?? false"
-          [showAisTracks]="showAisTracksSignal()"
-          [measureActive]="measurementActive()"
-          [addWaypointModeActive]="addWaypointMode()"
-          [hasActiveWaypoint]="hasActiveWaypoint()"
-          [panelOpen]="leftPanelOpen()"
-          [settingsPanelOpen]="chartManagerOpen()"
-          [environmentPanelActive]="chartManagerOpen() && chartManagerStartSection() === 'environment'"
-          (zoomIn)="handleZoomIn()"
-          (zoomOut)="handleZoomOut()"
-          (centerOnVessel)="handleCenterAndFollow()"
-          (toggleOrientation)="handleToggleOrientation()"
-          (addWaypoint)="handleAddWaypoint()"
-          (toggleBaseLayer)="handleToggleBaseLayer()"
-          (toggleOpenSeaMap)="handleToggleOpenSeaMap()"
-          (toggleAisTracks)="handleToggleAisTracks()"
-          (toggleMeasure)="handleToggleMeasure()"
-          (deleteActiveWaypoint)="handleDeleteActiveWaypoint()"
-          (toggleAnchorWatch)="handleToggleAnchorWatch()"
-          (togglePanel)="handleToggleLeftPanel()"
-          (toggleSettingsPanel)="handleToggleSettingsPanel()"
-          (openEnvironmentPanel)="handleOpenEnvironmentPanel()"
-        />
-      </div>
-
-      <!-- ZONA: Top Right - Alarm Badge + simulation run indicator -->
-      <div class="chart-zone chart-zone--top-right">
-        <app-alarm-status-widget />
-        <app-simulation-run-banner variant="chip" />
-      </div>
-
-      <!-- ZONA: Top Center - Autopilot control overlay -->
-      <div class="chart-zone chart-zone--autopilot">
-        <app-autopilot-chart-control />
-      </div>
-
-      <!-- ZONA: Left Panel (M2) -->
-      <div class="chart-zone chart-zone--left-panel">
-        <app-left-panel
-          [isOpen]="leftPanelOpen()"
-          [activeTab]="leftPanelTab()"
-          [waypointVm]="(waypointVm$ | async) ?? null"
-          [routesVm]="(routesVm$ | async) ?? null"
-          [aisTargets]="aisTargets()"
-          [selectedAisMmsi]="selectedAisMmsi()"
-          [aisSortBy]="aisSortBy()"
-          (toggleOpen)="handleToggleLeftPanel()"
-          (tabChange)="handleLeftPanelTabChange($event)"
-          (selectAisTarget)="handleSelectAisTarget($event)"
-          (aisSortByChange)="handleAisSortChange($event)"
-          (selectWaypoint)="handleSelectWaypoint($event)"
-          (renameWaypoint)="handleRenameWaypoint($event)"
-          (deleteWaypoint)="handleDeleteWaypoint($event)"
-          (navigateWaypoint)="handleNavigateToWaypoint($event)"
-          (clearActiveWaypoint)="handleClearActiveWaypoint()"
-          (exportWaypointsGpx)="handleExportWaypointsGpx()"
-          (exportRouteGpx)="handleExportRouteGpx()"
-          (followTarget)="handleFollowAisTarget($event)"
-        />
-      </div>
-
-      <!-- ZONA: Bottom Right - Quick Instruments -->
-      <div class="chart-zone chart-zone--bottom-right">
-        <app-quick-instruments
-          [sog]="sog() ?? null"
-          [cog]="cog() ?? null"
-          [hdg]="hdg() ?? null"
-          [depth]="depth() ?? null"
-          [aws]="aws() ?? null"
-          [awa]="awa() ?? null"
-          [depthUnit]="depthUnit()"
-          [speedUnit]="speedUnit()"
-          (openDrawer)="handleOpenInstruments()"
-        />
-      </div>
-
-      <!-- ZONA: Bottom Center - Playback (M8) -->
-      <div class="chart-zone chart-zone--bottom-center" *ngIf="isPlaybackActive()">
-        <app-playback-bar
-          [state]="playbackState()"
-          (togglePlay)="handlePlaybackToggle()"
-          (stop)="handlePlaybackStop()"
-          (seek)="handlePlaybackSeek($event)"
-          (speedChange)="handlePlaybackSpeed($event)"
-          (skipForward)="handlePlaybackSkipForward()"
-          (skipBackward)="handlePlaybackSkipBackward()"
-        />
-      </div>
-
-      <!-- Fullscreen Toggle (FAB) -->
-      <app-fullscreen-toggle
-        class="fullscreen-fab"
-        [isFullscreen]="isFullscreen()"
-        (toggle)="handleToggleFullscreen()"
-      />
-
-      <!-- Instruments Drawer (M6) -->
-      <app-instruments-drawer
-        [isOpen]="showInstruments()"
-        [widgets]="instrumentWidgets()"
-        [data]="instrumentData()"
-        [depthUnit]="depthUnit()"
-        (close)="showInstruments.set(false)"
-        (reorder)="handleInstrumentReorder($event)"
-        (configure)="handleInstrumentConfigure()"
-      />
-
-      <!-- AIS Details Modal -->
-      <div
-        *ngIf="selectedAisTarget()"
-        class="ais-details-overlay"
-        (click)="handleCloseAisDetails()"
-      >
-        <app-ais-target-details
-          [target]="selectedAisTarget()!"
-          (close)="handleCloseAisDetails()"
-          class="ais-details-modal"
-          (click)="$event.stopPropagation()"
-        />
-      </div>
-
-      <button
-        class="weather-btn"
-        [class.weather-btn--active]="showWeather()"
-        [attr.aria-expanded]="showWeather()"
-        (click)="toggleWeather()"
-        aria-label="Open quick weather forecast"
-        title="Weather"
-      >
-        <app-icon name="sun" [size]="20" />
-      </button>
-
-      @if (showWeather()) {
-        <section class="weather-panel" aria-label="Quick weather forecast">
-          <button type="button" class="weather-panel__close" aria-label="Close weather" (click)="showWeather.set(false)">
-            <app-icon name="close" [size]="18" />
-          </button>
-          <app-meteo-widget variant="map" />
-        </section>
-      }
-
-      <app-chart-manager
-        [open]="chartManagerOpen()"
-        [startSection]="chartManagerStartSection()"
-        [vm]="(controlsVm$ | async) ?? null"
-        [selectedPackageGeometry]="selectedPackageGeometry()"
-        (close)="chartManagerOpen.set(false)"
-        (selectSource)="handleSelectChartSource($event)"
-        (importChart)="handleImportChart($event)"
-        (deleteChart)="handleDeleteChart($event)"
-        (refreshCatalog)="handleRefreshCatalog()"
-        (viewCoverage)="handleViewCoverage($event)"
-        (previewArea)="handlePreviewArea($event)"
-        (safetyDepthChange)="handleSafetyDepthChange($event)"
-        (requestAreaSelection)="handleAreaSelectionRequest($event)"
-        (requestWeatherAreaSelection)="handleWeatherAreaSelectionRequest($event)"
-        (selectPackage)="handleSelectPackage($event)"
-      />
-
-      @if (areaSelectionMode(); as selectionMode) {
-        <div class="area-selection-help" role="status">
-          <div>
-            <strong>{{ selectionMode === 'rectangle' ? 'Select two corners' : 'Tap vertices on the map' }}</strong>
-            <small>
-              @if (areaSelectionPurpose() === 'weather') {
-                The weather layer will reload with an adaptive high-density grid.
-              } @else {
-                {{ selectionMode === 'polygon' ? 'Use Finish after at least three points.' : 'The package assistant reopens automatically.' }}
-              }
-            </small>
-          </div>
-          @if (selectionMode === 'polygon') {
-            <button type="button" (click)="finishAreaSelection()">Finish</button>
-          }
-          <button type="button" (click)="cancelAreaSelection()">Cancel</button>
-        </div>
-      }
-
-      <!-- Chart Legend: "?" button + fullscreen modal -->
-      <button
-        class="legend-btn"
-        (click)="showLegend.set(!showLegend())"
-        [attr.aria-label]="'legend.open_button' | translate"
-        [attr.aria-expanded]="showLegend()"
-        title="Chart Legend"
-      >
-        <app-icon name="info" [size]="22" class="legend-btn-icon" />
-      </button>
-
-      <app-chart-legend [isOpen]="showLegend()" (close)="showLegend.set(false)" />
-    </div>
-  `,
-  styles: [
-    `
-      :host {
-        display: block;
-        height: 100%;
-        width: 100%;
-      }
-
-      .chart-page {
-        --chart-top-bar-height: 48px;
-        --chart-top-controls-offset: calc(
-          var(--chart-top-bar-height) + (var(--chart-edge-gap) * 0.25)
-        );
-        --chart-left-panel-anchor: 48px;
-        --chart-left-panel-width: 340px;
-
-        position: relative;
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
-        background: var(--gb-bg-canvas);
-
-        &.fullscreen {
-          position: fixed;
-          inset: 0;
-          z-index: var(--z-fullscreen, 100);
-        }
-      }
-
-      .chart-map {
-        position: absolute;
-        inset: 0;
-        z-index: var(--z-map);
-      }
-
-      .chart-top-bar-host {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        z-index: calc(var(--z-map-controls) + 1);
-        animation: chart-zone-enter-slide-down 0.35s var(--ease-out) both;
-      }
-
-      // ═══════════════════════════════════════════════
-      // FLOATING ZONES
-      // ═══════════════════════════════════════════════
-
-      .chart-zone {
-        position: absolute;
-        z-index: var(--z-map-controls);
-        pointer-events: none;
-
-        > * {
-          pointer-events: auto;
-        }
-      }
-
-      // TOP LEFT: Map Controls
-      .chart-zone--top-left {
-        top: var(--chart-top-controls-offset);
-        left: var(--chart-edge-gap);
-        z-index: var(--z-chart-panels);
-        animation: chart-zone-enter 0.4s var(--ease-out) both;
-        animation-delay: 0.1s;
-      }
-
-      // TOP RIGHT: Alarm badge (next to fullscreen FAB)
-      .chart-zone--top-right {
-        top: var(--chart-top-controls-offset);
-        right: calc(var(--chart-edge-gap) + 52px);
-        z-index: calc(var(--z-chart-panels) + 2);
-        animation: chart-zone-enter-right 0.35s var(--ease-out) both;
-        animation-delay: 0.15s;
-      }
-
-      // TOP CENTER: Autopilot control overlay
-      .chart-zone--autopilot {
-        top: var(--chart-top-controls-offset);
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: calc(var(--z-chart-panels) + 2);
-        animation: chart-zone-enter 0.4s var(--ease-out) both;
-        animation-delay: 0.18s;
-      }
-
-      @media (max-width: 768px) {
-        .chart-zone--autopilot {
-          left: auto;
-          right: var(--chart-edge-gap);
-          top: calc(var(--chart-top-controls-offset) + 44px);
-          transform: none;
-        }
-      }
-
-      // LEFT PANEL: Floating tabs panel
-      .chart-zone--left-panel {
-        top: var(--chart-top-controls-offset);
-        bottom: var(--chart-edge-gap);
-        left: calc(var(--chart-edge-gap) + var(--chart-left-panel-anchor));
-        z-index: var(--z-chart-panels);
-        animation: chart-zone-enter 0.4s var(--ease-out) both;
-        animation-delay: 0.2s;
-        display: flex;
-        flex-direction: column;
-      }
-
-      .chart-zone--left-panel > app-left-panel {
-        display: block;
-        flex: 1 1 auto;
-        min-height: 0;
-      }
-
-      // BOTTOM RIGHT: Quick Instruments
-      .chart-zone--bottom-right {
-        bottom: var(--chart-edge-gap);
-        right: var(--chart-edge-gap);
-        z-index: var(--z-chart-panels);
-        animation: chart-zone-enter-bottom 0.5s var(--ease-out) both;
-        animation-delay: 0.3s;
-      }
-
-      // BOTTOM CENTER: Playback Bar
-      .chart-zone--bottom-center {
-        bottom: var(--chart-edge-gap);
-        left: 50%;
-        transform: translateX(-50%);
-        width: min(720px, calc(100% - 400px));
-        z-index: var(--z-chart-panels);
-        animation: chart-zone-enter-bottom 0.4s var(--ease-out) both;
-      }
-
-      // SETTINGS PANEL: Below map controls on the left
-      .chart-zone--settings-panel {
-        top: var(--chart-top-controls-offset);
-        left: calc(var(--chart-edge-gap) + 48px);
-        bottom: var(--chart-edge-gap);
-        z-index: calc(var(--z-chart-panels) + 1);
-        animation: chart-zone-enter 0.3s var(--ease-out) both;
-        pointer-events: auto;
-      }
-
-      // ═══════════════════════════════════════════════
-      // FULLSCREEN FAB
-      // ═══════════════════════════════════════════════
-
-      .fullscreen-fab {
-        position: absolute;
-        top: var(--chart-top-controls-offset);
-        right: var(--chart-edge-gap);
-        z-index: var(--z-chart-panels);
-        transition: all var(--duration-normal) var(--ease-out);
-        animation: chart-zone-enter 0.3s var(--ease-out) both;
-        animation-delay: 0.35s;
-
-        @media (max-width: 768px) {
-          right: var(--chart-edge-gap);
-          top: auto;
-          bottom: calc(var(--chart-edge-gap) + 200px);
-        }
-      }
-
-      // ═══════════════════════════════════════════════
-      // AIS DETAILS MODAL
-      // ═══════════════════════════════════════════════
-
-      .ais-details-modal {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        z-index: var(--z-chart-modals);
-        max-width: 420px;
-        width: 90%;
-        max-height: min(80vh, 600px);
-        border-radius: 14px;
-        border: 1px solid var(--chart-overlay-border);
-        background: var(--chart-overlay-bg);
-        backdrop-filter: var(--chart-overlay-blur);
-        box-shadow: var(--chart-overlay-shadow);
-        overflow: hidden;
-        animation: modal-enter 0.3s var(--ease-out) both;
-      }
-
-      .ais-details-overlay {
-        position: absolute;
-        inset: 0;
-        z-index: var(--z-chart-modals);
-        background: color-mix(in srgb, #000 28%, transparent);
-        backdrop-filter: blur(2px);
-        -webkit-backdrop-filter: blur(2px);
-        pointer-events: auto;
-      }
-
-      // ═══════════════════════════════════════════════
-      // ENTRANCE ANIMATIONS
-      // ═══════════════════════════════════════════════
-
-      @keyframes chart-zone-enter {
-        from {
-          opacity: 0;
-          transform: translateX(-12px);
-        }
-        to {
-          opacity: 1;
-          transform: translateX(0);
-        }
-      }
-
-      @keyframes chart-zone-enter-slide-down {
-        from {
-          opacity: 0;
-          transform: translateY(-10px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-
-      @keyframes chart-zone-enter-top {
-        from {
-          opacity: 0;
-          transform: translateX(-50%) translateY(-10px);
-        }
-        to {
-          opacity: 1;
-          transform: translateX(-50%) translateY(0);
-        }
-      }
-
-      @keyframes chart-zone-enter-right {
-        from {
-          opacity: 0;
-          transform: translateX(12px);
-        }
-        to {
-          opacity: 1;
-          transform: translateX(0);
-        }
-      }
-
-      @keyframes chart-zone-enter-bottom {
-        from {
-          opacity: 0;
-          transform: translateY(12px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-
-      @keyframes modal-enter {
-        from {
-          opacity: 0;
-          transform: translate(-50%, -50%) scale(0.92);
-        }
-        to {
-          opacity: 1;
-          transform: translate(-50%, -50%) scale(1);
-        }
-      }
-
-      // ═══════════════════════════════════════════════
-      // LEGEND BUTTON
-      // ═══════════════════════════════════════════════
-
-      .legend-btn {
-        position: absolute;
-        bottom: var(--chart-edge-gap);
-        left: var(--chart-edge-gap);
-        z-index: var(--z-chart-panels);
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        border: 1px solid var(--chart-overlay-border, rgba(255, 255, 255, 0.12));
-        background: var(--chart-overlay-bg, rgba(46, 52, 64, 0.85));
-        backdrop-filter: var(--chart-overlay-blur, blur(12px));
-        color: var(--gb-text-value);
-        font-size: 1.1rem;
-        font-weight: bold;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: var(--chart-overlay-shadow, 0 2px 8px rgba(0, 0, 0, 0.3));
-        transition: all 0.2s ease;
-        pointer-events: auto;
-        animation: chart-zone-enter-bottom 0.5s var(--ease-out) both;
-        animation-delay: 0.4s;
-
-        &:hover {
-          background: color-mix(
-            in srgb,
-            var(--chart-overlay-bg, rgba(46, 52, 64, 0.85)) 80%,
-            white
-          );
-          transform: scale(1.1);
-          border-color: rgba(74, 144, 217, 0.5);
-        }
-      }
-
-      .legend-btn-icon {
-        font-family: 'Space Grotesk', sans-serif;
-        font-weight: 700;
-        line-height: 1;
-      }
-
-      .weather-btn {
-        position: absolute;
-        bottom: var(--chart-edge-gap);
-        left: calc(var(--chart-edge-gap) + 48px);
-        z-index: var(--z-chart-panels);
-        width: 44px;
-        height: 44px;
-        border-radius: var(--radius-full);
-        border: 1px solid var(--chart-overlay-border);
-        background: var(--chart-overlay-bg);
-        backdrop-filter: var(--chart-overlay-blur);
-        color: var(--gb-text-value);
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: var(--chart-overlay-shadow);
-        pointer-events: auto;
-        transition: all var(--duration-fast) var(--ease-out);
-
-        &:hover,
-        &.weather-btn--active {
-          color: var(--gb-data-warn);
-          border-color: var(--gb-border-active);
-          background: color-mix(in srgb, var(--chart-overlay-bg) 82%, var(--gb-data-warn));
-        }
-      }
-
-      .environment-btn {
-        position: absolute;
-        bottom: calc(var(--chart-edge-gap) + 144px);
-        left: var(--chart-edge-gap);
-        z-index: var(--z-chart-panels);
-        width: 40px;
-        height: 40px;
-        display: grid;
-        place-items: center;
-        border: 1px solid var(--chart-overlay-border);
-        border-radius: var(--radius-full);
-        color: var(--gb-text-value);
-        background: var(--chart-overlay-bg);
-        box-shadow: var(--chart-overlay-shadow);
-        backdrop-filter: var(--chart-overlay-blur);
-        cursor: pointer;
-
-        &:hover,
-        &.environment-btn--active {
-          color: var(--gb-tick-reference);
-          border-color: var(--gb-border-active);
-          background: var(--gb-bg-glass-active);
-        }
-      }
-
-      .environment-panel-host {
-        position: absolute;
-        top: calc(var(--chart-top-bar-height) + var(--chart-edge-gap) + 44px);
-        right: var(--chart-edge-gap);
-        height: calc(100vh - var(--chart-top-bar-height) - var(--chart-edge-gap) - 214px);
-        z-index: calc(var(--z-chart-panels) + 4);
-        pointer-events: auto;
-      }
-
-      .weather-panel {
-        position: absolute;
-        top: calc(var(--chart-top-bar-height) + var(--chart-edge-gap));
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: calc(var(--z-chart-panels) + 3);
-        width: min(1040px, calc(100% - (var(--chart-edge-gap) * 2)));
-        height: min(420px, calc(100% - var(--chart-top-bar-height) - (var(--chart-edge-gap) * 2)));
-        max-height: calc(100% - var(--chart-top-bar-height) - (var(--chart-edge-gap) * 2));
-        overflow: auto;
-        border: 1px solid var(--chart-overlay-border);
-        border-radius: var(--radius-lg);
-        background: var(--chart-overlay-bg);
-        backdrop-filter: var(--chart-overlay-blur);
-        box-shadow: var(--chart-overlay-shadow);
-        pointer-events: auto;
-        animation: chart-zone-enter-right .25s var(--ease-out) both;
-      }
-
-      .weather-panel__close {
-        position: absolute;
-        top: var(--space-2);
-        right: var(--space-2);
-        z-index: 2;
-        width: 44px;
-        height: 44px;
-        display: grid;
-        place-items: center;
-        border: 1px solid var(--gb-border-panel);
-        border-radius: var(--radius-full);
-        color: var(--gb-text-value);
-        background: var(--gb-bg-glass);
-        cursor: pointer;
-      }
-
-      .area-selection-help {
-        position: absolute;
-        top: calc(var(--chart-top-bar-height) + var(--chart-edge-gap));
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: var(--z-chart-modals);
-        display: flex;
-        align-items: center;
-        gap: var(--space-2);
-        padding: var(--space-2);
-        width: min(560px, calc(100% - (var(--chart-edge-gap) * 2)));
-        box-sizing: border-box;
-        color: var(--gb-text-value);
-        background: var(--chart-overlay-bg);
-        border: 1px solid var(--chart-overlay-border);
-        border-radius: var(--radius-lg);
-        box-shadow: var(--chart-overlay-shadow);
-        backdrop-filter: var(--chart-overlay-blur);
-      }
-      .area-selection-help > div { flex: 1; display: flex; flex-direction: column; }
-      .area-selection-help small { color: var(--gb-text-muted); font-size: .72rem; }
-      .area-selection-help button {
-        min-width: 72px; min-height: 44px; padding: 0 var(--space-2);
-        color: var(--gb-text-value); background: var(--gb-bg-glass);
-        border: 1px solid var(--gb-border-panel); border-radius: var(--radius-sm); cursor: pointer;
-      }
-
-      // ═══════════════════════════════════════════════
-      // RESPONSIVE
-      // ═══════════════════════════════════════════════
-
-      @media (max-width: 768px) {
-        .chart-page {
-          --chart-edge-gap: var(--space-2);
-          height: 100dvh;
-        }
-
-        .chart-zone--top-left {
-          right: var(--chart-edge-gap);
-          width: auto;
-        }
-
-        .weather-panel {
-          top: calc(var(--chart-top-bar-height) + var(--space-1));
-          width: calc(100% - (var(--chart-edge-gap) * 2));
-          height: min(62vh, calc(100% - var(--chart-top-bar-height) - var(--space-2)));
-          overflow: auto;
-        }
-        .environment-panel-host {
-          top: auto;
-          left: var(--chart-edge-gap);
-          right: var(--chart-edge-gap);
-          bottom: calc(var(--chart-edge-gap) + 52px);
-          height: 62vh;
-        }
-        .chart-zone--top-right {
-          top: calc(var(--chart-top-controls-offset) + 52px);
-          right: var(--chart-edge-gap);
-        }
-
-        .chart-zone--left-panel {
-          top: auto;
-          left: var(--chart-edge-gap);
-          right: var(--chart-edge-gap);
-          bottom: calc(var(--chart-edge-gap) + 88px);
-        }
-
-        .chart-zone--bottom-center {
-          width: calc(100% - 2 * var(--chart-edge-gap));
-          bottom: calc(var(--chart-edge-gap) + 140px);
-        }
-
-        .chart-zone--bottom-right {
-          left: var(--chart-edge-gap);
-          right: var(--chart-edge-gap);
-          width: auto;
-        }
-
-        .fullscreen-fab,
-        .legend-btn,
-        .weather-btn {
-          bottom: calc(var(--chart-edge-gap) + 64px);
-        }
-
-        .fullscreen-fab {
-          top: auto;
-        }
-
-        .weather-panel {
-          top: calc(var(--chart-top-bar-height) + var(--space-1));
-          height: auto;
-          max-height: calc(100% - var(--chart-top-bar-height) - var(--space-2));
-        }
-      }
-    `,
-  ],
+  templateUrl: './chart.page.html',
+  styleUrl: './chart.page.scss',
 })
 export class ChartPage implements AfterViewInit, OnDestroy {
   private readonly facade = inject(ChartFacadeService);
@@ -1011,23 +305,32 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   private readonly chartSettingsSignal = toSignal(this.chartSettings.settings$, {
     initialValue: this.chartSettings.snapshot,
   });
-  private readonly marineSourceGridSignal = computed(() => this.chartSettingsSignal().showMarineSourceGrid);
-  private readonly marineDebugVariableSignal = computed(() => this.chartSettingsSignal().marineDebugVariable);
+  private readonly marineSourceGridSignal = computed(
+    () => this.chartSettingsSignal().showMarineSourceGrid,
+  );
+  private readonly marineDebugVariableSignal = computed(
+    () => this.chartSettingsSignal().marineDebugVariable,
+  );
   private readonly encDepthVisibleSignal = computed(() => {
     const layers = this.chartSettingsSignal().encLayers;
     return layers.showDepthAreas || layers.showDepthContours || layers.showHazards;
   });
-  private readonly marineMaskVisibleSignal = computed(() =>
-    this.weatherWindSignal()
-    || this.environmentCurrentsSignal()
-    || this.weatherWavesSignal()
-    || this.weatherTempSignal());
+  private readonly marineMaskVisibleSignal = computed(
+    () =>
+      this.weatherWindSignal() ||
+      this.environmentCurrentsSignal() ||
+      this.weatherWavesSignal() ||
+      this.weatherTempSignal(),
+  );
   private readonly weatherBoundsSignal = toSignal(this.facade.weatherBounds$, {
     initialValue: [-9.05, 42.05, -8.4, 42.4] as [number, number, number, number],
   });
   private readonly weatherGeometrySignal = computed(() => {
     const settings = this.chartSettingsSignal();
-    return settings.weatherZones.find((zone) => zone.id === settings.activeWeatherZoneId)?.geometry ?? null;
+    return (
+      settings.weatherZones.find((zone) => zone.id === settings.activeWeatherZoneId)?.geometry ??
+      null
+    );
   });
   private readonly weatherOpacitySignal = toSignal(this.facade.weatherOpacity$, {
     initialValue: 0.6,
@@ -1153,9 +456,15 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     initialValue: { type: 'FeatureCollection', features: [] } as FeatureCollection<LineString>,
   });
   private readonly encDepthAheadSignal = toSignal(this.encDepthAhead.state$, {
-    initialValue: { status: 'idle', response: null, message: 'Waiting for navigation data' } as const,
+    initialValue: {
+      status: 'idle',
+      response: null,
+      message: 'Waiting for navigation data',
+    } as const,
   });
-  private readonly activeAlarmsSignal = toSignal(this.alarmStore.activeAlarms$, { initialValue: [] });
+  private readonly activeAlarmsSignal = toSignal(this.alarmStore.activeAlarms$, {
+    initialValue: [],
+  });
 
   // Playback Logic
   readonly playbackState = toSignal(this.playbackStore.state$, {
@@ -1195,11 +504,13 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     effect(() => {
       const state = this.encDepthAheadSignal();
       const response = state.response;
-      this.runMapUpdate(() => this.engine.updateEncDepthAdvisory(
-        response?.sector ?? null,
-        response?.hazards ?? null,
-        state.status === 'danger',
-      ));
+      this.runMapUpdate(() =>
+        this.engine.updateEncDepthAdvisory(
+          response?.sector ?? null,
+          response?.hazards ?? null,
+          state.status === 'danger',
+        ),
+      );
     });
     effect(() => {
       const shallowActive = this.activeAlarmsSignal().some((alarm) => alarm.id === 'shallow-water');
@@ -1304,13 +615,12 @@ export class ChartPage implements AfterViewInit, OnDestroy {
           return;
         }
         if (this.baseSourceSignal()?.id === IHM_WMS_CHART_SOURCE_ID) {
-          this.chartEngineApi.ihmFeatureInfo(lngLat[0], lngLat[1], this.engine.currentZoom())
+          this.chartEngineApi
+            .ihmFeatureInfo(lngLat[0], lngLat[1], this.engine.currentZoom())
             .subscribe((info) => {
-              this.runMapUpdate(() => this.engine.showChartInformation(
-                lngLat,
-                info.features,
-                info.disclaimer,
-              ));
+              this.runMapUpdate(() =>
+                this.engine.showChartInformation(lngLat, info.features, info.disclaimer),
+              );
             });
         }
       }),
@@ -1535,11 +845,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     if (mode === 'viewport') {
       const geometry = this.engine.getViewportGeometry();
       if (geometry) {
-        this.chartSettings.saveWeatherZone(
-          this.nextWeatherZoneName(),
-          'viewport',
-          geometry,
-        );
+        this.chartSettings.saveWeatherZone(this.nextWeatherZoneName(), 'viewport', geometry);
       }
       return;
     }
@@ -1548,11 +854,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     this.zone.runOutsideAngular(() => {
       this.engine.beginAreaSelection(mode, (geometry) => {
         this.zone.run(() => {
-          this.chartSettings.saveWeatherZone(
-            this.nextWeatherZoneName(),
-            mode,
-            geometry,
-          );
+          this.chartSettings.saveWeatherZone(this.nextWeatherZoneName(), mode, geometry);
           this.areaSelectionMode.set(null);
           this.chartManagerStartSection.set('environment');
           this.chartManagerOpen.set(true);
@@ -1565,7 +867,9 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     return `Zone ${this.chartSettings.snapshot.weatherZones.length + 1}`;
   }
 
-  handleSelectPackage(manifest: import('../../data-access/chart/chart-remote-catalog.service').PackageManifest): void {
+  handleSelectPackage(
+    manifest: import('../../data-access/chart/chart-remote-catalog.service').PackageManifest,
+  ): void {
     void this.facade.selectChartPackage(manifest);
     this.chartManagerOpen.set(false);
   }
@@ -1577,7 +881,9 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   cancelAreaSelection(): void {
     this.zone.runOutsideAngular(() => this.engine.cancelAreaSelection());
     this.areaSelectionMode.set(null);
-    this.chartManagerStartSection.set(this.areaSelectionPurpose() === 'weather' ? 'environment' : 'offline');
+    this.chartManagerStartSection.set(
+      this.areaSelectionPurpose() === 'weather' ? 'environment' : 'offline',
+    );
     this.chartManagerOpen.set(true);
   }
 
@@ -1593,7 +899,9 @@ export class ChartPage implements AfterViewInit, OnDestroy {
       waves: 'waves',
     };
     const layer = layerId[providerId];
-    return layer ? `${base}/environment/${layer}/${encodeURIComponent(this.environmentTimeSignal())}/{z}/{x}/{y}.png` : null;
+    return layer
+      ? `${base}/environment/${layer}/${encodeURIComponent(this.environmentTimeSignal())}/{z}/{x}/{y}.png`
+      : null;
   }
 
   private environmentVectorUrl(layerId: string): string | null {
@@ -1624,7 +932,10 @@ export class ChartPage implements AfterViewInit, OnDestroy {
       const params = new URLSearchParams({
         variable: this.marineDebugVariableSignal(),
         bbox: this.weatherBoundsSignal().join(','),
-        time: this.environmentTimeSignal() === 'latest' ? new Date().toISOString() : this.environmentTimeSignal(),
+        time:
+          this.environmentTimeSignal() === 'latest'
+            ? new Date().toISOString()
+            : this.environmentTimeSignal(),
         source: 'auto',
       });
       return `${base}/api/marine/debug/source-grid.geojson?${params.toString()}`;
@@ -1696,7 +1007,8 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   }
 
   handleOpenEnvironmentPanel(): void {
-    const alreadyOpen = this.chartManagerOpen() && this.chartManagerStartSection() === 'environment';
+    const alreadyOpen =
+      this.chartManagerOpen() && this.chartManagerStartSection() === 'environment';
     this.chartManagerOpen.set(!alreadyOpen);
     if (!alreadyOpen) {
       this.chartManagerStartSection.set('environment');

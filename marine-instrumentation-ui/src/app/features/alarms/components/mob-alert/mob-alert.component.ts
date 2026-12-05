@@ -1,7 +1,7 @@
-import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, NgZone, OnDestroy, OnInit, inject } from '@angular/core';
+
 import { AlarmStoreService } from '../../../../state/alarms/alarm-store.service';
-import { AlarmSeverity } from '../../../../state/alarms/alarm.models';
+import { AlarmSeverity } from '../../../../core/models/alarm.models';
 import { AudioService } from '../../../../core/services/audio.service';
 import { DatapointStoreService } from '../../../../state/datapoints/datapoint-store.service';
 import { PATHS } from '@omi/marine-data-contract';
@@ -11,49 +11,48 @@ import { AppButtonComponent } from '../../../../shared/components/app-button/app
 @Component({
   selector: 'app-mob-alert',
   standalone: true,
-  imports: [CommonModule, AppButtonComponent],
+  imports: [AppButtonComponent],
   templateUrl: './mob-alert.component.html',
-  styleUrls: ['./mob-alert.component.scss']
+  styleUrls: ['./mob-alert.component.scss'],
 })
 export class MOBAlertComponent implements OnInit, OnDestroy {
+  private alarmStore = inject(AlarmStoreService);
+  private audioService = inject(AudioService);
+  private datapointStore = inject(DatapointStoreService);
+  private zone = inject(NgZone);
+
   active = false;
   confirming = false;
   elapsedTime = '00:00';
-  
+
   private timerId: ReturnType<typeof setTimeout> | null = null;
   private mobTimestamp: number | null = null;
-  private currentPosition: { lat: number, lon: number } | null = null;
-
-  constructor(
-    private alarmStore: AlarmStoreService,
-    private audioService: AudioService,
-    private datapointStore: DatapointStoreService,
-    private zone: NgZone
-  ) {}
+  private currentPosition: { lat: number; lon: number } | null = null;
 
   ngOnInit(): void {
     // Monitor alarm store for MOB active state
-    this.alarmStore.activeAlarms$.pipe(
-      map(alarms => alarms.find(a => a.type === 'mob'))
-    ).subscribe(mobAlarm => {
-      // If found active MOB alarm
-      if (mobAlarm) {
-        this.active = true;
-        this.confirming = false; 
-        this.mobTimestamp = mobAlarm.timestamp;
-        this.startTimer();
-      } else {
-        // If not found but we were active -> it was cleared
-        if (this.active) {
+    this.alarmStore.activeAlarms$
+      .pipe(map((alarms) => alarms.find((a) => a.type === 'mob')))
+      .subscribe((mobAlarm) => {
+        // If found active MOB alarm
+        if (mobAlarm) {
+          this.active = true;
+          this.confirming = false;
+          this.mobTimestamp = mobAlarm.timestamp;
+          this.startTimer();
+        } else {
+          // If not found but we were active -> it was cleared
+          if (this.active) {
             this.active = false;
             this.stopTimer();
+          }
         }
-      }
-    });
+      });
 
     // Track current position for marking MOB
-    this.datapointStore.observe<{latitude: number; longitude: number}>(PATHS.navigation.position)
-      .subscribe(pt => {
+    this.datapointStore
+      .observe<{ latitude: number; longitude: number }>(PATHS.navigation.position)
+      .subscribe((pt) => {
         if (pt?.value) {
           this.currentPosition = { lat: pt.value.latitude, lon: pt.value.longitude };
         }
@@ -75,15 +74,11 @@ export class MOBAlertComponent implements OnInit, OnDestroy {
   confirmMOB(): void {
     this.confirming = false;
     this.active = true;
-    
+
     // Trigger Alarm
-    this.alarmStore.triggerAlarm(
-      'mob-manual',
-      'mob',
-      AlarmSeverity.Emergency,
-      'MAN OVERBOARD',
-      { position: this.currentPosition }
-    );
+    this.alarmStore.triggerAlarm('mob-manual', 'mob', AlarmSeverity.Emergency, 'MAN OVERBOARD', {
+      position: this.currentPosition,
+    });
 
     // Audio is handled by Facade or Effect usually, but for Emergency we force it here
     this.audioService.playAlarm(AlarmSeverity.Emergency);
@@ -106,8 +101,8 @@ export class MOBAlertComponent implements OnInit, OnDestroy {
 
   private stopTimer(): void {
     if (this.timerId !== null) {
-        clearTimeout(this.timerId);
-        this.timerId = null;
+      clearTimeout(this.timerId);
+      this.timerId = null;
     }
   }
 

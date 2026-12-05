@@ -1,25 +1,38 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, forwardRef, signal } from '@angular/core';
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy,
+  forwardRef,
+  signal,
+} from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-slider',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => AppSliderComponent),
-      multi: true
-    }
+      multi: true,
+    },
   ],
   template: `
     <div class="slider-container" [class.disabled]="isDisabled">
-      <div class="slider-header" *ngIf="label || showValue">
-        <label [attr.for]="id" class="slider-label" *ngIf="label">{{ label }}</label>
-        <span class="slider-value" *ngIf="showValue">{{ displayValue }}</span>
-      </div>
-      
+      @if (label || showValue) {
+        <div class="slider-header">
+          @if (label) {
+            <label [attr.for]="id" class="slider-label">{{ label }}</label>
+          }
+          @if (showValue) {
+            <span class="slider-value">{{ displayValue }}</span>
+          }
+        </div>
+      }
+
       <div class="slider-track-container">
         <input
           type="range"
@@ -38,7 +51,7 @@ import { CommonModule } from '@angular/common';
     </div>
   `,
   styleUrls: ['./app-slider.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppSliderComponent implements ControlValueAccessor {
   private _value = signal(0);
@@ -48,27 +61,53 @@ export class AppSliderComponent implements ControlValueAccessor {
   private _disabled = signal(false);
   private _label = signal<string | undefined>(undefined);
   private _showValue = signal(true);
-  
+
   @Input() valueFormatter?: (v: number) => string;
 
-  @Input() set min(v: number) { this._min.set(v); }
-  @Input() set max(v: number) { this._max.set(v); }
-  @Input() set step(v: number) { this._step.set(v); }
-  @Input() set disabled(v: boolean) { this._disabled.set(v); }
-  @Input() set label(v: string | undefined) { this._label.set(v); }
-  @Input() set showValue(v: boolean) { this._showValue.set(v); }
+  @Input() set min(v: number) {
+    this._min.set(v);
+  }
+  @Input() set max(v: number) {
+    this._max.set(v);
+  }
+  @Input() set step(v: number) {
+    this._step.set(v);
+  }
+  @Input() set disabled(v: boolean) {
+    this._disabled.set(v);
+  }
+  @Input() set label(v: string | undefined) {
+    this._label.set(v);
+  }
+  @Input() set showValue(v: boolean) {
+    this._showValue.set(v);
+  }
 
   @Output() valueChange = new EventEmitter<number>();
-  
+
   public id = `slider-${Math.random().toString(36).substr(2, 9)}`;
 
-  get value(): number { return this._value(); }
-  get min(): number { return this._min(); }
-  get max(): number { return this._max(); }
-  get step(): number { return this._step(); }
-  get isDisabled(): boolean { return this._disabled(); }
-  get label(): string | undefined { return this._label(); }
-  get showValue(): boolean { return this._showValue(); }
+  get value(): number {
+    return this._value();
+  }
+  get min(): number {
+    return this._min();
+  }
+  get max(): number {
+    return this._max();
+  }
+  get step(): number {
+    return this._step();
+  }
+  get isDisabled(): boolean {
+    return this._disabled();
+  }
+  get label(): string | undefined {
+    return this._label();
+  }
+  get showValue(): boolean {
+    return this._showValue();
+  }
 
   get displayValue(): string {
     const v = this._value();

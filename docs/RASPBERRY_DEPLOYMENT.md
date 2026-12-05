@@ -13,7 +13,6 @@ Open Marine is designed to run the main runtime on the Raspberry Pi. Phones, tab
 | Wind | `omi-wind` | n/a | Sensor publisher |
 | AIS | `omi-ais` | UDP 10110 input | AIS publisher |
 | Autopilot | `omi-autopilot` | 3990 | Command API |
-| Test bench | `omi-test-bench` | 4100 | Isolated simulation |
 | Chart engine | `omi-charts` | 8088 | Local chart catalog and tiles |
 
 ## Chart Storage
@@ -40,7 +39,7 @@ npm run build:charts
 Install and start the service:
 
 ```bash
-sudo cp marine-sensor-gateway/rpi/systemd/omi-charts.service /etc/systemd/system/omi-charts.service
+sudo cp deploy/systemd/omi-charts.service /etc/systemd/system/omi-charts.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now omi-charts
 sudo systemctl status omi-charts

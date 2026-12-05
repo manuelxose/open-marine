@@ -1,18 +1,11 @@
-import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject, map, shareReplay } from 'rxjs';
 
 // ── Types ─────────────────────────────────────────────────────────────
 
 export type DashboardWidgetType =
-  | 'navigation'
-  | 'wind'
-  | 'depth'
-  | 'power'
-  | 'environment'
-  | 'performance'
-  | 'trip'
-  | 'system';
+  'navigation' | 'wind' | 'depth' | 'power' | 'environment' | 'performance' | 'trip' | 'system';
 
 export interface DashboardWidgetConfig {
   id: string;
@@ -36,9 +29,7 @@ const DEFAULT_LAYOUT: DashboardLayout = {
   columns: 2,
   rows: [
     {
-      widgets: [
-        { id: 'nav', type: 'navigation', span: 2, visible: true },
-      ],
+      widgets: [{ id: 'nav', type: 'navigation', span: 2, visible: true }],
     },
     {
       widgets: [
@@ -59,9 +50,7 @@ const DEFAULT_LAYOUT: DashboardLayout = {
       ],
     },
     {
-      widgets: [
-        { id: 'trip', type: 'trip', span: 1, visible: false },
-      ],
+      widgets: [{ id: 'trip', type: 'trip', span: 1, visible: false }],
     },
   ],
 };
@@ -72,13 +61,13 @@ const STORAGE_KEY = 'omi-dashboard-layout';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardLayoutService {
+  private platformId = inject(PLATFORM_ID);
+
   private readonly _layout = new BehaviorSubject<DashboardLayout>(DEFAULT_LAYOUT);
   readonly layout$ = this._layout.asObservable();
 
   readonly visibleWidgets$ = this._layout.pipe(
-    map((layout) =>
-      layout.rows.flatMap((row) => row.widgets).filter((w) => w.visible),
-    ),
+    map((layout) => layout.rows.flatMap((row) => row.widgets).filter((w) => w.visible)),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
@@ -87,7 +76,7 @@ export class DashboardLayoutService {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  constructor(@Inject(PLATFORM_ID) private platformId: object) {
+  constructor() {
     if (isPlatformBrowser(this.platformId)) {
       this.restore();
       this._layout.subscribe((layout) => this.persist(layout));
@@ -109,9 +98,7 @@ export class DashboardLayoutService {
     const next: DashboardLayout = {
       ...layout,
       rows: layout.rows.map((row) => ({
-        widgets: row.widgets.map((w) =>
-          w.id === id ? { ...w, visible: !w.visible } : w,
-        ),
+        widgets: row.widgets.map((w) => (w.id === id ? { ...w, visible: !w.visible } : w)),
       })),
     };
     this._layout.next(next);

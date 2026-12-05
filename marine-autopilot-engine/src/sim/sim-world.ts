@@ -1,6 +1,6 @@
+import { KNOTS_TO_METERS_PER_SECOND as KT_TO_MS } from "@omi/marine-data-contract";
 import { wrapTo180, wrapTo360, clamp } from "../control/angle-utils.js";
 
-const KT_TO_MS = 0.514444;
 const METERS_PER_DEG_LAT = 111_320;
 const DEG = Math.PI / 180;
 

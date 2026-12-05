@@ -13,7 +13,7 @@ import {
   PLATFORM_ID,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import type { HistoryPoint } from '../../../state/datapoints/datapoint.models';
+import type { HistoryPoint } from '../../../core/models/datapoint.models';
 
 /**
  * A single signal trace displayed on the oscilloscope.

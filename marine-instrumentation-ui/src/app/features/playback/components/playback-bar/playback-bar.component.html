@@ -2,20 +2,21 @@
   <div class="playback-timeline" [class.timeline--disabled]="!isInteractive">
     <div class="timeline-track" (click)="onTimelineClick($event)">
       <div class="timeline-progress" [style.width.%]="progressPercent"></div>
-      <div
-        *ngFor="let event of state.events"
-        class="timeline-marker"
-        [class]="'timeline-marker marker--' + event.type"
-        [style.left.%]="getEventPosition(event)"
-        [title]="event.label"
-      ></div>
+      @for (event of state.events; track event) {
+        <div
+          class="timeline-marker"
+          [class]="'timeline-marker marker--' + event.type"
+          [style.left.%]="getEventPosition(event)"
+          [title]="event.label"
+        ></div>
+      }
       <div class="timeline-cursor" [style.left.%]="progressPercent"></div>
     </div>
 
     <div class="timeline-labels">
-      <span>{{ state.startTime | date:'HH:mm' }}</span>
-      <span class="current-time">{{ state.currentTime | date:'HH:mm:ss' }}</span>
-      <span>{{ state.endTime | date:'HH:mm' }}</span>
+      <span>{{ state.startTime | date: 'HH:mm' }}</span>
+      <span class="current-time">{{ state.currentTime | date: 'HH:mm:ss' }}</span>
+      <span>{{ state.endTime | date: 'HH:mm' }}</span>
     </div>
   </div>
 

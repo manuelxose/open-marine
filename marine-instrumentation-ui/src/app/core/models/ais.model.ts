@@ -1,4 +1,4 @@
-import type { VesselInfo } from '../../data-access/vessel-enrichment/vessel-enrichment.models';
+import type { VesselInfo } from './vessel-enrichment.models';
 
 export enum AisNavStatus {
   UnderWayUsingEngine = 0,

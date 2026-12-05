@@ -36,49 +36,15 @@ import { PreferencesService } from '../../../core/preferences/preferences.servic
 import { ChartCatalogService } from '../../../data-access/chart/chart-catalog.service';
 import type { EngineChartSource } from '../../../data-access/chart/chart-engine-api.service';
 import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
-import {
-  AisNavStatus,
-  getAisTargetKind,
-  type AisTarget,
-  type AisTrackPoint,
-} from '../../../core/models/ais.model';
-import {
-  isPositionValue,
-  selectAwa,
-  selectAws,
-  selectCog,
-  selectDepth,
-  selectHeading,
-  selectPosition,
-  selectSog,
-  selectTws,
-  selectTwd,
-  selectTrackPoints,
-  type PositionValue,
-} from '../../../state/datapoints/datapoint.selectors';
-import type { DataPoint, TrackPoint } from '../../../state/datapoints/datapoint.models';
-import type {
-  ChartCanvasVm,
-  ChartControlsVm,
-  ChartMapErrorVm,
-  ChartRoutesPanelVm,
-  ChartTopBarVm,
-  ChartImportRequestVm,
-  ChartFixState,
-  ChartHudRow,
-  ChartHudVm,
-  ChartPosition,
-  ChartWaypointListVm,
-  ChartWaypointVm,
-  MapOrientation,
-} from '../types/chart-vm';
-import { ChartSettingsService, type EncLayerConfig } from './chart-settings.service';
-import { WaypointService, type Waypoint } from './waypoint.service';
+import { selectAwa, selectAws, selectCog, selectDepth, selectHeading, selectPosition, selectSog, selectTws, selectTwd, selectTrackPoints, type PositionValue } from '../../../state/datapoints/datapoint.selectors';
+import type { DataPoint, TrackPoint } from '../../../core/models/datapoint.models';
+import type { ChartCanvasVm, ChartControlsVm, ChartMapErrorVm, ChartRoutesPanelVm, ChartTopBarVm, ChartImportRequestVm, ChartFixState, ChartHudRow, ChartHudVm, ChartPosition, ChartWaypointListVm, MapOrientation } from '../types/chart-vm';
+import { ChartSettingsService, type EncLayerConfig } from '../../../state/chart/chart-settings.service';
+import { WaypointService } from './waypoint.service';
 import { RouteService } from './route.service';
-import { buildEncStyle } from '../layers/enc-style';
+import { buildEncStyle } from '../../../data-access/chart/enc-style';
 import type { ChartSourceConfig, MapLibreInitView, WindMapUpdate } from './maplibre-engine.service';
 import type { WaypointFeatureCollection, WaypointFeatureProperties } from '../types/chart-geojson';
-import { getAisTargetIconId, mapAisTargetToVesselTypeFilter } from './chart-vessel-types';
 import { DataQualityService } from '../../../shared/services/data-quality.service';
 import { AlarmSettingsService } from '../../../state/alarms/alarm-settings.service';
 import { formatCoordinate } from '../../../core/formatting/formatters';
@@ -92,12 +58,14 @@ import {
   projectDestination,
   toDegrees,
   vmgToWaypointKnots,
-} from '../../../state/calculations/navigation';
+} from '../../../core/calculations/navigation';
 import type { CpaLinesFeatureCollection } from '../types/chart-geojson';
 import { PATHS } from '@omi/marine-data-contract';
 import { AutopilotStoreService } from '../../../state/autopilot/autopilot-store.service';
 import { TrackStoreService } from '../../../state/resources/track-store.service';
 import { outsideZoneTicker } from '../../../shared/rxjs/outside-zone-ticker';
+import { positiveOr, formatUtcClock, formatLocalClock, formatTtg, extractPosition, mapWaypoint, metersPerPixel } from './chart-facade-helpers';
+import { buildAisTargetsGeoJson, buildCpaLinesGeoJson, buildAisTracksGeoJson, buildAisPredictionsGeoJson } from './chart-ais-geojson';
 
 const DEFAULT_CENTER: ChartPosition = { lat: 42.2406, lon: -8.7207 };
 const FIX_THRESHOLD_MS = 2000;
@@ -108,8 +76,6 @@ const DEFAULT_VECTOR_NM = 0.5;
 const MIN_VECTOR_PIXELS = 40;
 const MIN_VECTOR_SPEED_MPS = 1.028888; // 2 kn, matches the GPS stopped filter default.
 const MIN_SPEED_FOR_ETA_KTS = 0.1;
-const AIS_TRACK_MAX_AGE_MS = 30 * 60 * 1000;
-const AIS_PREDICTION_SECONDS = 6 * 60;
 const WIND_STALE_THRESHOLD_MS = 5_000;
 const GUST_WINDOW_MS = 10_000;
 
@@ -361,66 +327,13 @@ export class ChartFacadeService {
     }
   }
 
-  /** Web Mercator ground resolution (meters per screen pixel) at a latitude and zoom. */
-  private metersPerPixel(lat: number, zoom: number): number {
-    return (156543.03392804097 * Math.cos((lat * Math.PI) / 180)) / Math.pow(2, zoom);
-  }
-
   readonly aisTargetsGeoJson$ = combineLatest([
     toObservable(this.aisStore.targets),
     this.settingsService.settings$,
     this.staleSweep$,
   ]).pipe(
     auditTime(250),
-    map(([targetsMap, settings]) => {
-      const now = Date.now();
-      const visibleTypes = new Set(settings.visibleVesselTypes);
-      const features: Feature<Point>[] = [];
-      for (const t of targetsMap.values()) {
-        if (this.isTargetExpired(t, settings.aisRemoveAfterMinutes, now)) {
-          continue;
-        }
-        if (
-          this.isTargetHiddenByStatus(t, settings.hideMooredTargets, settings.hideAnchoredTargets)
-        ) {
-          continue;
-        }
-        if (!Number.isFinite(t.latitude) || !Number.isFinite(t.longitude)) {
-          continue;
-        }
-
-        const vesselTypeKey = mapAisTargetToVesselTypeFilter(t.vesselType, t.state);
-        if (!visibleTypes.has(vesselTypeKey)) {
-          continue;
-        }
-
-        const dangerous = t.isDangerous === true && t.riskEligible === true;
-        const inactive = this.isTargetInactive(t, settings.aisInactiveAfterMinutes, now);
-        const targetKind = getAisTargetKind(t);
-
-        features.push({
-          type: 'Feature',
-          geometry: {
-            type: 'Point',
-            coordinates: [t.longitude, t.latitude],
-          },
-          properties: {
-            mmsi: t.mmsi,
-            heading: toDegrees(t.heading ?? t.cog ?? 0),
-            status: dangerous ? 'dangerous' : 'normal',
-            vesselTypeKey,
-            targetKind,
-            iconId: getAisTargetIconId(targetKind, vesselTypeKey, dangerous),
-            name: t.name ?? t.mmsi,
-            inactive,
-          },
-        });
-      }
-      return {
-        type: 'FeatureCollection',
-        features,
-      } as FeatureCollection<Point>;
-    }),
+    map(([targetsMap, settings]) => buildAisTargetsGeoJson(targetsMap, settings)),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
@@ -430,63 +343,7 @@ export class ChartFacadeService {
     this.settingsService.settings$,
     this.staleSweep$,
   ]).pipe(
-    map(([targets, ownPos, settings]) => {
-      const features: Feature<LineString>[] = [];
-      if (!ownPos?.value || !ownPos.timestamp) {
-        return { type: 'FeatureCollection', features: [] } as CpaLinesFeatureCollection;
-      }
-
-      const ownLat = ownPos.value.latitude;
-      const ownLon = ownPos.value.longitude;
-      if (!Number.isFinite(ownLat) || !Number.isFinite(ownLon)) {
-        return { type: 'FeatureCollection', features: [] } as CpaLinesFeatureCollection;
-      }
-
-      const now = Date.now();
-      const visibleTypes = new Set(settings.visibleVesselTypes);
-
-      // Draw only own-ship -> target hazard links to avoid any target-target interpretation.
-      for (const t of targets) {
-        if (t.riskEligible !== true || t.isDangerous !== true) {
-          continue;
-        }
-        if (this.isTargetExpired(t, settings.aisRemoveAfterMinutes, now)) {
-          continue;
-        }
-        if (
-          this.isTargetHiddenByStatus(t, settings.hideMooredTargets, settings.hideAnchoredTargets)
-        ) {
-          continue;
-        }
-
-        const vesselTypeKey = mapAisTargetToVesselTypeFilter(t.vesselType, t.state);
-        if (!visibleTypes.has(vesselTypeKey)) {
-          continue;
-        }
-        if (!Number.isFinite(t.latitude) || !Number.isFinite(t.longitude)) {
-          continue;
-        }
-        if (typeof t.tcpa !== 'number' || !Number.isFinite(t.tcpa)) {
-          continue;
-        }
-        if (t.tcpa < 0 || t.tcpa > 120 * 60) {
-          continue;
-        }
-
-        features.push({
-          type: 'Feature',
-          geometry: {
-            type: 'LineString',
-            coordinates: [
-              [ownLon, ownLat],
-              [t.longitude, t.latitude],
-            ],
-          },
-          properties: {},
-        });
-      }
-      return { type: 'FeatureCollection', features } as CpaLinesFeatureCollection;
-    }),
+    map(([targets, ownPos, settings]) => buildCpaLinesGeoJson(targets, ownPos, settings)),
     startWith({ type: 'FeatureCollection', features: [] } as CpaLinesFeatureCollection),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
@@ -496,69 +353,7 @@ export class ChartFacadeService {
     this.settingsService.settings$,
   ]).pipe(
     auditTime(500),
-    map(([targetsMap, settings]) => {
-      if (!settings.showAisTracks) {
-        return { type: 'FeatureCollection', features: [] } as FeatureCollection<LineString>;
-      }
-
-      const now = Date.now();
-      const visibleTypes = new Set(settings.visibleVesselTypes);
-      const features: Feature<LineString>[] = [];
-
-      for (const [mmsi, target] of targetsMap) {
-        if (this.isTargetExpired(target, settings.aisRemoveAfterMinutes, now)) {
-          continue;
-        }
-        if (
-          this.isTargetHiddenByStatus(
-            target,
-            settings.hideMooredTargets,
-            settings.hideAnchoredTargets,
-          )
-        ) {
-          continue;
-        }
-
-        const vesselTypeKey = mapAisTargetToVesselTypeFilter(target.vesselType, target.state);
-        if (!visibleTypes.has(vesselTypeKey)) {
-          continue;
-        }
-
-        const points: AisTrackPoint[] = this.aisStore.getTrackPoints(mmsi);
-        if (points.length < 2) {
-          continue;
-        }
-
-        const validPoints = points.filter((point) =>
-          Number.isFinite(point.longitude) && Number.isFinite(point.latitude));
-        if (validPoints.length < 2) {
-          continue;
-        }
-        const dangerous = target.isDangerous === true && target.riskEligible === true;
-        for (let index = 1; index < validPoints.length; index++) {
-          const previous = validPoints[index - 1]!;
-          const current = validPoints[index]!;
-          features.push({
-            type: 'Feature',
-            geometry: {
-              type: 'LineString',
-              coordinates: [
-                [previous.longitude, previous.latitude],
-                [current.longitude, current.latitude],
-              ],
-            },
-            properties: {
-              mmsi,
-              segment: index,
-              isDangerous: dangerous,
-              age: Math.min(1, Math.max(0, (now - current.timestamp) / AIS_TRACK_MAX_AGE_MS)),
-            },
-          });
-        }
-      }
-
-      return { type: 'FeatureCollection', features } as FeatureCollection<LineString>;
-    }),
+    map(([targetsMap, settings]) => buildAisTracksGeoJson(targetsMap, settings, (mmsi) => this.aisStore.getTrackPoints(mmsi))),
     startWith({ type: 'FeatureCollection', features: [] } as FeatureCollection<LineString>),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
@@ -568,70 +363,7 @@ export class ChartFacadeService {
     this.settingsService.settings$,
   ]).pipe(
     auditTime(500),
-    map(([targetsMap, settings]) => {
-      if (!settings.showAisTracks) {
-        return { type: 'FeatureCollection', features: [] } as FeatureCollection<LineString>;
-      }
-
-      const now = Date.now();
-      const visibleTypes = new Set(settings.visibleVesselTypes);
-      const features: Feature<LineString>[] = [];
-
-      for (const [mmsi, target] of targetsMap) {
-        if (this.isTargetExpired(target, settings.aisRemoveAfterMinutes, now)) {
-          continue;
-        }
-        if (
-          this.isTargetHiddenByStatus(
-            target,
-            settings.hideMooredTargets,
-            settings.hideAnchoredTargets,
-          )
-        ) {
-          continue;
-        }
-
-        const vesselTypeKey = mapAisTargetToVesselTypeFilter(target.vesselType, target.state);
-        if (!visibleTypes.has(vesselTypeKey)) {
-          continue;
-        }
-
-        if (!Number.isFinite(target.latitude) || !Number.isFinite(target.longitude)) {
-          continue;
-        }
-        if (typeof target.sog !== 'number' || !Number.isFinite(target.sog) || target.sog < 0.5) {
-          continue;
-        }
-        if (typeof target.cog !== 'number' || !Number.isFinite(target.cog)) {
-          continue;
-        }
-
-        const distanceMeters = target.sog * AIS_PREDICTION_SECONDS;
-        const future = projectDestination(
-          { lat: target.latitude, lon: target.longitude },
-          toDegrees(target.cog),
-          distanceMeters,
-        );
-        const dangerous = target.isDangerous === true && target.riskEligible === true;
-
-        features.push({
-          type: 'Feature',
-          geometry: {
-            type: 'LineString',
-            coordinates: [
-              [target.longitude, target.latitude],
-              [future.lon, future.lat],
-            ],
-          },
-          properties: {
-            mmsi,
-            isDangerous: dangerous,
-          },
-        });
-      }
-
-      return { type: 'FeatureCollection', features } as FeatureCollection<LineString>;
-    }),
+    map(([targetsMap, settings]) => buildAisPredictionsGeoJson(targetsMap, settings)),
     startWith({ type: 'FeatureCollection', features: [] } as FeatureCollection<LineString>),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
@@ -676,7 +408,7 @@ export class ChartFacadeService {
   );
 
   private readonly positionValue$ = this.position$.pipe(
-    map((point) => this.extractPosition(point)),
+    map((point) => extractPosition(point)),
     startWith(null),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
@@ -1028,7 +760,7 @@ export class ChartFacadeService {
         const cogDeg = cogValue !== null ? normalizeDegrees(toDegrees(cogValue)) : null;
         const headingDeg = headingValue !== null ? normalizeDegrees(toDegrees(headingValue)) : null;
         const positionQuality = this.qualityService.getQuality(positionPoint?.timestamp ?? null);
-        const minSpeedForXteKnots = this.positiveOr(
+        const minSpeedForXteKnots = positiveOr(
           this.alarmSettings.snapshot.xteMinSpeedKnots,
           0.5,
         );
@@ -1086,8 +818,8 @@ export class ChartFacadeService {
             lon: formatCoordinate(position?.longitude ?? null, 'lon'),
             quality: positionQuality,
           },
-          utcTime: this.formatUtcClock(now),
-          localTime: this.formatLocalClock(now),
+          utcTime: formatUtcClock(now),
+          localTime: formatLocalClock(now),
           signalKConnected: connected,
           signalKQuality,
           activeRoute,
@@ -1169,7 +901,7 @@ export class ChartFacadeService {
       const sogKnots = sogMps * 1.943844;
       const totalMinutes = settings.cogLineMinutes;
       const totalSeconds = Math.max(60, totalMinutes * 60);
-      const minScreenMeters = MIN_VECTOR_PIXELS * this.metersPerPixel(position.latitude, zoom);
+      const minScreenMeters = MIN_VECTOR_PIXELS * metersPerPixel(position.latitude, zoom);
       const vectorMeters = Math.max(
         DEFAULT_VECTOR_NM * METERS_PER_NM,
         sogMps * totalSeconds,
@@ -1238,7 +970,7 @@ export class ChartFacadeService {
       const headingDeg = normalizeDegrees(toDegrees(headingRad));
       const sogMps = coerceNumber(sog?.value) ?? 0;
       const vectorSeconds = Math.max(60, settings.headingLineMinutes * 60);
-      const minScreenMeters = MIN_VECTOR_PIXELS * this.metersPerPixel(position.latitude, zoom);
+      const minScreenMeters = MIN_VECTOR_PIXELS * metersPerPixel(position.latitude, zoom);
       const vectorMeters = Math.max(
         DEFAULT_VECTOR_NM * METERS_PER_NM,
         sogMps * vectorSeconds,
@@ -1461,7 +1193,7 @@ export class ChartFacadeService {
       const directionDeg = normalizeDegrees(toDegrees(twdRad));
       const speedMps = coerceNumber(tws?.value) ?? 0;
       const timestamp = Math.min(twd?.timestamp ?? 0, tws?.timestamp ?? 0);
-      const minScreenMeters = MIN_VECTOR_PIXELS * this.metersPerPixel(position.latitude, zoom);
+      const minScreenMeters = MIN_VECTOR_PIXELS * metersPerPixel(position.latitude, zoom);
       return buildWindUpdate(position, directionDeg, speedMps, timestamp, 'true', null, minScreenMeters);
     }),
     shareReplay({ bufferSize: 1, refCount: true }),
@@ -1497,7 +1229,7 @@ export class ChartFacadeService {
         .filter((point) => Date.now() - point.timestamp <= GUST_WINDOW_MS)
         .map((point) => point.value);
       const gustMps = gustValues.length > 0 ? Math.max(...gustValues) : null;
-      const minScreenMeters = MIN_VECTOR_PIXELS * this.metersPerPixel(position.latitude, zoom);
+      const minScreenMeters = MIN_VECTOR_PIXELS * metersPerPixel(position.latitude, zoom);
       return buildWindUpdate(position, directionDeg, speedMps, timestamp, 'apparent', gustMps, minScreenMeters);
     }),
     shareReplay({ bufferSize: 1, refCount: true }),
@@ -1666,7 +1398,7 @@ export class ChartFacadeService {
     map(
       ({ waypoints, activeId }) =>
         ({
-          waypoints: waypoints.map((waypoint) => this.mapWaypoint(waypoint)),
+          waypoints: waypoints.map((waypoint) => mapWaypoint(waypoint)),
           activeId,
         }) satisfies ChartWaypointListVm,
     ),
@@ -1719,7 +1451,7 @@ export class ChartFacadeService {
             to: toWaypoint.name,
             bearingDeg: nav.bearingDeg,
             distanceNm: nav.distanceNm,
-            eta: etaDate ? this.formatUtcClock(etaDate).replace(' UTC', '') : '--',
+            eta: etaDate ? formatUtcClock(etaDate).replace(' UTC', '') : '--',
           };
         })
         .filter((leg): leg is NonNullable<typeof leg> => !!leg);
@@ -1730,7 +1462,7 @@ export class ChartFacadeService {
         waypointCount: waypoints.length,
         totalDistanceNm,
         isActive: activeId !== null,
-        estimatedDuration: this.formatTtg(
+        estimatedDuration: formatTtg(
           sogKnots !== null && sogKnots > MIN_SPEED_FOR_ETA_KTS ? totalDistanceNm / sogKnots : null,
         ),
         legs,
@@ -1813,7 +1545,7 @@ export class ChartFacadeService {
 
   readonly weatherOpacity$ = this.settingsService.settings$.pipe(map((s) => s.weatherOpacity));
 
-  setWeatherBounds(bounds: import('./chart-settings.service').WeatherBounds): void {
+  setWeatherBounds(bounds: import('../../../state/chart/chart-settings.service').WeatherBounds): void {
     this.settingsService.setWeatherBounds(bounds);
   }
 
@@ -2023,78 +1755,6 @@ export class ChartFacadeService {
     this.waypointService.clearActive();
   }
 
-  private isTargetExpired(target: AisTarget, removeAfterMinutes: number, nowMs: number): boolean {
-    const removeMs = this.positiveOr(removeAfterMinutes, 9) * 60_000;
-    return this.getTargetAgeMs(target, nowMs) >= removeMs;
-  }
-
-  private isTargetInactive(
-    target: AisTarget,
-    inactiveAfterMinutes: number,
-    nowMs: number,
-  ): boolean {
-    const inactiveMs = this.positiveOr(inactiveAfterMinutes, 6) * 60_000;
-    return this.getTargetAgeMs(target, nowMs) >= inactiveMs;
-  }
-
-  private getTargetAgeMs(target: AisTarget, nowMs: number): number {
-    if (typeof target.lastUpdated !== 'number' || !Number.isFinite(target.lastUpdated)) {
-      return 0;
-    }
-    return Math.max(0, nowMs - target.lastUpdated);
-  }
-
-  private isTargetHiddenByStatus(
-    target: AisTarget,
-    hideMoored: boolean,
-    hideAnchored: boolean,
-  ): boolean {
-    if (!hideMoored && !hideAnchored) {
-      return false;
-    }
-
-    const state = this.resolveNavStatus(target.state);
-    if (state === null) {
-      return false;
-    }
-
-    if (hideMoored && state === AisNavStatus.Moored) {
-      return true;
-    }
-    if (hideAnchored && state === AisNavStatus.AtAnchor) {
-      return true;
-    }
-    return false;
-  }
-
-  private resolveNavStatus(rawStatus: unknown): AisNavStatus | null {
-    if (typeof rawStatus === 'number' && Number.isInteger(rawStatus)) {
-      return rawStatus as AisNavStatus;
-    }
-    if (typeof rawStatus !== 'string') {
-      return null;
-    }
-
-    const normalized = rawStatus.trim().toLowerCase();
-    if (!normalized) {
-      return null;
-    }
-    if (/^\d+$/.test(normalized)) {
-      return Number.parseInt(normalized, 10) as AisNavStatus;
-    }
-    if (normalized.includes('moored')) {
-      return AisNavStatus.Moored;
-    }
-    if (normalized.includes('anchor')) {
-      return AisNavStatus.AtAnchor;
-    }
-    if (normalized.includes('fishing')) {
-      return AisNavStatus.EngagedInFishing;
-    }
-
-    return null;
-  }
-
   private buildTopBarActiveRoute(
     waypointName: string,
     distanceNm: number,
@@ -2120,58 +1780,9 @@ export class ChartFacadeService {
       btwDeg: bearingDeg,
       xteNm,
       vmgKnots,
-      eta: etaDate ? this.formatUtcClock(etaDate).replace(' UTC', '') : '--',
-      ttg: this.formatTtg(hoursToGo),
+      eta: etaDate ? formatUtcClock(etaDate).replace(' UTC', '') : '--',
+      ttg: formatTtg(hoursToGo),
     };
-  }
-
-  private formatUtcClock(date: Date): string {
-    const hours = date.getUTCHours().toString().padStart(2, '0');
-    const minutes = date.getUTCMinutes().toString().padStart(2, '0');
-    const seconds = date.getUTCSeconds().toString().padStart(2, '0');
-    return `${hours}:${minutes}:${seconds} UTC`;
-  }
-
-  private formatLocalClock(date: Date): string {
-    const hours = date.getHours().toString().padStart(2, '0');
-    const minutes = date.getMinutes().toString().padStart(2, '0');
-    const seconds = date.getSeconds().toString().padStart(2, '0');
-    return `${hours}:${minutes}:${seconds}`;
-  }
-
-  private formatTtg(hours: number | null): string {
-    if (hours === null || !Number.isFinite(hours) || hours < 0) {
-      return '--';
-    }
-    const totalMinutes = Math.max(0, Math.round(hours * 60));
-    const ttgHours = Math.floor(totalMinutes / 60);
-    const ttgMinutes = totalMinutes % 60;
-    if (ttgHours === 0) {
-      return `${ttgMinutes}m`;
-    }
-    return `${ttgHours}h ${ttgMinutes.toString().padStart(2, '0')}m`;
-  }
-
-  private extractPosition(point: DataPoint<PositionValue> | undefined): PositionValue | null {
-    if (!point?.value || !isPositionValue(point.value)) {
-      return null;
-    }
-    return point.value;
-  }
-
-  private mapWaypoint(waypoint: Waypoint): ChartWaypointVm {
-    return {
-      id: waypoint.id,
-      name: waypoint.name,
-      lat: waypoint.lat,
-      lon: waypoint.lon,
-      createdAt: waypoint.createdAt,
-      positionLabel: `${formatFixed(waypoint.lat, 4)}, ${formatFixed(waypoint.lon, 4)}`,
-    };
-  }
-
-  private positiveOr(value: number, fallback: number): number {
-    return Number.isFinite(value) && value > 0 ? value : fallback;
   }
 
   private buildEncSource(): ChartSourceConfig {

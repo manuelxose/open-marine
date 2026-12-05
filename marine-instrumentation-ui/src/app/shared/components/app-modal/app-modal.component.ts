@@ -1,5 +1,19 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, HostListener, signal, ElementRef, ViewChild, OnDestroy, Inject, Renderer2, DOCUMENT } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy,
+  HostListener,
+  signal,
+  ElementRef,
+  ViewChild,
+  OnDestroy,
+  Renderer2,
+  DOCUMENT,
+  inject,
+} from '@angular/core';
+
 import { trigger, style, animate, transition } from '@angular/animations';
 import { AppIconComponent } from '../app-icon/app-icon.component';
 
@@ -8,45 +22,44 @@ export type ModalSize = 'sm' | 'md' | 'lg' | 'fullscreen';
 @Component({
   selector: 'app-modal',
   standalone: true,
-  imports: [CommonModule, AppIconComponent],
+  imports: [AppIconComponent],
   template: `
-    <div 
-      class="modal-backdrop" 
-      *ngIf="isOpen"
-      (click)="onBackdropClick($event)"
-      [@fadeIn]
-    >
-      <div 
-        class="modal-content"
-        [class]="sizeClass"
-        role="dialog"
-        [attr.aria-modal]="true"
-        [attr.aria-labelledby]="titleId"
-        [@slideUp]
-        tabindex="-1"
-        #modalContent
-      >
-        <header class="modal-header" *ngIf="showHeader">
-          <h2 [id]="titleId">{{ title }}</h2>
-          <button 
-            class="close-btn" 
-            (click)="close.emit()"
-            aria-label="Close dialog"
-            type="button"
-          >
-            <app-icon name="x" [size]="24" />
-          </button>
-        </header>
-        
-        <div class="modal-body">
-          <ng-content />
+    @if (isOpen) {
+      <div class="modal-backdrop" (click)="onBackdropClick($event)" [@fadeIn]>
+        <div
+          class="modal-content"
+          [class]="sizeClass"
+          role="dialog"
+          [attr.aria-modal]="true"
+          [attr.aria-labelledby]="titleId"
+          [@slideUp]
+          tabindex="-1"
+          #modalContent
+        >
+          @if (showHeader) {
+            <header class="modal-header">
+              <h2 [id]="titleId">{{ title }}</h2>
+              <button
+                class="close-btn"
+                (click)="close.emit()"
+                aria-label="Close dialog"
+                type="button"
+              >
+                <app-icon name="x" [size]="24" />
+              </button>
+            </header>
+          }
+          <div class="modal-body">
+            <ng-content />
+          </div>
+          @if (showFooter) {
+            <footer class="modal-footer">
+              <ng-content select="[modal-footer]" />
+            </footer>
+          }
         </div>
-        
-        <footer class="modal-footer" *ngIf="showFooter">
-          <ng-content select="[modal-footer]" />
-        </footer>
       </div>
-    </div>
+    }
   `,
   styleUrls: ['./app-modal.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,24 +67,28 @@ export type ModalSize = 'sm' | 'md' | 'lg' | 'fullscreen';
     trigger('fadeIn', [
       transition(':enter', [
         style({ opacity: 0 }),
-        animate('200ms ease-out', style({ opacity: 1 }))
+        animate('200ms ease-out', style({ opacity: 1 })),
       ]),
-      transition(':leave', [
-        animate('150ms ease-in', style({ opacity: 0 }))
-      ])
+      transition(':leave', [animate('150ms ease-in', style({ opacity: 0 }))]),
     ]),
     trigger('slideUp', [
       transition(':enter', [
         style({ transform: 'translateY(20px)', opacity: 0 }),
-        animate('250ms cubic-bezier(0.16, 1, 0.3, 1)', style({ transform: 'translateY(0)', opacity: 1 }))
+        animate(
+          '250ms cubic-bezier(0.16, 1, 0.3, 1)',
+          style({ transform: 'translateY(0)', opacity: 1 }),
+        ),
       ]),
       transition(':leave', [
-        animate('150ms ease-in', style({ transform: 'translateY(10px)', opacity: 0 }))
-      ])
-    ])
-  ]
+        animate('150ms ease-in', style({ transform: 'translateY(10px)', opacity: 0 })),
+      ]),
+    ]),
+  ],
 })
 export class AppModalComponent implements OnDestroy {
+  private document = inject<Document>(DOCUMENT);
+  private renderer = inject(Renderer2);
+
   // Inputs as signals
   private _isOpen = signal(false);
   private _title = signal('');
@@ -81,19 +98,31 @@ export class AppModalComponent implements OnDestroy {
   private _closeOnBackdrop = signal(true);
   private _closeOnEscape = signal(true);
 
-  @Input() set isOpen(v: boolean) { 
+  @Input() set isOpen(v: boolean) {
     this._isOpen.set(v);
     this.toggleBodyScroll(v);
     if (v) {
       setTimeout(() => this.modalContent?.nativeElement?.focus(), 50);
     }
   }
-  @Input() set title(v: string) { this._title.set(v); }
-  @Input() set size(v: ModalSize) { this._size.set(v); }
-  @Input() set showHeader(v: boolean) { this._showHeader.set(v); }
-  @Input() set showFooter(v: boolean) { this._showFooter.set(v); }
-  @Input() set closeOnBackdrop(v: boolean) { this._closeOnBackdrop.set(v); }
-  @Input() set closeOnEscape(v: boolean) { this._closeOnEscape.set(v); }
+  @Input() set title(v: string) {
+    this._title.set(v);
+  }
+  @Input() set size(v: ModalSize) {
+    this._size.set(v);
+  }
+  @Input() set showHeader(v: boolean) {
+    this._showHeader.set(v);
+  }
+  @Input() set showFooter(v: boolean) {
+    this._showFooter.set(v);
+  }
+  @Input() set closeOnBackdrop(v: boolean) {
+    this._closeOnBackdrop.set(v);
+  }
+  @Input() set closeOnEscape(v: boolean) {
+    this._closeOnEscape.set(v);
+  }
 
   @Output() close = new EventEmitter<void>();
 
@@ -101,17 +130,24 @@ export class AppModalComponent implements OnDestroy {
 
   private readonly titleIdValue = `modal-title-${Math.random().toString(36).substr(2, 9)}`;
 
-  get isOpen(): boolean { return this._isOpen(); }
-  get title(): string { return this._title(); }
-  get showHeader(): boolean { return this._showHeader(); }
-  get showFooter(): boolean { return this._showFooter(); }
-  get sizeClass(): string { return `modal-${this._size()}`; }
-  get titleId(): string { return this.titleIdValue; }
-
-  constructor(
-    @Inject(DOCUMENT) private document: Document,
-    private renderer: Renderer2
-  ) {}
+  get isOpen(): boolean {
+    return this._isOpen();
+  }
+  get title(): string {
+    return this._title();
+  }
+  get showHeader(): boolean {
+    return this._showHeader();
+  }
+  get showFooter(): boolean {
+    return this._showFooter();
+  }
+  get sizeClass(): string {
+    return `modal-${this._size()}`;
+  }
+  get titleId(): string {
+    return this.titleIdValue;
+  }
 
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(_event: KeyboardEvent | Event) {

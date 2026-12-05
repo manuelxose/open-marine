@@ -1,0 +1,120 @@
+.gpx-import {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.dropzone {
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+  padding: 3rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  background: var(--gb-bg-panel);
+  transition: all 0.2s;
+}
+.dropzone.dragging {
+  border-color: var(--gb-needle-secondary);
+  background: var(--surface-3);
+}
+.upload-icon {
+  color: var(--gb-text-muted);
+}
+.or {
+  font-size: 0.75rem;
+  color: var(--gb-text-muted);
+  margin: 0;
+}
+
+.error-msg {
+  color: var(--error);
+  background: var(--surface-error);
+  padding: 0.75rem;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.preview-section {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  animation: fadeIn 0.3s ease;
+}
+h4 {
+  margin: 0 0 1rem 0;
+  font-size: 1rem;
+}
+
+.preview-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.preview-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  background: var(--gb-bg-panel);
+  border: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+.preview-item input {
+  accent-color: var(--gb-needle-secondary);
+}
+.preview-label {
+  flex: 1;
+  font-weight: 600;
+  color: var(--gb-text-value);
+}
+.preview-count {
+  font-size: 0.85rem;
+  color: var(--gb-text-muted);
+}
+.preview-item.disabled {
+  opacity: 0.5;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+}
+.progress-section {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+.progress-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--gb-text-muted);
+  margin-bottom: 0.5rem;
+}
+.progress-bar {
+  height: 6px;
+  background: var(--surface-3);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--gb-needle-secondary);
+  transition: width 0.2s ease;
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

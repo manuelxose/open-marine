@@ -3,6 +3,7 @@ import type {
   SimulationScenarioDocument,
   SimulationTimelineAction,
 } from "@omi/marine-data-contract";
+import { KNOTS_TO_METERS_PER_SECOND } from "@omi/marine-data-contract";
 import { AUTOPILOT_CHANNELS, DEPTH_CHANNEL, ELECTRICAL_CHANNELS, ENGINE_CHANNELS, NAV_CHANNELS, WIND_CHANNELS } from "../core/channel-registry.js";
 import { createSeededRandom } from "../core/seeded-random.js";
 
@@ -47,7 +48,7 @@ export function generateWindScenario(options: WindScenarioOptions): SimulationSc
       atSimulatedMs: t,
       type: "ramp",
       channelId: "wind.tws",
-      value: Math.max(0, options.baseWindSpeedKt + (random.next() - 0.5) * 4) * 0.514444,
+      value: Math.max(0, options.baseWindSpeedKt + (random.next() - 0.5) * 4) * KNOTS_TO_METERS_PER_SECOND,
       durationMs: 10_000,
       label: "True wind speed adjustment",
     });
@@ -61,7 +62,7 @@ export function generateWindScenario(options: WindScenarioOptions): SimulationSc
           atSimulatedMs: nextGustMs,
           type: "ramp",
           channelId: "wind.aws",
-          value: Math.max(0, options.baseWindSpeedKt + gustDelta) * 0.514444,
+          value: Math.max(0, options.baseWindSpeedKt + gustDelta) * KNOTS_TO_METERS_PER_SECOND,
           durationMs: gustDurationMs,
           label: `Gust +${gustDelta.toFixed(1)} kt`,
         });
@@ -70,7 +71,7 @@ export function generateWindScenario(options: WindScenarioOptions): SimulationSc
           atSimulatedMs: nextGustMs + gustDurationMs,
           type: "ramp",
           channelId: "wind.aws",
-          value: options.baseWindSpeedKt * 0.514444,
+          value: options.baseWindSpeedKt * KNOTS_TO_METERS_PER_SECOND,
           durationMs: 2_000,
           label: "Gust end",
         });

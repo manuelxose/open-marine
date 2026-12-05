@@ -15,7 +15,10 @@
 
     <linearGradient [attr.id]="needleGradientId" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="var(--gb-needle-primary)"></stop>
-      <stop offset="100%" stop-color="color-mix(in srgb, var(--gb-needle-primary) 70%, var(--gb-bg-canvas))"></stop>
+      <stop
+        offset="100%"
+        stop-color="color-mix(in srgb, var(--gb-needle-primary) 70%, var(--gb-bg-canvas))"
+      ></stop>
     </linearGradient>
 
     <filter [attr.id]="neonGlowId" x="-20%" y="-20%" width="140%" height="140%">
@@ -29,7 +32,13 @@
   </defs>
 
   <!-- CAPA 1: FONDO -->
-  <circle [attr.cx]="cx" [attr.cy]="cy" [attr.r]="outerRadius" fill="var(--gb-bg-bezel)" class="gb-bezel"></circle>
+  <circle
+    [attr.cx]="cx"
+    [attr.cy]="cy"
+    [attr.r]="outerRadius"
+    fill="var(--gb-bg-bezel)"
+    class="gb-bezel"
+  ></circle>
 
   <circle
     [attr.cx]="cx"
@@ -43,26 +52,28 @@
 
   <!-- CAPA 2: TICKS -->
   <g class="gb-ticks-group">
-    <line
-      *ngFor="let tick of majorTicks; trackBy: trackByIndex"
-      [attr.x1]="tick.x1"
-      [attr.y1]="tick.y1"
-      [attr.x2]="tick.x2"
-      [attr.y2]="tick.y2"
-      stroke="var(--gb-tick-major)"
-      stroke-width="1.5"
-      stroke-linecap="round"
-    ></line>
+    @for (tick of majorTicks; track $index) {
+      <line
+        [attr.x1]="tick.x1"
+        [attr.y1]="tick.y1"
+        [attr.x2]="tick.x2"
+        [attr.y2]="tick.y2"
+        stroke="var(--gb-tick-major)"
+        stroke-width="1.5"
+        stroke-linecap="round"
+      ></line>
+    }
 
-    <line
-      *ngFor="let tick of minorTicks; trackBy: trackByIndex"
-      [attr.x1]="tick.x1"
-      [attr.y1]="tick.y1"
-      [attr.x2]="tick.x2"
-      [attr.y2]="tick.y2"
-      stroke="var(--gb-tick-minor)"
-      stroke-width="0.75"
-    ></line>
+    @for (tick of minorTicks; track $index) {
+      <line
+        [attr.x1]="tick.x1"
+        [attr.y1]="tick.y1"
+        [attr.x2]="tick.x2"
+        [attr.y2]="tick.y2"
+        stroke="var(--gb-tick-minor)"
+        stroke-width="0.75"
+      ></line>
+    }
   </g>
 
   <!-- CAPA 3: CARDINALES -->
@@ -72,15 +83,16 @@
     <text [attr.x]="size - cardinalOffset" [attr.y]="cy + 1" class="gb-svg-cardinal">E</text>
     <text [attr.x]="cardinalOffset" [attr.y]="cy + 1" class="gb-svg-cardinal">W</text>
 
-    <text
-      *ngFor="let label of degreeLabels; trackBy: trackByIndex"
-      [attr.x]="label.x"
-      [attr.y]="label.y"
-      class="gb-svg-degree-label"
-      [attr.transform]="label.rotate"
-    >
-      {{ label.value }}
-    </text>
+    @for (label of degreeLabels; track $index) {
+      <text
+        [attr.x]="label.x"
+        [attr.y]="label.y"
+        class="gb-svg-degree-label"
+        [attr.transform]="label.rotate"
+      >
+        {{ label.value }}
+      </text>
+    }
   </g>
 
   <!-- CAPA 4: DISPLAY DIGITAL -->
@@ -90,7 +102,14 @@
     [gbDataQuality]="timestamp"
     [attr.transform]="'translate(' + cx + ',' + cy + ')'"
   >
-    <rect x="-32" y="-22" width="64" height="44" rx="4" fill="color-mix(in srgb, var(--gb-bg-canvas) 70%, transparent)"></rect>
+    <rect
+      x="-32"
+      y="-22"
+      width="64"
+      height="44"
+      rx="4"
+      fill="color-mix(in srgb, var(--gb-bg-canvas) 70%, transparent)"
+    ></rect>
 
     <text x="0" y="-4" class="gb-svg-value gb-display-value--lg" [attr.font-size]="displayFontSize">
       {{ formattedValue }}
@@ -106,8 +125,16 @@
     [attr.transform]="needleTransform"
     [attr.filter]="needleFilter"
   >
-    <polygon [attr.points]="needlePoints" [attr.fill]="'url(#' + needleGradientId + ')'" class="gb-needle-shape"></polygon>
-    <polygon [attr.points]="needleCounterweightPoints" fill="var(--gb-bg-bezel)" opacity="0.8"></polygon>
+    <polygon
+      [attr.points]="needlePoints"
+      [attr.fill]="'url(#' + needleGradientId + ')'"
+      class="gb-needle-shape"
+    ></polygon>
+    <polygon
+      [attr.points]="needleCounterweightPoints"
+      fill="var(--gb-bg-bezel)"
+      opacity="0.8"
+    ></polygon>
   </g>
 
   <!-- CAPA 6: PIN CENTRAL -->

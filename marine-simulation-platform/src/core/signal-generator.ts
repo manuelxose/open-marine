@@ -4,10 +4,9 @@ import type {
   SimulationSample,
   SimulationScenarioDocument,
 } from "@omi/marine-data-contract";
+import { degToRad, KNOTS_TO_METERS_PER_SECOND as KT_TO_MS } from "@omi/marine-data-contract";
 import { createSeededRandom, type SeededRandom } from "./seeded-random.js";
 import { TimelineEngine, type ChannelState } from "./timeline-engine.js";
-
-const KT_TO_MS = 0.514444;
 
 export interface SignalGeneratorOptions {
   wind?: {
@@ -517,4 +516,3 @@ const wrapToPi = (value: number): number => {
   const wrapped = wrapRadians(value);
   return wrapped > Math.PI ? wrapped - Math.PI * 2 : wrapped;
 };
-const degToRad = (value: number): number => value * Math.PI / 180;

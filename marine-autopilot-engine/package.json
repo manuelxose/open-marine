@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/cli.js",
     "test": "tsx --test src/__tests__/*.test.ts",
+    "test:headless": "tsx --test src/__tests__/*.test.ts",
     "lint": "eslint .",
     "format": "prettier --write ."
   },
@@ -16,7 +17,6 @@
     "ws": "^8.21.0"
   },
   "devDependencies": {
-    "@types/node": "^20.14.10",
     "@types/ws": "^8.18.1"
   }
 }

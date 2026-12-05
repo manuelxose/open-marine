@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { PanelCardComponent } from '../../../../../shared/components/panel-card/panel-card.component';
 import { GbInstrumentBezelComponent } from '../../../../../shared/components/gb-instrument-bezel/gb-instrument-bezel.component';
 import { TranslatePipe } from '../../../../../shared/pipes/translate.pipe';
@@ -9,7 +9,7 @@ import type { SystemPanelVm, SystemPanelLine, StatusTone } from '../../../types/
 @Component({
   selector: 'app-dashboard-system-panel',
   standalone: true,
-  imports: [CommonModule, PanelCardComponent, GbInstrumentBezelComponent, TranslatePipe],
+  imports: [PanelCardComponent, GbInstrumentBezelComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './system-panel.component.html',
   styleUrls: ['./system-panel.component.css'],

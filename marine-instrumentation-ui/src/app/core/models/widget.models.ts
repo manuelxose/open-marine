@@ -29,7 +29,7 @@ export interface WidgetConfig {
     order: number;
 }
 
-export interface DashboardLayout {
+export interface WidgetLayout {
     widgets: WidgetConfig[];
 }
 
@@ -98,8 +98,8 @@ export const WIDGET_DEFINITIONS: WidgetDefinition[] = [
         description: 'settings.widgets.desc.engine',
         size: 'M',
         requiredPaths: [
-            PATHS.propulsion?.main?.revolutions ?? 'propulsion.main.revolutions',
-            PATHS.propulsion?.main?.temperature ?? 'propulsion.main.temperature',
+            PATHS.propulsion.main.revolutions,
+            PATHS.propulsion.main.temperature,
         ],
         category: 'engine'
     },
@@ -109,9 +109,9 @@ export const WIDGET_DEFINITIONS: WidgetDefinition[] = [
         description: 'settings.widgets.desc.environment',
         size: 'M',
         requiredPaths: [
-            PATHS.environment?.water?.temperature ?? 'environment.water.temperature',
-            PATHS.environment?.outside?.temperature ?? 'environment.outside.temperature',
-            PATHS.environment?.outside?.pressure ?? 'environment.outside.pressure',
+            PATHS.environment.water.temperature,
+            PATHS.environment.outside.temperature,
+            PATHS.environment.outside.pressure,
         ],
         category: 'environment'
     },
@@ -136,9 +136,9 @@ export const WIDGET_DEFINITIONS: WidgetDefinition[] = [
         size: 'L',
         requiredPaths: [
             PATHS.navigation.headingTrue,
-            PATHS.steering?.autopilot?.state ?? ('steering.autopilot.state' as SignalKPath),
+            PATHS.steering?.autopilot?.state ?? (PATHS.steering.autopilot.state as SignalKPath),
             PATHS.steering?.autopilot?.target?.headingTrue ??
-                ('steering.autopilot.target.headingTrue' as SignalKPath),
+                (PATHS.steering.autopilot.target.headingTrue as SignalKPath),
         ],
         category: 'autopilot'
     },
@@ -184,7 +184,7 @@ const DEFAULT_PANEL_LAYOUT: { id: string; visible: boolean }[] = [
     { id: 'depth-simple', visible: false }
 ];
 
-export const DEFAULT_LAYOUT: DashboardLayout = {
+export const DEFAULT_LAYOUT: WidgetLayout = {
     widgets: DEFAULT_PANEL_LAYOUT.map((entry, order) => {
         const def = WIDGET_DEFINITIONS.find((d) => d.id === entry.id);
         return {

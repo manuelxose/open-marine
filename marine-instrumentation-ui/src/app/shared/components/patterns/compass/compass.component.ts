@@ -1,8 +1,7 @@
-import { CommonModule, DOCUMENT } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  Inject,
   Input,
   OnChanges,
   OnInit,
@@ -35,12 +34,14 @@ interface DegreeLabel {
 @Component({
   selector: 'app-compass',
   standalone: true,
-  imports: [CommonModule, DataQualityDirective],
+  imports: [DataQualityDirective],
   templateUrl: './compass.component.html',
   styleUrls: ['./compass.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CompassComponent implements OnInit, OnChanges {
+  private readonly doc = inject<Document>(DOCUMENT);
+
   // --- Instrument configuration ---
   @Input() value = 0;
   @Input() heading?: number;
@@ -57,8 +58,6 @@ export class CompassComponent implements OnInit, OnChanges {
   private _rotationInitialized = false;
   private readonly _instanceId = `gb-compass-${Math.random().toString(36).slice(2, 10)}`;
   private readonly qualityService = inject(DataQualityService);
-
-  constructor(@Inject(DOCUMENT) private readonly doc: Document) {}
 
   ngOnInit(): void {
     if (!this._rotationInitialized) {
@@ -109,7 +108,7 @@ export class CompassComponent implements OnInit, OnChanges {
     const indicator = this.qualityService.getIndicator(
       this._rotationState.logicalAngle,
       this.timestamp,
-      (v) => String(Math.round(v) % 360).padStart(3, '0')
+      (v) => String(Math.round(v) % 360).padStart(3, '0'),
     );
     return indicator.displayValue ?? '---';
   }
@@ -208,7 +207,7 @@ export class CompassComponent implements OnInit, OnChanges {
     step: number,
     outerGap: number,
     innerGap: number,
-    excludeEvery?: number
+    excludeEvery?: number,
   ): CompassTick[] {
     const ticks: CompassTick[] = [];
     for (let angle = 0; angle < 360; angle += step) {

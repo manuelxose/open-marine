@@ -5,71 +5,137 @@
 .map-controls {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  
-  &--vertical {
-    flex-direction: column;
-  }
+  gap: 4px;
 }
 
 .control-group {
   display: flex;
   flex-direction: column;
-  border-radius: 8px;
+  background: var(--chart-overlay-bg);
+  backdrop-filter: var(--chart-overlay-blur);
+  border: 1px solid var(--chart-overlay-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--chart-overlay-shadow);
   overflow: hidden;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-  background-color: var(--panel-bg, #2e3440);
-  border: 1px solid var(--border-color, #4c566a);
 
-  .control-btn {
-    border-radius: 0;
-    border: none;
-    border-bottom: 1px solid var(--border-color, #4c566a);
-    box-shadow: none;
-    
-    &:last-child {
-      border-bottom: none;
-    }
+  &__divider {
+    height: 1px;
+    margin: 0 var(--space-1);
+    background: color-mix(in srgb, var(--border-default) 35%, transparent);
   }
 }
 
 .control-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
-  background-color: var(--panel-bg, #2e3440); /* Fallback to Nord Polar Night */
-  border: 1px solid var(--border-color, #4c566a);
-  color: var(--text-primary, #eceff4);
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 38px;
+  height: 38px;
+  background: transparent;
+  border: none;
+  color: var(--gb-text-muted);
   cursor: pointer;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-  transition: all 0.2s ease;
+  transition: all var(--duration-fast) var(--ease-out);
 
-  &:hover:not([disabled]) {
-    background-color: var(--panel-bg-hover, #3b4252);
+  &:hover {
+    background: color-mix(in srgb, var(--bg-surface-secondary) 70%, transparent);
+    color: var(--gb-text-value);
   }
 
-  &:active:not([disabled]) {
-    transform: translateY(1px);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-  }
-  
-  &[disabled] {
-    opacity: 0.5;
-    cursor: not-allowed;
-    color: var(--text-secondary, #9ca3af);
+  &:active {
+    transform: scale(0.9);
   }
 
   &.active {
-    background-color: var(--accent-color, #88c0d0); /* Nord Frost */
-    color: #2e3440;
-    border-color: var(--accent-color, #88c0d0);
+    background: color-mix(in srgb, var(--gb-needle-secondary) 15%, transparent);
+    color: var(--gb-needle-secondary);
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 25%;
+      bottom: 25%;
+      width: 2px;
+      background: var(--gb-needle-secondary);
+      border-radius: 0 1px 1px 0;
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--gb-needle-secondary) 25%, transparent);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    pointer-events: none;
   }
 
   svg {
-    width: 24px;
-    height: 24px;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  &__micro-label {
+    position: absolute;
+    bottom: 3px;
+    right: 5px;
+    font-size: 0.4rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: inherit;
+    opacity: 0.6;
+  }
+}
+
+@media (max-width: 768px) {
+  :host {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .map-controls {
+    width: 100%;
+    flex-direction: row;
+    gap: var(--space-1);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .map-controls::-webkit-scrollbar {
+    display: none;
+  }
+
+  .control-group {
+    flex: 0 0 auto;
+    flex-direction: row;
+    border-radius: var(--radius-md);
+
+    &__divider {
+      width: 1px;
+      height: auto;
+      margin: var(--space-1) 0;
+    }
+  }
+
+  .control-btn {
+    width: 44px;
+    height: 44px;
+
+    &.active::after {
+      left: 25%;
+      right: 25%;
+      top: auto;
+      bottom: 0;
+      width: auto;
+      height: 2px;
+      border-radius: 1px 1px 0 0;
+    }
   }
 }

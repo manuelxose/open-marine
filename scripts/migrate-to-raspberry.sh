@@ -367,13 +367,13 @@ if [[ "$RUN_INIT" -eq 1 ]]; then
 fi
 
 # ── Install systemd services if they exist in repo ──────────────
-if [[ -d "$PROJECT_ROOT/marine-sensor-gateway/rpi/systemd" ]]; then
+if [[ -d "$PROJECT_ROOT/deploy/systemd" ]]; then
   log "Instalando servicios systemd en Raspberry..."
   "${ssh_cmd[@]}" "$remote" "
     set -e
     cd '$TARGET_PATH'
-    if [[ -d marine-sensor-gateway/rpi/systemd ]]; then
-      for svc in marine-sensor-gateway/rpi/systemd/*.service; do
+    if [[ -d deploy/systemd ]]; then
+      for svc in deploy/systemd/*.service; do
         if [[ -f \"\$svc\" ]]; then
           sudo cp \"\$svc\" /etc/systemd/system/
           sudo systemctl daemon-reload

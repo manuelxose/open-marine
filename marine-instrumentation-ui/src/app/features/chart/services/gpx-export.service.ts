@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { WaypointService, type Waypoint } from './waypoint.service';
+import { WaypointService, type MapWaypoint } from './waypoint.service';
 import { RouteService } from './route.service';
 
 /**
@@ -29,13 +29,13 @@ export class GpxExportService {
     const waypointMap = new Map(waypoints.map(w => [w.id, w]));
     const routeWaypoints = order
       .map(id => waypointMap.get(id))
-      .filter((w): w is Waypoint => w !== undefined);
+      .filter((w): w is MapWaypoint => w !== undefined);
 
     const gpx = this.buildGpx(waypoints, routeWaypoints);
     this.download(gpx, 'open-marine-route.gpx');
   }
 
-  private buildGpx(waypoints: Waypoint[], routePoints: Waypoint[]): string {
+  private buildGpx(waypoints: MapWaypoint[], routePoints: MapWaypoint[]): string {
     const now = new Date().toISOString();
     const lines: string[] = [
       '<?xml version="1.0" encoding="UTF-8"?>',

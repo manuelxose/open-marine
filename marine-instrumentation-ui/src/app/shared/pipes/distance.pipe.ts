@@ -1,5 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { METERS_PER_NM } from '../../state/calculations/navigation';
+import { METERS_PER_NM } from '../../core/calculations/navigation';
 
 @Pipe({
   name: 'distance',

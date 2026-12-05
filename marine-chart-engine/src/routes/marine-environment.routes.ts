@@ -6,7 +6,7 @@ import type {
   MarineFieldRequest,
   MarineVariable,
 } from '../marine-environment/domain/marine-field.js';
-import type { OpenMeteoMarineService } from '../services/open-meteo-marine.service.js';
+import type { OpenMeteoMarineService } from '../marine-environment/infrastructure/open-meteo-marine.service.js';
 import { filterFeatureCollection, parseAreaPolygon } from '../services/geojson-area-filter.js';
 import { parseChartIds, type MarineGeometryService } from '../services/marine-geometry.service.js';
 

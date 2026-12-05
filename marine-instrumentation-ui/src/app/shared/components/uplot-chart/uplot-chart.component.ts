@@ -7,7 +7,7 @@ import {
   OnInit,
   ViewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import uPlot from 'uplot';
 
 export interface UplotSeriesConfig {
@@ -46,7 +46,7 @@ interface LimitLine {
 @Component({
   selector: 'app-uplot-chart',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div #container class="uplot-container"></div>`,
   styles: [

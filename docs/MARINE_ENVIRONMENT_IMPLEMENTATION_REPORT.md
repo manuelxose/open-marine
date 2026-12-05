@@ -28,7 +28,7 @@ Date: 2026-07-29. Scope: completed desktop coastal environment increment
   adaptive particles, CPU advection over provider U/V, WebGL trails and a
   rasterized in-memory coastal lookup. Static barbs/cells remain as the
   quantitative representation.
-- EMODnet numerical WCS mask acquisition (`npm run sync:coastal-mask`), atomic
+- EMODnet numerical WCS mask acquisition (`npm run charts:sync-coastal-mask`), atomic
   GeoJSON output and an offline-served `/api/marine/coastal-mask.geojson`
   endpoint. The generated Vigo mask uses `emodnet:mean` at 1/16 arc minute
   (0.0010416667 degrees) and is supplementary, never a navigation chart.

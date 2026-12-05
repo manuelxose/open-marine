@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { RIA_VIGO_PRESET } from '../presets/ria-vigo.js';
+import { RIA_VIGO_PRESET } from '../catalog/ria-vigo.js';
 import { estimateAreaDownload } from '../services/download-estimate.js';
 import type { ChartPackageService } from '../services/chart-package.service.js';
 

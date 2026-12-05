@@ -8,36 +8,38 @@
   <div class="card-header">
     <div class="title-group">
       <h3 class="title">{{ title }}</h3>
-      <span class="subtitle" *ngIf="subtitle">{{ subtitle }}</span>
+      @if (subtitle) {
+        <span class="subtitle">{{ subtitle }}</span>
+      }
     </div>
     <div class="header-right">
-      <span
-        class="quality-dot"
-        *ngIf="quality"
-        [attr.data-quality]="quality"
-      ></span>
-      <div
-        class="status-chip"
-        *ngIf="statusLabel"
-        [class.status-ok]="statusTone === 'ok'"
-        [class.status-warn]="statusTone === 'warn'"
-        [class.status-alert]="statusTone === 'alert'"
-      >
-        {{ statusLabel }}
-      </div>
+      @if (quality) {
+        <span class="quality-dot" [attr.data-quality]="quality"></span>
+      }
+      @if (statusLabel) {
+        <div
+          class="status-chip"
+          [class.status-ok]="statusTone === 'ok'"
+          [class.status-warn]="statusTone === 'warn'"
+          [class.status-alert]="statusTone === 'alert'"
+        >
+          {{ statusLabel }}
+        </div>
+      }
     </div>
   </div>
 
   <div class="card-content">
-    <ng-container *ngIf="!error; else errorState">
+    @if (!error) {
       <ng-content></ng-content>
-    </ng-container>
-    <ng-template #errorState>
+    } @else {
       <div class="error-message">{{ error || '' | translate }}</div>
-    </ng-template>
+    }
   </div>
 
-  <div class="card-overlay" *ngIf="loading && !error">
-    <div class="loading-spinner"></div>
-  </div>
+  @if (loading && !error) {
+    <div class="card-overlay">
+      <div class="loading-spinner"></div>
+    </div>
+  }
 </div>

@@ -1,0 +1,112 @@
+<div
+  class="apc"
+  [class.apc--engaged]="isEngaged()"
+  [class.apc--fault]="isFault()"
+  [class.apc--expanded]="expanded()"
+>
+  <!-- Collapsed pill / header -->
+  <button
+    class="apc__pill"
+    (click)="expanded.set(!expanded())"
+    [attr.aria-expanded]="expanded()"
+    aria-label="Toggle autopilot control"
+  >
+    <span class="apc__dot"></span>
+    <span class="apc__state">{{ stateLabel() }}</span>
+    @if (isEngaged()) {
+      <span class="apc__target">
+        {{ targetValue() | degrees }}<span class="apc__unit">{{ targetUnit() }}</span>
+      </span>
+    }
+    <span class="apc__chev">{{ expanded() ? '▾' : '▸' }}</span>
+  </button>
+
+  @if (expanded()) {
+    <div class="apc__body">
+      @if (isFault()) {
+        <div class="apc__fault">⛔ {{ fault() | uppercase }}</div>
+      }
+      <!-- Primary action -->
+      <button
+        class="apc__engage"
+        [class.apc__engage--on]="isEngaged()"
+        [class.apc__engage--fault]="isFault()"
+        (click)="onPrimary()"
+      >
+        {{ primaryLabel() }}
+      </button>
+      <!-- Mode tabs -->
+      @if (!isFault()) {
+        <div class="apc__modes" role="tablist">
+          <button role="tab" [class.active]="state() === 'auto'" (click)="facade.engageAuto()">
+            AUTO
+          </button>
+          <button role="tab" [class.active]="state() === 'wind'" (click)="facade.engageWind()">
+            WIND
+          </button>
+          <button
+            role="tab"
+            [class.active]="state() === 'route'"
+            (click)="facade.engageTrack()"
+          >
+            TRACK
+          </button>
+        </div>
+      }
+      <!-- Dodge -->
+      @if (state() === 'auto' || state() === 'wind') {
+        <div class="apc__dodge">
+          <button (click)="facade.adjustTarget(-10)">⟲ 10</button>
+          <button (click)="facade.adjustTarget(-1)">⟲ 1</button>
+          <button (click)="facade.adjustTarget(1)">1 ⟳</button>
+          <button (click)="facade.adjustTarget(10)">10 ⟳</button>
+        </div>
+      }
+      <!-- Rudder bar -->
+      @if (isEngaged()) {
+        <div class="apc__rudder">
+          <span class="apc__rlabel">RUD</span>
+          <div class="apc__rtrack">
+            <div class="apc__rcenter"></div>
+            <div
+              class="apc__rfill"
+              [style.left.%]="rudderFillLeft()"
+              [style.width.%]="rudderFillWidth()"
+            ></div>
+          </div>
+          <span class="apc__rval"
+            >{{
+              rudderActualDeg() !== null ? (rudderActualDeg() | number: '1.0-0') : '--'
+            }}°</span
+          >
+        </div>
+      }
+      <!-- Route leg (TRACK) -->
+      @if (state() === 'route' && routeLen()) {
+        <div class="apc__leg">
+          @if (routeComplete()) {
+            <span class="apc__leg-done">ROUTE COMPLETE</span>
+          } @else {
+            <span class="apc__leg-k">LEG</span>
+            <span class="apc__leg-v">{{ routeLeg() }}/{{ routeLen() }}</span>
+          }
+        </div>
+      }
+      <!-- Telemetry -->
+      <div class="apc__tele">
+        <div class="apc__cell">
+          <span class="k">AMP</span>
+          <span class="v">{{
+            current() !== undefined ? (current() | number: '1.1-1') : '--'
+          }}</span>
+        </div>
+        <div class="apc__cell">
+          <span class="k">VOLT</span>
+          <span class="v" [class.warn]="lowBattery()">{{
+            voltage() !== undefined ? (voltage() | number: '1.1-1') : '--'
+          }}</span>
+        </div>
+      </div>
+    </div>
+  }
+</div>

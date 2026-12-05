@@ -1,26 +1,86 @@
 import { Component, Input, computed, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 
-export type IconName = 
+export type IconName =
   // Navigation
-  | 'anchor' | 'compass' | 'waypoint' | 'route' | 'track' | 'vessel' | 'helm' | 'rudder'
+  | 'anchor'
+  | 'compass'
+  | 'waypoint'
+  | 'route'
+  | 'track'
+  | 'vessel'
+  | 'helm'
+  | 'rudder'
   // Instruments
-  | 'speedometer' | 'depth' | 'wind' | 'wind-arrow' | 'battery' | 'thermometer' | 'barometer'
+  | 'speedometer'
+  | 'depth'
+  | 'wind'
+  | 'wind-arrow'
+  | 'battery'
+  | 'thermometer'
+  | 'barometer'
   // Actions
-  | 'play' | 'pause' | 'stop' | 'forward' | 'backward' | 'zoom-in' | 'zoom-out' | 'center' | 'layers' | 'map' | 'catalog'
-  | 'edit' | 'trash' | 'locate' | 'target' | 'activity' | 'maximize' | 'minimize'
+  | 'play'
+  | 'pause'
+  | 'stop'
+  | 'forward'
+  | 'backward'
+  | 'zoom-in'
+  | 'zoom-out'
+  | 'center'
+  | 'layers'
+  | 'map'
+  | 'catalog'
+  | 'edit'
+  | 'trash'
+  | 'locate'
+  | 'target'
+  | 'activity'
+  | 'maximize'
+  | 'minimize'
   // UI
-  | 'menu' | 'close' | 'check' | 'warning' | 'error' | 'info' | 'settings' | 'search' | 'calendar_today' | 'schedule' | 'filter' | 'more-vertical' | 'x'
+  | 'menu'
+  | 'close'
+  | 'check'
+  | 'warning'
+  | 'error'
+  | 'info'
+  | 'settings'
+  | 'search'
+  | 'calendar_today'
+  | 'schedule'
+  | 'filter'
+  | 'more-vertical'
+  | 'x'
   | 'home'
   // Alarms
-  | 'alarm' | 'mob' | 'anchor-watch' | 'shallow' | 'collision' | 'alert-triangle' | 'alert-octagon' | 'life-buoy'
+  | 'alarm'
+  | 'mob'
+  | 'anchor-watch'
+  | 'shallow'
+  | 'collision'
+  | 'alert-triangle'
+  | 'alert-octagon'
+  | 'life-buoy'
   // Communication
-  | 'ais' | 'radio' | 'satellite'
+  | 'ais'
+  | 'radio'
+  | 'satellite'
   // Controls
-  | 'plus' | 'minus' | 'chevron-up' | 'chevron-down' | 'chevron-left' | 'chevron-right'
-  | 'arrow-up' | 'arrow-down' | 'arrow-left' | 'arrow-right' | 'navigation' | 'crosshair'
+  | 'plus'
+  | 'minus'
+  | 'chevron-up'
+  | 'chevron-down'
+  | 'chevron-left'
+  | 'chevron-right'
+  | 'arrow-up'
+  | 'arrow-down'
+  | 'arrow-left'
+  | 'arrow-right'
+  | 'navigation'
+  | 'crosshair'
   // Theme
-  | 'sun' | 'moon'
+  | 'sun'
+  | 'moon'
   // Measurement
   | 'ruler'
   // Export
@@ -29,7 +89,7 @@ export type IconName =
 @Component({
   selector: 'app-icon',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   template: `
     <svg
       [attr.width]="currentSize()"
@@ -44,21 +104,23 @@ export type IconName =
       <use [attr.href]="iconHref()"></use>
     </svg>
   `,
-  styles: [`
-    :host {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      line-height: 0;
-    }
-  `]
+  styles: [
+    `
+      :host {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 0;
+      }
+    `,
+  ],
 })
 export class AppIconComponent {
   private readonly _name = signal<IconName>('activity');
   private readonly _size = signal<number>(24);
   private readonly _class = signal<string>('');
 
-  @Input({ required: true }) 
+  @Input({ required: true })
   set name(value: IconName) {
     this._name.set(value);
   }
@@ -70,11 +132,11 @@ export class AppIconComponent {
       this._size.set(parsed);
     } else if (typeof value === 'string') {
       const sizes: Record<string, number> = {
-        'xs': 12,
-        'sm': 16,
-        'md': 24,
-        'lg': 32,
-        'xl': 48
+        xs: 12,
+        sm: 16,
+        md: 24,
+        lg: 32,
+        xl: 48,
       };
       this._size.set(sizes[value] ?? 24);
     }

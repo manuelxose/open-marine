@@ -6,7 +6,7 @@ import {
   OnDestroy,
   inject,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Subscription } from 'rxjs';
 import { PATHS } from '@omi/marine-data-contract';
 import { DatapointStoreService } from '../../../../state/datapoints/datapoint-store.service';
@@ -17,7 +17,7 @@ type DataQuality = 'good' | 'stale' | 'missing';
 @Component({
   selector: 'omi-instrument-widget',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -31,16 +31,19 @@ type DataQuality = 'good' | 'stale' | 'missing';
 
       <div class="instrument-tile__gauge">
         <!-- Linear bar for analog-linear -->
-        <div
-          class="instrument-tile__bar-track"
-          *ngIf="config.displayType === 'analog-linear' && config.minValue != null && config.maxValue != null"
-        >
-          <div
-            class="instrument-tile__bar-fill"
-            [style.width.%]="barPercent"
-            [attr.data-level]="barLevel"
-          ></div>
-        </div>
+        @if (
+          config.displayType === 'analog-linear' &&
+          config.minValue != null &&
+          config.maxValue != null
+        ) {
+          <div class="instrument-tile__bar-track">
+            <div
+              class="instrument-tile__bar-fill"
+              [style.width.%]="barPercent"
+              [attr.data-level]="barLevel"
+            ></div>
+          </div>
+        }
       </div>
 
       <div class="instrument-tile__value-group">
@@ -49,181 +52,7 @@ type DataQuality = 'good' | 'stale' | 'missing';
       </div>
     </div>
   `,
-  styles: [
-    `
-      :host {
-        display: block;
-      }
-
-      /* ── Tile frame — glass morphism instrument ─── */
-      .instrument-tile {
-        background: var(--widget-bg);
-        backdrop-filter: blur(var(--glass-blur, 16px));
-        -webkit-backdrop-filter: blur(var(--glass-blur, 16px));
-        border: 1px solid var(--widget-border);
-        border-radius: var(--widget-radius);
-        padding: var(--widget-pad);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: var(--widget-gap);
-        position: relative;
-        box-shadow: var(--widget-shadow);
-        aspect-ratio: 1;
-        transition:
-          border-color var(--gb-anim-theme) var(--gb-ease-data),
-          box-shadow var(--gb-anim-theme) var(--gb-ease-data),
-          transform var(--gb-anim-theme) var(--gb-ease-data);
-        overflow: hidden;
-      }
-
-      /* Top shine line */
-      .instrument-tile::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 12%;
-        right: 12%;
-        height: 1px;
-        background: linear-gradient(90deg, transparent, var(--widget-shine), transparent);
-        opacity: 0.6;
-        z-index: 1;
-      }
-
-      .instrument-tile:hover {
-        border-color: var(--widget-hover-border);
-        box-shadow: var(--widget-shadow-active);
-        transform: translateY(-2px);
-      }
-
-      .instrument-tile--wide {
-        aspect-ratio: 2/1;
-        grid-column: span 2;
-      }
-
-      .instrument-tile--compact {
-        padding: var(--space-2, 8px);
-        gap: var(--space-1, 4px);
-      }
-
-      .instrument-tile--stale {
-        border-color: color-mix(in srgb, var(--gb-data-warn) 40%, transparent);
-      }
-
-      .instrument-tile--stale .instrument-tile__value {
-        color: var(--widget-label);
-        opacity: 0.5;
-      }
-
-      /* ── Label ──────────────────────────────────── */
-      .instrument-tile__label {
-        font-family: var(--font-family);
-        font-size: 0.55rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.15em;
-        color: var(--widget-label);
-        align-self: flex-start;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 100%;
-        z-index: 1;
-      }
-
-      /* ── Gauge area ─────────────────────────────── */
-      .instrument-tile__gauge {
-        flex: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-      }
-
-      /* ── Value group ────────────────────────────── */
-      .instrument-tile__value-group {
-        display: flex;
-        align-items: baseline;
-        gap: 4px;
-        align-self: flex-end;
-        z-index: 1;
-      }
-
-      .instrument-tile__value {
-        font-family: var(--font-mono);
-        font-variant-numeric: tabular-nums;
-        font-size: 1.5rem;
-        font-weight: 500;
-        color: var(--widget-value);
-        line-height: 1;
-        transition: color 0.3s var(--gb-ease-data);
-      }
-
-      .instrument-tile__unit {
-        font-family: var(--font-family);
-        font-size: 0.6rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        color: var(--widget-unit);
-      }
-
-      /* ── Bar gauge ──────────────────────────────── */
-      .instrument-tile__bar-track {
-        height: 6px;
-        background: var(--instrument-arc-track);
-        border-radius: var(--radius-full, 999px);
-        overflow: hidden;
-        width: 100%;
-        border: 1px solid var(--widget-border);
-      }
-
-      .instrument-tile__bar-fill {
-        height: 100%;
-        border-radius: var(--radius-full, 999px);
-        transition: width 300ms var(--gb-ease-data);
-        background: var(--widget-accent);
-        position: relative;
-      }
-
-      .instrument-tile__bar-fill::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 50%;
-        background: linear-gradient(180deg, var(--widget-shine), transparent);
-        border-radius: var(--radius-full, 999px);
-      }
-
-      .instrument-tile__bar-fill[data-level='warn'] {
-        background: var(--gb-data-warn);
-      }
-
-      .instrument-tile__bar-fill[data-level='danger'] {
-        background: var(--gb-data-stale);
-      }
-
-      /* ── Quality states ─────────────────────────── */
-      [data-quality='stale'] .instrument-tile__value {
-        opacity: 0.5;
-      }
-
-      [data-quality='missing'] .instrument-tile__value {
-        opacity: 0.3;
-      }
-
-      /* ── Compact overrides ──────────────────────── */
-      .instrument-tile--compact .instrument-tile__value {
-        font-size: 1rem;
-      }
-
-      .instrument-tile--compact .instrument-tile__label {
-        font-size: 0.5rem;
-      }
-    `,
-  ],
+  styleUrl: './instrument-widget.component.scss',
 })
 export class InstrumentWidgetComponent implements OnInit, OnDestroy {
   @Input() config!: InstrumentDefinition;
@@ -246,16 +75,11 @@ export class InstrumentWidgetComponent implements OnInit, OnDestroy {
   }
 
   get barPercent(): number {
-    if (
-      this.rawValue === null ||
-      this.config.minValue == null ||
-      this.config.maxValue == null
-    )
+    if (this.rawValue === null || this.config.minValue == null || this.config.maxValue == null)
       return 0;
     const range = this.config.maxValue - this.config.minValue;
     if (range <= 0) return 0;
-    const pct =
-      ((this.rawValue - this.config.minValue) / range) * 100;
+    const pct = ((this.rawValue - this.config.minValue) / range) * 100;
     return Math.max(0, Math.min(100, pct));
   }
 
@@ -263,8 +87,7 @@ export class InstrumentWidgetComponent implements OnInit, OnDestroy {
     if (this.rawValue === null) return 'ok';
     if (
       (this.config.dangerLow != null && this.rawValue <= this.config.dangerLow) ||
-      (this.config.dangerHigh != null &&
-        this.rawValue >= this.config.dangerHigh)
+      (this.config.dangerHigh != null && this.rawValue >= this.config.dangerHigh)
     )
       return 'danger';
     if (
@@ -292,9 +115,10 @@ export class InstrumentWidgetComponent implements OnInit, OnDestroy {
           return;
         }
         this.rawValue = this.toDisplayUnits(val);
-        this.timestamp = typeof dp.timestamp === 'string'
-          ? Date.parse(dp.timestamp)
-          : (dp.timestamp as unknown as number);
+        this.timestamp =
+          typeof dp.timestamp === 'string'
+            ? Date.parse(dp.timestamp)
+            : (dp.timestamp as unknown as number);
 
         const age = Date.now() - this.timestamp;
         this.quality = age > this.STALE_MS ? 'stale' : 'good';

@@ -5,7 +5,7 @@
   "type": "module",
   "main": "dist/server.js",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "convert:raster": "npm run build && node dist/cli/convert-raster.js",
     "convert:s57": "npm run build && node dist/cli/convert-s57.js",
     "dev": "npm run build && node --watch dist/server.js",
@@ -13,7 +13,9 @@
     "import:mbtiles": "npm run build && node dist/cli/import-mbtiles.js",
     "sync:copernicus": "python scripts/sync-copernicus-vigo.py",
     "sync:coastal-mask": "python scripts/sync-emodnet-coastal-mask.py",
-    "test": "npm run build && node --test dist/**/*.test.js",
+    "test": "tsx --test \"src/**/*.test.ts\"",
+    "test:headless": "tsx --test \"src/**/*.test.ts\"",
+    "lint": "tsc --noEmit",
     "start": "node dist/server.js"
   },
   "dependencies": {
@@ -29,8 +31,6 @@
     "@types/better-sqlite3": "^7.6.13",
     "@types/express": "^5.0.6",
     "@types/multer": "^2.1.0",
-    "@types/node": "^25.0.10",
-    "@types/topojson-client": "^3.1.5",
-    "typescript": "^5.9.3"
+    "@types/topojson-client": "^3.1.5"
   }
 }

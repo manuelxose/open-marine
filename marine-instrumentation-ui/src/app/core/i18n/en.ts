@@ -93,7 +93,6 @@ export const en = {
     alarms: 'Alarms',
     diagnostics: 'Test Bench',
     settings: 'Settings',
-    styleguide: 'Styleguide',
   },
   chart: {
     controls: {

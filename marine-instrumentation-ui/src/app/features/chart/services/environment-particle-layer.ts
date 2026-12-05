@@ -3,7 +3,7 @@ import maplibregl, {
   type CustomRenderMethodInput,
   type Map as MapLibreMap,
 } from 'maplibre-gl';
-import { fetchMarineResource } from './marine-field-cache';
+import { fetchMarineResource } from '../../../data-access/chart/marine-field-cache';
 
 type ParticleKind = 'wind' | 'currents';
 type Position = [longitude: number, latitude: number];

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   mapAisTargetToVesselTypeFilter,
   mapAisVesselTypeToFilter,
-} from './chart-vessel-types';
+} from '../../../core/models/chart-vessel-types';
 
 describe('AIS vessel type mapping', () => {
   it('maps AIS ship type 36 to sailing', () => {

@@ -1,6 +1,6 @@
 # Nautical Charts
 
-Open Marine supports legal local chart data through the `marine-chart-engine`. The UI consumes the engine catalog on `/charts`; the navigation map remains on `/chart` and preserves AIS, own vessel, routes, tracks, CPA, wind, autopilot overlays, range rings, and OpenSeaMap when base styles change.
+Open Marine supports legal local chart data through the `marine-chart-engine`. The UI consumes the engine catalog from the chart manager (`/chart?manager=maps`); the navigation map remains on `/chart` and preserves AIS, own vessel, routes, tracks, CPA, wind, autopilot overlays, range rings, and OpenSeaMap when base styles change.
 
 ## Supported Formats
 
@@ -23,7 +23,7 @@ Explicitly unsupported:
 
 ## Import From UI
 
-Open `/charts` from the main navbar:
+Open the chart manager from the map (`/chart?manager=maps`):
 
 - `Sources`: OSM, Nautical, ENC demo, and local charts returned by `GET /charts`.
 - `Import`: MBTiles upload, GeoTIFF/KAP conversion, open S-57 conversion, and job progress.
@@ -155,7 +155,7 @@ Run the idempotent local setup/diagnostic:
 
 ```powershell
 cd marine-chart-engine
-.\scripts\setup-local-charts.ps1
+.\marine-chart-engine\scripts\setup-local-charts.ps1
 ```
 
 ## Bathymetry
@@ -167,7 +167,7 @@ Complete local bathymetry should be imported as raster MBTiles. EMODnet WMS is a
 The `ria-vigo` preset uses bounds `[-9.05, 42.05, -8.40, 42.40]`. It includes the inner ria, Cies, approaches and Baiona. Check its requirements and tile estimates with:
 
 ```bash
-curl http://localhost:8088/packages/ria-vigo
+curl http://localhost:8088/catalog/packages/ria-vigo
 ```
 
 1. Download the permitted EMODnet DTM extract for those bounds.

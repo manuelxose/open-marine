@@ -1,16 +1,19 @@
-<div class="strip" *ngIf="!vm.isLoading; else loading">
-  <app-instrument-card
-    *ngFor="let item of vm.items; trackBy: trackByLabel"
-    [label]="item.label | translate"
-    [value]="item.value"
-    [unit]="item.unit"
-    [status]="getCardStatus(item.tone)"
-    class="strip-card"
-  ></app-instrument-card>
-</div>
-
-<ng-template #loading>
-  <div class="strip strip--loading">
-    <div class="tile-skeleton" *ngFor="let _ of placeholders; trackBy: trackByIndex"></div>
+@if (!vm.isLoading) {
+  <div class="strip">
+    @for (item of vm.items; track trackByLabel($index, item)) {
+      <app-instrument-card
+        [label]="item.label | translate"
+        [value]="item.value"
+        [unit]="item.unit"
+        [status]="getCardStatus(item.tone)"
+        class="strip-card"
+      ></app-instrument-card>
+    }
   </div>
-</ng-template>
+} @else {
+  <div class="strip strip--loading">
+    @for (_ of placeholders; track $index) {
+      <div class="tile-skeleton"></div>
+    }
+  </div>
+}

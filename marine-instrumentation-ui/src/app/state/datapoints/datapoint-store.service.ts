@@ -1,12 +1,20 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, distinctUntilChanged, map } from 'rxjs';
 import { PATHS } from '@omi/marine-data-contract';
 import { filterToWindow } from '../../core/calculations/trend';
 import { calculateTrueWind } from '../../core/calculations/wind';
-import { haversineDistanceMeters } from '../calculations/navigation';
+import { haversineDistanceMeters } from '../../core/calculations/navigation';
 import { HistoryService } from '../../core/services/history.service';
-import { PLAYBACK_POSITION_LAT_PATH, PLAYBACK_POSITION_LON_PATH } from '../playback/playback.models';
-import { DataPoint, DataPointMap, HistoryPoint, TrackPoint } from './datapoint.models';
+import {
+  PLAYBACK_POSITION_LAT_PATH,
+  PLAYBACK_POSITION_LON_PATH,
+} from '../playback/playback.models';
+import {
+  DataPoint,
+  DataPointMap,
+  HistoryPoint,
+  TrackPoint,
+} from '../../core/models/datapoint.models';
 import { AlarmSettingsService } from '../alarms/alarm-settings.service';
 
 const MAX_TRACK_POINTS = 1000;
@@ -22,7 +30,7 @@ const DEFAULT_POSITION_MAX_DRIFT_METERS_WHEN_STATIONARY = 150;
 const DEFAULT_POSITION_STATIONARY_WINDOW_SECONDS = 30;
 const DEFAULT_POSITION_MIN_JUMP_FILTER_METERS = 50;
 const LIVE_POSITION_PROTECTION_MS = 30_000;
-const DERIVED_HEADING_SOURCE = "derived:headingMagneticFallback";
+const DERIVED_HEADING_SOURCE = 'derived:headingMagneticFallback';
 const PERSISTED_HISTORY_PATHS = new Set<string>([
   PATHS.navigation.speedOverGround,
   PATHS.navigation.courseOverGroundTrue,
@@ -57,6 +65,9 @@ class RingBuffer<T> {
   providedIn: 'root',
 })
 export class DatapointStoreService {
+  private historyService = inject(HistoryService);
+  private alarmSettings = inject(AlarmSettingsService);
+
   private readonly _state = new BehaviorSubject<DataPointMap>(new Map());
 
   private readonly _history = new Map<string, RingBuffer<HistoryPoint>>();
@@ -88,10 +99,7 @@ export class DatapointStoreService {
 
   public readonly state$ = this._state.asObservable();
 
-  constructor(
-    private historyService: HistoryService,
-    private alarmSettings: AlarmSettingsService,
-  ) {
+  constructor() {
     for (const path of Object.keys(this.HISTORY_CONFIG)) {
       const size = this.HISTORY_CONFIG[path];
       if (size !== undefined) {
@@ -114,7 +122,11 @@ export class DatapointStoreService {
     let latestTimestamp = this._lastUpdate.value ?? 0;
 
     for (const point of points) {
-      if (point.path === PATHS.navigation.position && point.value && typeof point.value === 'object') {
+      if (
+        point.path === PATHS.navigation.position &&
+        point.value &&
+        typeof point.value === 'object'
+      ) {
         const pos = point.value as { latitude?: number; longitude?: number };
         if (typeof pos.latitude === 'number' && typeof pos.longitude === 'number') {
           const previous = next.get(PATHS.navigation.position);
@@ -133,7 +145,11 @@ export class DatapointStoreService {
         latestTimestamp = point.timestamp;
       }
 
-      if (point.path === PATHS.navigation.position && point.value && typeof point.value === 'object') {
+      if (
+        point.path === PATHS.navigation.position &&
+        point.value &&
+        typeof point.value === 'object'
+      ) {
         const pos = point.value as { latitude?: number; longitude?: number };
         if (typeof pos.latitude === 'number' && typeof pos.longitude === 'number') {
           const sample: TrackPoint = { lat: pos.latitude, lon: pos.longitude, ts: point.timestamp };
@@ -188,18 +204,14 @@ export class DatapointStoreService {
     let fallbackTimestamp = 0;
     let fallbackSource = DERIVED_HEADING_SOURCE;
 
-    if (magneticHeadingPoint && typeof magneticHeadingPoint.value === "number") {
+    if (magneticHeadingPoint && typeof magneticHeadingPoint.value === 'number') {
       fallbackHeading = magneticHeadingPoint.value;
       fallbackTimestamp = magneticHeadingPoint.timestamp;
       fallbackSource = magneticHeadingPoint.source || DERIVED_HEADING_SOURCE;
     }
 
     const yaw = this.extractAttitudeYaw(attitudePoint?.value);
-    if (
-      yaw !== null
-      && attitudePoint
-      && attitudePoint.timestamp > fallbackTimestamp
-    ) {
+    if (yaw !== null && attitudePoint && attitudePoint.timestamp > fallbackTimestamp) {
       fallbackHeading = yaw;
       fallbackTimestamp = attitudePoint.timestamp;
       fallbackSource = attitudePoint.source || DERIVED_HEADING_SOURCE;
@@ -210,10 +222,10 @@ export class DatapointStoreService {
     }
 
     const shouldOverride =
-      !trueHeadingPoint
-      || typeof trueHeadingPoint.value !== "number"
-      || trueHeadingPoint.source === DERIVED_HEADING_SOURCE
-      || trueHeadingPoint.timestamp <= fallbackTimestamp;
+      !trueHeadingPoint ||
+      typeof trueHeadingPoint.value !== 'number' ||
+      trueHeadingPoint.source === DERIVED_HEADING_SOURCE ||
+      trueHeadingPoint.timestamp <= fallbackTimestamp;
 
     if (!shouldOverride) {
       return;
@@ -236,7 +248,7 @@ export class DatapointStoreService {
     // 1. It's missing.
     // 2. It's present but stale (timestamp old)?
     // For now, simple logic: If the current map has a value from an external source, don't touch it. [Not completely robust but safe]
-    
+
     const apparentTimestamp = Math.max(
       state.get(P.environment.wind.speedApparent)?.timestamp ?? 0,
       state.get(P.environment.wind.angleApparent)?.timestamp ?? 0,
@@ -247,9 +259,9 @@ export class DatapointStoreService {
     // external values do not block the live NMEA sensor.
     const currentTws = state.get(P.environment.wind.speedTrue);
     if (
-      currentTws
-      && !currentTws.source.startsWith('derived')
-      && currentTws.timestamp >= apparentTimestamp
+      currentTws &&
+      !currentTws.source.startsWith('derived') &&
+      currentTws.timestamp >= apparentTimestamp
     ) {
       return;
     }
@@ -257,70 +269,69 @@ export class DatapointStoreService {
     const aws = state.get(P.environment.wind.speedApparent)?.value;
     const awa = state.get(P.environment.wind.angleApparent)?.value;
     const sog = state.get(P.navigation.speedOverGround)?.value;
-    
+
     // We need Heading Use Heading (preferred) or COG
     const hdg = state.get(P.navigation.headingTrue)?.value;
     const cog = state.get(P.navigation.courseOverGroundTrue)?.value;
 
-    if (
-      typeof aws !== 'number' ||
-      typeof awa !== 'number' ||
-      typeof sog !== 'number'
-    ) {
+    if (typeof aws !== 'number' || typeof awa !== 'number' || typeof sog !== 'number') {
       return;
     }
 
-    const headingRef = typeof hdg === 'number' ? hdg : (typeof cog === 'number' ? cog : undefined);
-    
+    const headingRef = typeof hdg === 'number' ? hdg : typeof cog === 'number' ? cog : undefined;
+
     // calculateTrueWind requires boatHead/COG.
     // If we have neither, we can't calculate Earth frame wind.
     if (typeof headingRef !== 'number') return;
 
     // Use COG as fallback for the computation if heading is missing
-    const cogRef = typeof cog === 'number' ? cog : headingRef; 
+    const cogRef = typeof cog === 'number' ? cog : headingRef;
 
     // Calculate
     const result = calculateTrueWind(aws, awa, sog, cogRef, headingRef);
 
     // Update State
     const source = 'derived:wind';
-    
+
     state.set(P.environment.wind.speedTrue, {
       path: P.environment.wind.speedTrue,
       value: result.tws,
       timestamp,
-      source
+      source,
     });
-    
+
     // Canonical TWD path (read by selectTwd / the map wind vector).
-    state.set(P.environment.wind.directionTrue, { // TWD
+    state.set(P.environment.wind.directionTrue, {
+      // TWD
       path: P.environment.wind.directionTrue,
       value: result.twd,
       timestamp,
-      source
+      source,
     });
 
-    state.set(P.environment.wind.angleTrueGround, { // TWD (legacy alias)
+    state.set(P.environment.wind.angleTrueGround, {
+      // TWD (legacy alias)
       path: P.environment.wind.angleTrueGround,
       value: result.twd,
       timestamp,
-      source
+      source,
     });
 
-    state.set(P.environment.wind.angleTrueWater, { // TWA
+    state.set(P.environment.wind.angleTrueWater, {
+      // TWA
       path: P.environment.wind.angleTrueWater,
       value: result.twa,
       timestamp,
-      source
+      source,
     });
   }
 
   private extractAttitudeYaw(value: unknown): number | null {
-    if (!value || typeof value !== "object") {
+    if (!value || typeof value !== 'object') {
       return null;
     }
     const yaw = (value as { yaw?: unknown }).yaw;
-    if (typeof yaw !== "number" || !Number.isFinite(yaw)) {
+    if (typeof yaw !== 'number' || !Number.isFinite(yaw)) {
       return null;
     }
     return yaw;
@@ -329,7 +340,7 @@ export class DatapointStoreService {
   observe<T>(path: string): Observable<DataPoint<T> | undefined> {
     return this.state$.pipe(
       map((state) => state.get(path) as DataPoint<T> | undefined),
-      distinctUntilChanged()
+      distinctUntilChanged(),
     );
   }
 
@@ -342,7 +353,7 @@ export class DatapointStoreService {
 
   series$(path: string, windowSeconds: number): Observable<HistoryPoint[]> {
     return this.observeHistory(path).pipe(
-      map((points) => filterToWindow(points, windowSeconds * 1000))
+      map((points) => filterToWindow(points, windowSeconds * 1000)),
     );
   }
 
@@ -358,9 +369,16 @@ export class DatapointStoreService {
     return Array.from(this._state.value.values());
   }
 
-  private shouldAcceptPositionSample(sample: TrackPoint, state: DataPointMap, source: string): boolean {
+  private shouldAcceptPositionSample(
+    sample: TrackPoint,
+    state: DataPointMap,
+    source: string,
+  ): boolean {
     const safety = this.alarmSettings.snapshot;
-    const maxSpeedMps = this.positiveOr(safety.gpsOutlierMaxSpeedMps, DEFAULT_POSITION_MAX_SPEED_MPS);
+    const maxSpeedMps = this.positiveOr(
+      safety.gpsOutlierMaxSpeedMps,
+      DEFAULT_POSITION_MAX_SPEED_MPS,
+    );
     const minJumpDistanceMeters = this.positiveOr(
       safety.gpsOutlierMinJumpDistanceMeters,
       DEFAULT_POSITION_MIN_JUMP_FILTER_METERS,

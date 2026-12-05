@@ -6,6 +6,11 @@ Detailed Spanish wiring, circuit and test guide:
 The Pico 2 is the real-time PWM/DIR safety bridge between the Raspberry Pi and
 the Cytron MD30C R2. The Raspberry remains the high-level heading controller.
 
+Every hardware action goes through **one entry point**, `scripts/pico2-control.mjs`
+(`npm run pico2 -- <area> <action>`), run from the repository root on Windows. It
+reaches the Raspberry Pi over SSH (`--ssh-host`, default `omi-raspberry-lan`); on
+the Pi itself the same runner executes the bash controllers directly.
+
 ## Pinout and profiles
 
 | Signal | GPIO | Physical pin | Purpose |
@@ -26,26 +31,30 @@ the Cytron MD30C R2. The Raspberry remains the high-level heading controller.
 Install from Windows:
 
 ```powershell
-.\scripts\pico2-motor.ps1 -Action Deploy -Profile bench-led
-.\scripts\pico2\led-fade.ps1
-.\scripts\pico2\led-steps.ps1
-.\scripts\pico2\led-blink.ps1
-.\scripts\pico2\led-on.ps1 -Duty 40
+npm run pico2 -- motor deploy --profile bench-led
+npm run pico2 -- led fade
+npm run pico2 -- led steps
+npm run pico2 -- led blink
+npm run pico2 -- led on --duty 40
+npm run pico2 -- led off
 ```
 
 Motor commissioning, only after installing E-stop/current sensing and with the
 belt/load mechanically disconnected:
 
 ```powershell
-.\scripts\pico2\motor-safety-test.ps1
-.\scripts\pico2\motor-current-calibrate.ps1 -VoltsPerAmp <sensor-sensitivity>
-.\scripts\pico2-motor.ps1 -Action Deploy -Profile motor-commissioning
-.\scripts\pico2\motor-pulse.ps1 -Direction starboard
-.\scripts\pico2\motor-pulse.ps1 -Direction port
-.\scripts\pico2\motor-ramp.ps1 -Direction starboard
-.\scripts\pico2\motor-safety-test.ps1
-.\scripts\pico2\motor-current-test.ps1
+npm run pico2 -- motor safety-test
+npm run pico2 -- motor current-calibrate --volts-per-amp <sensor-sensitivity>
+npm run pico2 -- motor deploy --profile motor-commissioning
+npm run pico2 -- motor pulse --direction starboard
+npm run pico2 -- motor pulse --direction port
+npm run pico2 -- motor ramp --direction starboard
+npm run pico2 -- motor current-test
 ```
+
+`motor pulse`, `motor ramp`, `motor safety-test` and `motor current-test` always
+send `--confirm-motor-safe`; that flag is the "fuse, E-stop, current sensor and
+mechanism checked" acknowledgement. There is no bypass.
 
 Current zero is sampled automatically with the motor stopped. The Hall sensor's
 datasheet sensitivity in volts/amp is mandatory. Calibration and the verified
@@ -56,22 +65,32 @@ HIL is a separate autopilot process, never part of
 `marine-simulation-platform`. It starts in Standby on API port 43990:
 
 ```powershell
-.\scripts\pico2-motor.ps1 -Action Deploy -Profile hil-motor
-.\scripts\pico2\hil-start.ps1 -ConfirmPhysicalMotor
-.\scripts\pico2\hil-engage.ps1
-.\scripts\pico2\hil-heading-change.ps1 -Degrees 10
-.\scripts\pico2\hil-disengage.ps1
-.\scripts\pico2\hil-stop.ps1
+npm run pico2 -- motor deploy --profile hil-motor
+npm run pico2 -- hil start --confirm-physical-motor
+npm run pico2 -- hil engage
+npm run pico2 -- hil heading-change --degrees 10
+npm run pico2 -- hil disengage
+npm run pico2 -- hil stop
+npm run pico2 -- hil status
 ```
 
-`-Degrees` changes the target heading; it does not command physical motor
+`--degrees` changes the target heading; it does not command physical motor
 degrees. HIL mirrors corrections at no more than 10% PWM and stops/latches
 after 30 seconds.
 
 Production startup always runs preflight:
 
 ```powershell
-.\scripts\pico2\autopilot-hardware-start.ps1
+npm run pico2 -- production start --confirm-physical-motor
+npm run pico2 -- production status
+npm run pico2 -- production stop
+```
+
+`motor live` runs the autopilot engine against the Pi serial port in the
+foreground with the same control lock the HIL and production controllers use:
+
+```powershell
+npm run pico2 -- motor live --motor serial --sensors signalk
 ```
 
 The ST3000 motor supply remains a dedicated 12 V circuit protected by a 12 A
@@ -106,41 +125,41 @@ Orden recomendado desde PowerShell, en la raíz del repositorio:
 
 ```powershell
 # 1. Desplegar con el límite predeterminado del 10 %
-.\scripts\pico2-motor.ps1 -Action Deploy -Profile bench-motor
+npm run pico2 -- motor deploy --profile bench-motor
 
 # 2. Verificar perfil, comunicación, heartbeat y PWM=0 sin mover el motor
-.\scripts\pico2\bench-motor-preflight.ps1
+npm run pico2 -- bench preflight
 
 # 3. Aplicar dos pulsos separados, 5 % durante 800 ms
-.\scripts\pico2\bench-motor-pulse.ps1 -Direction starboard -Duty 5 -Milliseconds 800 -ConfirmBenchMotor
+npm run pico2 -- bench pulse --direction starboard --duty 5 --milliseconds 800
 Start-Sleep -Seconds 3
-.\scripts\pico2\bench-motor-pulse.ps1 -Direction port -Duty 5 -Milliseconds 800 -ConfirmBenchMotor
+npm run pico2 -- bench pulse --direction port --duty 5 --milliseconds 800
 
 # 4. Parada independiente y verificada
-.\scripts\pico2\bench-motor-stop.ps1
+npm run pico2 -- bench stop
 ```
 
 El máximo configurable se indica solo durante el despliegue y nunca puede
 superar el 20 %:
 
 ```powershell
-.\scripts\pico2-motor.ps1 -Action Deploy -Profile bench-motor -BenchMotorMaxDuty 15
+npm run pico2 -- motor deploy --profile bench-motor --max-duty 15
 ```
 
 Para habilitar la supervisión opcional de GP13:
 
 ```powershell
-.\scripts\pico2-motor.ps1 -Action Deploy -Profile bench-motor -BenchMotorEstopConfigured
+npm run pico2 -- motor deploy --profile bench-motor --bench-estop-configured
 ```
 
-Pruebas adicionales:
+Pruebas adicionales de banco:
 
-| Script | Función | Estado final |
+| Comando | Función | Estado final |
 | --- | --- | --- |
-| `bench-motor-direction-test.ps1 -ConfirmBenchMotor` | Parada, 5 %/800 ms en cada sentido, con 3 s de pausa | PWM=0 |
-| `bench-motor-ramp.ps1 -Direction starboard -ConfirmBenchMotor` | 2/4/6/8/10 %, 800 ms por escalón y al menos 2 s de pausa | PWM=0 |
-| `bench-motor-watchdog-test.ps1 -ConfirmBenchMotor` | Interrumpe el heartbeat y mide el corte en un máximo de 500 ms | PASS/FAIL y PWM=0 |
-| `bench-motor-stop.ps1` | Repite `X`, consulta estado y falla si queda salida | PWM=0 |
+| `bench direction-test` | Parada, 5 %/800 ms en cada sentido, con 3 s de pausa | PWM=0 |
+| `bench ramp --direction starboard` | 2/4/6/8/10 %, 800 ms por escalón y al menos 2 s de pausa | PWM=0 |
+| `watchdog bench-test` | Interrumpe el heartbeat y mide el corte en un máximo de 500 ms | PASS/FAIL y PWM=0 |
+| `bench stop` | Repite `X`, consulta estado y falla si queda salida | PWM=0 |
 
 Antes de conectar el cable `PWM` al MD30C puede medirse GP15 respecto a GND:
 en reposo debe indicar aproximadamente 0 V; durante un pulso corto, un

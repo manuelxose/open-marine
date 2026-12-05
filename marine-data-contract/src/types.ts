@@ -119,6 +119,23 @@ export type AutopilotState =
   | "fault"
   | "calibration";
 
+/**
+ * Signal K-conventional state strings on the wire (`steering.autopilot.state`): the engine's
+ * `heading` is published as `auto` and `track` as `route`.
+ */
+export type PublishedAutopilotState = "standby" | "auto" | "wind" | "route" | "fault" | "calibration";
+
+export const toPublishedAutopilotState = (state: AutopilotState): PublishedAutopilotState => {
+  switch (state) {
+    case "heading":
+      return "auto";
+    case "track":
+      return "route";
+    default:
+      return state;
+  }
+};
+
 /** Reference the control loop is currently steering to. */
 export type AutopilotMode = "compass" | "wind" | "gps";
 

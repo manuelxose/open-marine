@@ -1,4 +1,4 @@
-import type { HistoryPoint } from '../../../state/datapoints/datapoint.models';
+import type { HistoryPoint } from '../../../core/models/datapoint.models';
 
 export type StatusTone = 'neutral' | 'ok' | 'warn' | 'alert';
 

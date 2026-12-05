@@ -1,14 +1,15 @@
-import { Injectable, Inject, OnDestroy, PLATFORM_ID } from '@angular/core';
+import { Injectable, OnDestroy, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { WebSocketSubject, webSocket } from 'rxjs/webSocket';
 import { BehaviorSubject, retry, tap, bufferTime, map, filter, Subscription } from 'rxjs';
 import { APP_ENVIRONMENT, AppEnvironment } from '../../core/config/app-environment.token';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
-import type { DataPoint } from '../../state/datapoints/datapoint.models';
+import type { DataPoint } from '../../core/models/datapoint.models';
 import { AisStoreService } from '../../state/ais/ais-store.service';
 import { AisClass, AisNavStatus, AisTarget } from '../../core/models/ais.model';
 import { normalizeDelta } from './signalk-mapper';
 import { NormalizedDataPoint, SignalKHelloMessage, SignalKMessage } from './signalk-message.types';
+import { PATHS } from '@omi/marine-data-contract';
 
 const AIS_STATE_ALIAS: Record<string, AisNavStatus> = {
   underway: AisNavStatus.UnderWayUsingEngine,
@@ -36,6 +37,11 @@ const AIS_STATE_ALIAS: Record<string, AisNavStatus> = {
   providedIn: 'root',
 })
 export class SignalKClientService implements OnDestroy {
+  private env = inject<AppEnvironment>(APP_ENVIRONMENT);
+  private platformId = inject(PLATFORM_ID);
+  private store = inject(DatapointStoreService);
+  private aisStore = inject(AisStoreService);
+
   private socket$: WebSocketSubject<SignalKMessage> | null = null;
   private connectionSubscription: Subscription | null = null;
   private selfContext: string | null = null;
@@ -44,13 +50,6 @@ export class SignalKClientService implements OnDestroy {
   // Connection State
   private _connected = new BehaviorSubject<boolean>(false);
   public connected$ = this._connected.asObservable();
-
-  constructor(
-    @Inject(APP_ENVIRONMENT) private env: AppEnvironment,
-    @Inject(PLATFORM_ID) private platformId: object,
-    private store: DatapointStoreService,
-    private aisStore: AisStoreService,
-  ) {}
 
   public connect(wsUrl?: string): void {
     if (!isPlatformBrowser(this.platformId)) return; // Don't connect in SSR
@@ -128,7 +127,7 @@ export class SignalKClientService implements OnDestroy {
       const apiUrl = this.selfSnapshotUrlFromWs(wsUrl);
       const response = await fetch(apiUrl, { method: 'GET' });
       if (!response.ok) return;
-      const snapshot = await response.json() as Record<string, unknown>;
+      const snapshot = (await response.json()) as Record<string, unknown>;
       const points = this.flattenSignalKSnapshot(snapshot);
       if (points.length > 0) {
         this.store.update(points);
@@ -158,7 +157,8 @@ export class SignalKClientService implements OnDestroy {
     const record = node as Record<string, unknown>;
     if (Object.prototype.hasOwnProperty.call(record, 'value') && prefix) {
       const timestampValue = record['timestamp'];
-      const timestamp = typeof timestampValue === 'string' ? Date.parse(timestampValue) : Date.now();
+      const timestamp =
+        typeof timestampValue === 'string' ? Date.parse(timestampValue) : Date.now();
       const sourceValue = record['$source'];
       points.push({
         path: prefix,
@@ -208,7 +208,7 @@ export class SignalKClientService implements OnDestroy {
         this.fillFromAggregateSnapshot(this.asRecord(value), data);
         break;
       }
-      case 'navigation.position': {
+      case PATHS.navigation.position: {
         const position = this.parsePosition(value);
         if (position) {
           data.latitude = position.latitude;
@@ -216,19 +216,19 @@ export class SignalKClientService implements OnDestroy {
         }
         break;
       }
-      case 'navigation.speedOverGround': {
+      case PATHS.navigation.speedOverGround: {
         const sog = this.extractNumber(value);
         if (sog !== undefined) data.sog = sog;
         break;
       }
-      case 'navigation.courseOverGroundTrue':
+      case PATHS.navigation.courseOverGroundTrue:
       case 'navigation.courseOverGroundMagnetic': {
         const cog = this.extractNumber(value);
         if (cog !== undefined) data.cog = cog;
         break;
       }
-      case 'navigation.headingTrue':
-      case 'navigation.headingMagnetic': {
+      case PATHS.navigation.headingTrue:
+      case PATHS.navigation.headingMagnetic: {
         const heading = this.extractNumber(value);
         if (heading !== undefined) data.heading = heading;
         break;
@@ -248,14 +248,14 @@ export class SignalKClientService implements OnDestroy {
         if (name !== undefined) data.name = name;
         break;
       }
-      case 'communication.callsignVhf':
+      case PATHS.communication.callsignVhf:
       case 'communication.callsignHf':
       case 'communication.callsign': {
         const callsign = this.extractString(value);
         if (callsign !== undefined) data.callsign = callsign;
         break;
       }
-      case 'navigation.destination': {
+      case PATHS.navigation.destination: {
         const destination = this.parseDestination(value);
         if (destination !== undefined) data.destination = destination;
         break;

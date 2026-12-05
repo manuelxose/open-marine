@@ -1,16 +1,19 @@
 import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { PanelCardComponent } from '../../../../../shared/components/panel-card/panel-card.component';
 import { GbInstrumentBezelComponent } from '../../../../../shared/components/gb-instrument-bezel/gb-instrument-bezel.component';
 import { SparklineComponent } from '../../../../../shared/components/sparkline/sparkline.component';
 import { TranslatePipe } from '../../../../../shared/pipes/translate.pipe';
-import { DataQualityService, type DataQuality } from '../../../../../shared/services/data-quality.service';
+import {
+  DataQualityService,
+  type DataQuality,
+} from '../../../../../shared/services/data-quality.service';
 import type { PowerPanelVm } from '../../../types/dashboard-vm';
 
 @Component({
   selector: 'app-dashboard-power-panel',
   standalone: true,
-  imports: [CommonModule, PanelCardComponent, GbInstrumentBezelComponent, SparklineComponent, TranslatePipe],
+  imports: [PanelCardComponent, GbInstrumentBezelComponent, SparklineComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './power-panel.component.html',
   styleUrls: ['./power-panel.component.css'],

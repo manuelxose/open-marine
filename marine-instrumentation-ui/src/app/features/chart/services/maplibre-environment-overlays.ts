@@ -1,0 +1,711 @@
+import maplibregl from 'maplibre-gl';
+import { EnvironmentParticleLayer } from './environment-particle-layer';
+import { WAVE_ICON_HIGH_ID, WAVE_ICON_LOW_ID, WAVE_ICON_MODERATE_ID, windBarbIconId } from './maplibre-layer-ids';
+import { environmentPopupDetails, type EnvironmentPopupKind } from './environment-popup';
+import { orderEnvironmentLayers } from './maplibre-helpers';
+
+/** What the overlay manager needs from the engine that owns the map. */
+export interface EnvironmentOverlayHost {
+  map(): maplibregl.Map | null;
+  styleGeneration(): number;
+  canMutateStyle(generation?: number): boolean;
+  requestFrame(callback: FrameRequestCallback): number;
+  cancelFrame(handle: number): void;
+}
+
+/** Weather rasters, environment vector layers, particle layers and their popup. */
+export class MapLibreEnvironmentOverlays {
+  constructor(private readonly host: EnvironmentOverlayHost) {}
+
+  private readonly weatherLayers = new Map<string, { tileUrl: string | null; visible: boolean }>();
+  private weatherOpacity = 0.6;
+  private readonly environmentVectors = new Map<string, { dataUrl: string | null; visible: boolean }>();
+  private readonly environmentParticles = new Map<
+    'wind' | 'currents',
+    { fieldUrl: string | null; maskUrl: string | null; visible: boolean; zonePolygon: number[][][] | null }
+  >();
+  private readonly activeParticleLayers = new Map<'wind' | 'currents', EnvironmentParticleLayer>();
+  private weatherApplyFrame: number | null = null;
+  private environmentApplyFrame: number | null = null;
+  private particleApplyFrame: number | null = null;
+  private environmentPopup: maplibregl.Popup | null = null;
+
+  /** Layer ids a click may hit, for feature queries. */
+  interactiveLayerIds(): string[] {
+    return [...this.environmentVectors.keys()].flatMap((id) => [
+      `environment-${id}-layer-direction`,
+      `environment-${id}-layer-values`,
+      `environment-${id}-layer-samples`,
+      `environment-${id}-layer`,
+    ]);
+  }
+
+  /** Drops queued frames and live particle layers; called on style change and destroy. */
+  cancelPending(): void {
+    if (this.weatherApplyFrame !== null) this.host.cancelFrame(this.weatherApplyFrame);
+    if (this.environmentApplyFrame !== null) this.host.cancelFrame(this.environmentApplyFrame);
+    if (this.particleApplyFrame !== null) this.host.cancelFrame(this.particleApplyFrame);
+    this.weatherApplyFrame = null;
+    this.environmentApplyFrame = null;
+    this.particleApplyFrame = null;
+    this.activeParticleLayers.clear();
+  }
+
+  dispose(): void {
+    this.cancelPending();
+    this.environmentPopup?.remove();
+    this.environmentPopup = null;
+  }
+
+  /**
+   * Show/hide a weather raster overlay (e.g. OpenWeatherMap temperature/wind),
+   * served through the chart-engine tile proxy. Re-applied on every style load.
+   */
+  setWeatherLayer(id: string, tileUrlTemplate: string | null, visible: boolean, opacity?: number): void {
+    if (opacity !== undefined) {
+      this.weatherOpacity = opacity;
+    }
+    const existing = this.weatherLayers.get(id);
+    this.weatherLayers.set(id, { tileUrl: tileUrlTemplate, visible });
+    if (!existing || existing.tileUrl !== tileUrlTemplate || existing.visible !== visible) {
+      this.scheduleWeatherOverlays();
+    }
+  }
+
+  /** Update the opacity of all visible weather overlays. */
+  setWeatherOpacity(opacity: number): void {
+    this.weatherOpacity = opacity;
+    const map = this.host.map();
+    if (!map || !this.host.canMutateStyle()) return;
+    for (const id of this.weatherLayers.keys()) {
+      const layerId = `weather-${id}-layer`;
+      if (map.getLayer(layerId)) {
+        map.setPaintProperty(layerId, 'raster-opacity', opacity);
+      }
+    }
+    for (const id of this.environmentVectors.keys()) {
+      const layerId = `environment-${id}-layer`;
+      if (!map.getLayer(layerId)) continue;
+      if (id === 'sourceGrid') {
+        map.setPaintProperty(layerId, 'circle-opacity', opacity);
+        continue;
+      }
+      if (id === 'marineMask') {
+        map.setPaintProperty(layerId, 'line-opacity', opacity * 0.75);
+        continue;
+      }
+      if (id === 'encDepth') {
+        map.setPaintProperty(layerId, 'fill-opacity', [
+          'case',
+          ['==', ['get', 'unsafe'], true], opacity * 0.42,
+          opacity * 0.2,
+        ]);
+        const contourLayerId = `${layerId}-direction`;
+        if (map.getLayer(contourLayerId)) {
+          map.setPaintProperty(contourLayerId, 'line-opacity', opacity * 0.86);
+        }
+        const soundingLayerId = `${layerId}-values`;
+        if (map.getLayer(soundingLayerId)) {
+          map.setPaintProperty(soundingLayerId, 'text-opacity', opacity);
+        }
+        const hazardLayerId = `${layerId}-samples`;
+        if (map.getLayer(hazardLayerId)) {
+          map.setPaintProperty(hazardLayerId, 'circle-opacity', opacity * 0.82);
+        }
+        continue;
+      }
+      if (id === 'wind') {
+        map.setPaintProperty(layerId, 'icon-opacity', opacity);
+        continue;
+      }
+      const fillOpacity = id === 'currents'
+        ? opacity * 0.48
+        : id === 'waves'
+          ? opacity * 0.58
+          : opacity * 0.64;
+      map.setPaintProperty(layerId, 'fill-opacity', fillOpacity);
+      const directionLayerId = `${layerId}-direction`;
+      if (map.getLayer(directionLayerId)) {
+        map.setPaintProperty(directionLayerId, id === 'waves' ? 'icon-opacity' : 'line-opacity', opacity);
+      }
+      const samplesLayerId = `${layerId}-samples`;
+      if (map.getLayer(samplesLayerId)) {
+        map.setPaintProperty(samplesLayerId, 'circle-opacity', opacity * 0.72);
+      }
+    }
+    for (const layer of this.activeParticleLayers.values()) {
+      layer.setOpacity(opacity);
+    }
+  }
+
+  setEnvironmentVector(id: string, dataUrl: string | null, visible: boolean): void {
+    const existing = this.environmentVectors.get(id);
+    this.environmentVectors.set(id, { dataUrl, visible });
+    if (!existing || existing.dataUrl !== dataUrl || existing.visible !== visible) {
+      this.scheduleEnvironmentVectors();
+    }
+  }
+
+  setEnvironmentParticles(
+    kind: 'wind' | 'currents',
+    fieldUrl: string | null,
+    maskUrl: string | null,
+    visible: boolean,
+    zonePolygon: number[][][] | null = null,
+  ): void {
+    const existing = this.environmentParticles.get(kind);
+    const polygonChanged = JSON.stringify(existing?.zonePolygon) !== JSON.stringify(zonePolygon);
+    this.environmentParticles.set(kind, { fieldUrl, maskUrl, visible, zonePolygon });
+    if (!existing
+      || existing.fieldUrl !== fieldUrl
+      || existing.maskUrl !== maskUrl
+      || existing.visible !== visible
+      || polygonChanged) {
+      this.scheduleEnvironmentParticles();
+    }
+  }
+
+  getEnvironmentParticleMetrics(): Record<string, ReturnType<EnvironmentParticleLayer['getMetrics']>> {
+    return Object.fromEntries(
+      [...this.activeParticleLayers].map(([kind, layer]) => [kind, layer.getMetrics()]),
+    );
+  }
+
+  private scheduleWeatherOverlays(): void {
+    if (this.weatherApplyFrame !== null) return;
+    const generation = this.host.styleGeneration();
+    this.weatherApplyFrame = this.host.requestFrame(() => {
+      this.weatherApplyFrame = null;
+      if (this.host.canMutateStyle(generation)) this.applyWeatherOverlays(generation);
+    });
+  }
+
+  private scheduleEnvironmentVectors(): void {
+    if (this.environmentApplyFrame !== null) return;
+    const generation = this.host.styleGeneration();
+    this.environmentApplyFrame = this.host.requestFrame(() => {
+      this.environmentApplyFrame = null;
+      if (this.host.canMutateStyle(generation)) this.applyEnvironmentVectors(generation);
+    });
+  }
+
+  private scheduleEnvironmentParticles(): void {
+    if (this.particleApplyFrame !== null) return;
+    const generation = this.host.styleGeneration();
+    this.particleApplyFrame = this.host.requestFrame(() => {
+      this.particleApplyFrame = null;
+      if (this.host.canMutateStyle(generation)) this.applyEnvironmentParticles(generation);
+    });
+  }
+
+  applyEnvironmentParticles(generation = this.host.styleGeneration()): void {
+    const map = this.host.map();
+    if (!map || !this.host.canMutateStyle(generation)) return;
+    for (const [kind, config] of this.environmentParticles) {
+      const layerId = `environment-${kind}-particles`;
+      const active = this.activeParticleLayers.get(kind);
+      if (!config.visible || !config.fieldUrl || !config.maskUrl) {
+        if (map.getLayer(layerId)) map.removeLayer(layerId);
+        this.activeParticleLayers.delete(kind);
+        continue;
+      }
+      if (map.getLayer(layerId) && active) {
+        active.setUrls(config.fieldUrl, config.maskUrl, config.zonePolygon);
+        active.setOpacity(this.weatherOpacity);
+        continue;
+      }
+      if (map.getLayer(layerId)) map.removeLayer(layerId);
+      const layer = new EnvironmentParticleLayer(
+        layerId,
+        kind,
+        config.fieldUrl,
+        config.maskUrl,
+        this.weatherOpacity,
+        config.zonePolygon,
+      );
+      this.activeParticleLayers.set(kind, layer);
+      map.addLayer(layer);
+    }
+  }
+
+  applyEnvironmentVectors(generation = this.host.styleGeneration()): void {
+    const map = this.host.map();
+    if (!map || !this.host.canMutateStyle(generation)) return;
+    for (const [id, config] of this.environmentVectors) {
+      const sourceId = `environment-${id}`;
+      const layerId = `${sourceId}-layer`;
+      const directionLayerId = `${layerId}-direction`;
+      const valueLayerId = `${layerId}-values`;
+      const samplesLayerId = `${layerId}-samples`;
+      if (!config.visible || !config.dataUrl) {
+        if (map.getLayer(samplesLayerId)) map.removeLayer(samplesLayerId);
+        if (map.getLayer(valueLayerId)) map.removeLayer(valueLayerId);
+        if (map.getLayer(directionLayerId)) map.removeLayer(directionLayerId);
+        if (map.getLayer(layerId)) map.removeLayer(layerId);
+        if (map.getSource(sourceId)) map.removeSource(sourceId);
+        continue;
+      }
+      const source = map.getSource(sourceId) as maplibregl.GeoJSONSource | undefined;
+      if (source) source.setData(config.dataUrl);
+      else map.addSource(sourceId, { type: 'geojson', data: config.dataUrl });
+      if (map.getLayer(layerId)) continue;
+      if (id === 'sourceGrid') {
+        map.addLayer({
+          id: layerId,
+          type: 'circle',
+          source: sourceId,
+          minzoom: 5,
+          filter: ['==', ['get', 'featureType'], 'sourceNode'],
+          paint: {
+            // MapLibre cannot read CSS variables; this mirrors --gb-data-warn.
+            'circle-color': '#facc15',
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 2.5, 14, 6],
+            'circle-opacity': this.weatherOpacity,
+            // Mirrors --gb-bg-canvas to keep nodes visible on scalar fields.
+            'circle-stroke-color': '#07111f',
+            'circle-stroke-width': 1.5,
+          },
+        });
+      } else if (id === 'marineMask') {
+        map.addLayer({
+          id: layerId,
+          type: 'line',
+          source: sourceId,
+          filter: ['==', ['get', 'featureType'], 'marineMask'],
+          paint: {
+            // Mirrors --gb-border-active; identifies effective marine coverage.
+            'line-color': '#38bdf8',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1, 14, 2.2],
+            'line-opacity': this.weatherOpacity * 0.75,
+            'line-dasharray': [3, 2],
+          },
+        });
+      } else if (id === 'encDepth') {
+        map.addLayer({
+          id: layerId,
+          type: 'fill',
+          source: sourceId,
+          filter: ['==', ['get', 'featureType'], 'depthArea'],
+          paint: {
+            'fill-color': [
+              'case',
+              ['==', ['get', 'unsafe'], true], '#ef4444',
+              ['interpolate', ['linear'], ['coalesce', ['get', 'shallowestDepth'], 50],
+                0, '#ef4444', 5, '#facc15', 10, '#38bdf8', 20, '#0e7490'],
+            ],
+            'fill-opacity': [
+              'case',
+              ['==', ['get', 'unsafe'], true], 0.42,
+              0.2,
+            ],
+            'fill-antialias': true,
+          },
+        });
+        map.addLayer({
+          id: directionLayerId,
+          type: 'line',
+          source: sourceId,
+          minzoom: 10,
+          filter: ['==', ['get', 'featureType'], 'depthContour'],
+          paint: {
+            'line-color': '#7ab3c8',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 16, 2.2],
+            'line-opacity': 0.86,
+          },
+        });
+        map.addLayer({
+          id: valueLayerId,
+          type: 'symbol',
+          source: sourceId,
+          minzoom: 13,
+          filter: ['==', ['get', 'featureType'], 'sounding'],
+          layout: {
+            'text-field': [
+              'to-string',
+              ['coalesce', ['get', 'soundingDepth'], ''],
+            ],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 13, 9, 17, 13],
+            'text-allow-overlap': false,
+          },
+          paint: {
+            'text-color': '#2a6080',
+            'text-halo-color': '#f0f9fd',
+            'text-halo-width': 1.5,
+          },
+        });
+        map.addLayer({
+          id: samplesLayerId,
+          type: 'circle',
+          source: sourceId,
+          minzoom: 10,
+          filter: ['==', ['get', 'featureType'], 'hazard'],
+          paint: {
+            'circle-color': '#ef4444',
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 16, 8],
+            'circle-opacity': 0.82,
+            'circle-stroke-color': '#facc15',
+            'circle-stroke-width': 1.5,
+          },
+        });
+      } else if (id === 'wind') {
+        map.addLayer({
+          id: layerId,
+          type: 'symbol',
+          source: sourceId,
+          minzoom: 6,
+          filter: ['==', ['get', 'featureType'], 'windDirection'],
+          layout: {
+            'icon-image': [
+              'step', ['get', 'speedKnots'],
+              windBarbIconId(0),
+              2.5, windBarbIconId(5),
+              7.5, windBarbIconId(10),
+              12.5, windBarbIconId(15),
+              17.5, windBarbIconId(20),
+              22.5, windBarbIconId(25),
+              27.5, windBarbIconId(30),
+              32.5, windBarbIconId(35),
+              37.5, windBarbIconId(40),
+              42.5, windBarbIconId(45),
+              47.5, windBarbIconId(50),
+              52.5, windBarbIconId(55),
+              57.5, windBarbIconId(60),
+              62.5, windBarbIconId(65),
+              67.5, windBarbIconId(70),
+              72.5, windBarbIconId(75),
+              77.5, windBarbIconId(80),
+              82.5, windBarbIconId(85),
+              87.5, windBarbIconId(90),
+              92.5, windBarbIconId(95),
+              97.5, windBarbIconId(100),
+            ],
+            'icon-size': ['interpolate', ['linear'], ['zoom'], 6, 0.72, 10, 0.92, 14, 1.08],
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
+            'icon-rotation-alignment': 'map',
+            // Meteorological convention: the shaft points FROM the wind source.
+            'icon-rotate': ['get', 'directionDeg'],
+          },
+          paint: {
+            'icon-opacity': this.weatherOpacity,
+          },
+        });
+      } else if (id === 'currents') {
+        map.addLayer({
+          id: layerId,
+          type: 'fill',
+          source: sourceId,
+          filter: ['==', ['get', 'featureType'], 'cell'],
+          paint: {
+            // Marine current scale; WebGL paint cannot read Glass Bridge tokens.
+            'fill-color': [
+              'interpolate', ['linear'], ['get', 'speedKnots'],
+              0, '#0e7490',
+              0.5, '#38bdf8',
+              1, '#facc15',
+              2, '#ef4444',
+            ],
+            'fill-opacity': this.weatherOpacity * 0.48,
+            'fill-antialias': false,
+          },
+        });
+        map.addLayer({
+          id: directionLayerId,
+          type: 'line',
+          source: sourceId,
+          minzoom: 6,
+          filter: ['==', ['get', 'featureType'], 'direction'],
+          paint: {
+            // Vector geometry avoids font/glyph dependencies across base-map styles.
+            'line-color': '#e0f2fe',
+            'line-width': [
+              'interpolate', ['linear'], ['zoom'],
+              6, ['interpolate', ['linear'], ['get', 'speedKnots'], 0, 1.8, 2, 3],
+              14, ['interpolate', ['linear'], ['get', 'speedKnots'], 0, 2.8, 2, 4.8],
+            ],
+            'line-opacity': this.weatherOpacity,
+          },
+        });
+        map.addLayer({
+          id: valueLayerId,
+          type: 'symbol',
+          source: sourceId,
+          minzoom: 8,
+          filter: ['==', ['get', 'featureType'], 'cell'],
+          layout: {
+            'text-field': [
+              'format',
+              ['number-format', ['get', 'speedKnots'], { 'min-fraction-digits': 1, 'max-fraction-digits': 1 }],
+              {},
+              ' kn',
+              { 'font-scale': 0.78 },
+            ],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 8, 10, 14, 14],
+            'text-allow-overlap': false,
+            'text-ignore-placement': false,
+            'text-optional': true,
+          },
+          paint: {
+            // Mirrors --gb-text-value and --gb-bg-canvas.
+            'text-color': '#e0f2fe',
+            'text-halo-color': '#07111f',
+            'text-halo-width': 2,
+            'text-opacity': this.weatherOpacity,
+          },
+        });
+      } else if (id === 'waves') {
+        map.addLayer({
+          id: layerId,
+          type: 'fill',
+          source: sourceId,
+          filter: ['==', ['get', 'featureType'], 'cell'],
+          paint: {
+            // Glass Bridge blue/yellow/red scale for modeled wave height.
+            'fill-color': [
+              'interpolate', ['linear'], ['get', 'heightMeters'],
+              0, '#0e7490',
+              0.5, '#38bdf8',
+              1.5, '#facc15',
+              3, '#f97316',
+              5, '#ef4444',
+            ],
+            'fill-opacity': this.weatherOpacity * 0.58,
+            'fill-antialias': false,
+          },
+        });
+        map.addLayer({
+          id: directionLayerId,
+          type: 'symbol',
+          source: sourceId,
+          minzoom: 6,
+          filter: ['==', ['get', 'featureType'], 'waveSymbol'],
+          layout: {
+            'symbol-placement': 'point',
+            'icon-image': [
+              'step', ['get', 'heightMeters'],
+              WAVE_ICON_LOW_ID,
+              1, WAVE_ICON_MODERATE_ID,
+              2.5, WAVE_ICON_HIGH_ID,
+            ],
+            'icon-size': [
+              'interpolate', ['linear'], ['zoom'],
+              6, ['interpolate', ['linear'], ['get', 'heightMeters'], 0, 0.76, 5, 1.07],
+              10, ['interpolate', ['linear'], ['get', 'heightMeters'], 0, 0.96, 5, 1.35],
+              14, ['interpolate', ['linear'], ['get', 'heightMeters'], 0, 1.14, 5, 1.61],
+            ],
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
+            'icon-padding': 3,
+            'icon-rotation-alignment': 'map',
+            // The breaking-wave glyph points north before MapLibre rotation.
+            'icon-rotate': ['get', 'directionDeg'],
+            'text-field': [
+              'format',
+              ['number-format', ['get', 'heightMeters'], { 'min-fraction-digits': 1, 'max-fraction-digits': 1 }],
+              {},
+              ' m',
+              { 'font-scale': 0.82 },
+              '\n',
+              {},
+              ['number-format', ['get', 'periodSeconds'], { 'min-fraction-digits': 0, 'max-fraction-digits': 1 }],
+              { 'font-scale': 0.78 },
+              ' s',
+              { 'font-scale': 0.68 },
+            ],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 6, 10, 14, 14],
+            'text-offset': [0, 2.7],
+            'text-anchor': 'top',
+            'text-allow-overlap': false,
+            'text-ignore-placement': false,
+            'text-optional': true,
+          },
+          paint: {
+            'icon-opacity': this.weatherOpacity,
+            // Mirrors --gb-text-value and --gb-bg-canvas.
+            'text-color': '#e0f2fe',
+            'text-halo-color': '#07111f',
+            'text-halo-width': 2,
+            'text-opacity': this.weatherOpacity,
+          },
+        });
+      } else {
+        map.addLayer({
+          id: layerId,
+          type: 'fill',
+          source: sourceId,
+          filter: ['==', ['get', 'featureType'], 'cell'],
+          paint: {
+            // Temperature is mapped by its value, not by point density.
+            'fill-color': [
+              'interpolate', ['linear'], ['get', 'value'],
+              10, '#1e3a8a',
+              14, '#0e7490',
+              18, '#38bdf8',
+              21, '#facc15',
+              24, '#ef4444',
+            ],
+            'fill-opacity': this.weatherOpacity * 0.64,
+            'fill-antialias': false,
+          },
+        });
+        map.addLayer({
+          id: `${layerId}-samples`,
+          type: 'circle',
+          source: sourceId,
+          filter: ['==', ['get', 'featureType'], 'marineSample'],
+          paint: {
+            'circle-color': [
+              'interpolate', ['linear'], ['get', 'value'],
+              10, '#1e3a8a',
+              14, '#0e7490',
+              18, '#38bdf8',
+              21, '#facc15',
+              24, '#ef4444',
+            ],
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 4, 10, 9, 14, 15],
+            'circle-opacity': this.weatherOpacity * 0.72,
+            'circle-blur': 0.28,
+          },
+        });
+      }
+    }
+    orderEnvironmentLayers(map);
+  }
+
+  showEnvironmentPopup(lngLat: maplibregl.LngLat, layerId: string, properties: Record<string, unknown>): void {
+    const map = this.host.map();
+    if (!map) return;
+    const kind: EnvironmentPopupKind = layerId.includes('currents')
+      ? 'currents'
+      : layerId.includes('waves')
+        ? 'waves'
+        : layerId.includes('wind')
+          ? 'wind'
+          : 'temperature';
+    const details = environmentPopupDetails(kind, properties);
+    const content = document.createElement('article');
+    content.className = 'environment-feature-popup';
+
+    const header = document.createElement('header');
+    header.className = 'environment-feature-popup__header';
+    const icon = document.createElement('span');
+    icon.className = `environment-feature-popup__icon environment-feature-popup__icon--${kind}`;
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = details.icon;
+    const heading = document.createElement('div');
+    const eyebrow = document.createElement('span');
+    eyebrow.className = 'environment-feature-popup__eyebrow';
+    eyebrow.textContent = 'CONDICIÓN EN EL PUNTO';
+    const title = document.createElement('strong');
+    title.textContent = details.title;
+    const position = document.createElement('span');
+    position.className = 'environment-feature-popup__position';
+    position.textContent = `${Math.abs(lngLat.lat).toFixed(4)}° ${lngLat.lat >= 0 ? 'N' : 'S'} · ${Math.abs(lngLat.lng).toFixed(4)}° ${lngLat.lng >= 0 ? 'E' : 'W'}`;
+    heading.append(eyebrow, title, position);
+    header.append(icon, heading);
+
+    const hero = document.createElement('section');
+    hero.className = 'environment-feature-popup__hero';
+    const heroValue = document.createElement('span');
+    heroValue.className = 'environment-feature-popup__value';
+    heroValue.textContent = details.value;
+    const heroUnit = document.createElement('span');
+    heroUnit.className = 'environment-feature-popup__unit';
+    heroUnit.textContent = details.unit;
+    const heroState = document.createElement('span');
+    heroState.className = `environment-feature-popup__state environment-feature-popup__state--${details.severity}`;
+    heroState.textContent = details.state;
+    hero.append(heroValue, heroUnit, heroState);
+
+    const metrics = document.createElement('section');
+    metrics.className = 'environment-feature-popup__metrics';
+    for (const metric of details.metrics) {
+      const card = document.createElement('div');
+      card.className = 'environment-feature-popup__metric';
+      const label = document.createElement('span');
+      label.textContent = metric.label;
+      const value = document.createElement('strong');
+      value.textContent = metric.value;
+      if (metric.bearing !== undefined) {
+        const bearing = document.createElement('span');
+        bearing.className = 'environment-feature-popup__bearing';
+        bearing.style.transform = `rotate(${metric.bearing}deg)`;
+        bearing.textContent = '↑';
+        bearing.setAttribute('aria-hidden', 'true');
+        value.prepend(bearing);
+      }
+      card.append(label, value);
+      metrics.appendChild(card);
+    }
+
+    const footer = document.createElement('footer');
+    footer.className = 'environment-feature-popup__footer';
+    const provenance = document.createElement('span');
+    provenance.textContent = details.provenance;
+    const advisory = document.createElement('span');
+    advisory.textContent = 'Apoyo a la navegación';
+    footer.append(provenance, advisory);
+
+    content.append(header, hero, metrics, footer);
+    this.environmentPopup?.remove();
+    this.environmentPopup = new maplibregl.Popup({
+      anchor: 'top',
+      className: 'environment-map-popup',
+      closeButton: true,
+      closeOnClick: true,
+      focusAfterOpen: true,
+      maxWidth: 'min(370px, calc(100vw - 24px))',
+      offset: 18,
+    })
+      .setLngLat(lngLat)
+      .setDOMContent(content)
+      .addTo(map);
+  }
+
+  applyWeatherOverlays(generation = this.host.styleGeneration()): void {
+    const map = this.host.map();
+    if (!map || !this.host.canMutateStyle(generation)) return;
+
+    for (const [id, layer] of this.weatherLayers) {
+      const sourceId = `weather-${id}`;
+      const layerId = `weather-${id}-layer`;
+
+      if (layer.visible && layer.tileUrl) {
+        if (!map.getSource(sourceId)) {
+          map.addSource(sourceId, {
+            type: 'raster',
+            tiles: [layer.tileUrl],
+            tileSize: 256,
+            minzoom: 3,
+            maxzoom: 10,
+            attribution: 'Atmospheric forecast &copy; OpenWeatherMap',
+          });
+        }
+        if (!map.getLayer(layerId)) {
+          map.addLayer({
+            id: layerId,
+            type: 'raster',
+            source: sourceId,
+            paint: {
+              'raster-opacity': this.weatherOpacity,
+              'raster-fade-duration': 0,
+              // Boost low-contrast weather tiles so they remain readable over
+              // the dark Glass Bridge chart base at night.
+              'raster-brightness-max': 1,
+              'raster-saturation': 0.15,
+            },
+          });
+        } else {
+          map.setPaintProperty(layerId, 'raster-opacity', this.weatherOpacity);
+        }
+      } else {
+        if (map.getLayer(layerId)) {
+          map.removeLayer(layerId);
+        }
+        if (map.getSource(sourceId)) {
+          map.removeSource(sourceId);
+        }
+      }
+    }
+  }
+}

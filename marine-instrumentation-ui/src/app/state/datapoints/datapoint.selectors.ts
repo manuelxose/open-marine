@@ -1,7 +1,7 @@
 import { PATHS } from '@omi/marine-data-contract';
 import type { Observable } from 'rxjs';
 import { DatapointStoreService } from './datapoint-store.service';
-import type { DataPoint, TrackPoint, HistoryPoint } from './datapoint.models';
+import type { DataPoint, TrackPoint, HistoryPoint } from '../../core/models/datapoint.models';
 
 export interface PositionValue {
   latitude: number;
@@ -102,31 +102,31 @@ export const selectBatteryCurrent = (
 export const selectRpm = (
   store: DatapointStoreService,
 ): Observable<DataPoint<number> | undefined> => {
-  return selectPoint<number>(store, PATHS.propulsion?.main?.revolutions ?? 'propulsion.main.revolutions');
+  return selectPoint<number>(store, PATHS.propulsion.main.revolutions);
 };
 
 export const selectCoolantTemp = (
   store: DatapointStoreService,
 ): Observable<DataPoint<number> | undefined> => {
-  return selectPoint<number>(store, PATHS.propulsion?.main?.temperature ?? 'propulsion.main.temperature');
+  return selectPoint<number>(store, PATHS.propulsion.main.temperature);
 };
 
 export const selectOilPressure = (
   store: DatapointStoreService,
 ): Observable<DataPoint<number> | undefined> => {
-  return selectPoint<number>(store, PATHS.propulsion?.main?.oilPressure ?? 'propulsion.main.oilPressure');
+  return selectPoint<number>(store, PATHS.propulsion.main.oilPressure);
 };
 
 export const selectFuelRate = (
   store: DatapointStoreService,
 ): Observable<DataPoint<number> | undefined> => {
-  return selectPoint<number>(store, PATHS.propulsion?.main?.fuelRate ?? 'propulsion.main.fuel.rate');
+  return selectPoint<number>(store, PATHS.propulsion.main.fuelRate);
 };
 
 export const selectFuelLevel = (
   store: DatapointStoreService,
 ): Observable<DataPoint<number> | undefined> => {
-  return selectPoint<number>(store, PATHS.tanks?.fuel?.level ?? 'tanks.fuel.0.currentLevel');
+  return selectPoint<number>(store, PATHS.tanks.fuel.level);
 };
 
 // ── Environment selectors ──
@@ -134,25 +134,25 @@ export const selectFuelLevel = (
 export const selectWaterTemp = (
   store: DatapointStoreService,
 ): Observable<DataPoint<number> | undefined> => {
-  return selectPoint<number>(store, PATHS.environment?.water?.temperature ?? 'environment.water.temperature');
+  return selectPoint<number>(store, PATHS.environment.water.temperature);
 };
 
 export const selectAirTemp = (
   store: DatapointStoreService,
 ): Observable<DataPoint<number> | undefined> => {
-  return selectPoint<number>(store, PATHS.environment?.outside?.temperature ?? 'environment.outside.temperature');
+  return selectPoint<number>(store, PATHS.environment.outside.temperature);
 };
 
 export const selectBaroPressure = (
   store: DatapointStoreService,
 ): Observable<DataPoint<number> | undefined> => {
-  return selectPoint<number>(store, PATHS.environment?.outside?.pressure ?? 'environment.outside.pressure');
+  return selectPoint<number>(store, PATHS.environment.outside.pressure);
 };
 
 export const selectHumidity = (
   store: DatapointStoreService,
 ): Observable<DataPoint<number> | undefined> => {
-  return selectPoint<number>(store, PATHS.environment?.outside?.humidity ?? 'environment.outside.humidity');
+  return selectPoint<number>(store, PATHS.environment.outside.humidity);
 };
 
 export const selectTrackPoints = (store: DatapointStoreService): Observable<TrackPoint[]> => {

@@ -1,0 +1,75 @@
+<div class="quick-instruments">
+  <!-- SOG -->
+  <div class="instrument" [class.stale]="sogStale">
+    <span class="instrument__label">SOG</span>
+    <div class="instrument__reading">
+      <span class="instrument__value">{{ sogDisplay }}</span>
+      <span class="instrument__unit">{{ speedUnit }}</span>
+    </div>
+    <div class="instrument__bar">
+      <div class="instrument__bar-fill" [style.width.%]="sogPercent"></div>
+    </div>
+  </div>
+
+  <div class="instrument-divider"></div>
+
+  <!-- COG -->
+  <div class="instrument" [class.stale]="cogStale">
+    <span class="instrument__label">COG</span>
+    <div class="instrument__reading">
+      <span class="instrument__value">{{ cogDisplay }}</span>
+      <span class="instrument__unit">°</span>
+    </div>
+    <div class="instrument__compass-hint">
+      <span class="compass-letter">{{ compassLetter }}</span>
+    </div>
+  </div>
+
+  <div class="instrument-divider"></div>
+
+  <!-- HDG -->
+  <div class="instrument" [class.stale]="hdgStale">
+    <span class="instrument__label">HDG</span>
+    <div class="instrument__reading">
+      <span class="instrument__value">{{ hdgDisplay }}</span>
+      <span class="instrument__unit">°T</span>
+    </div>
+  </div>
+
+  <div class="instrument-divider"></div>
+
+  <!-- Depth -->
+  <div class="instrument" [class.stale]="depthStale" [class.warning]="isShallow">
+    <span class="instrument__label">DEPTH</span>
+    <div class="instrument__reading">
+      <span class="instrument__value">{{ depthDisplay }}</span>
+      <span class="instrument__unit">{{ depthUnit }}</span>
+    </div>
+    <div class="instrument__bar">
+      <div
+        class="instrument__bar-fill instrument__bar-fill--depth"
+        [style.width.%]="depthPercent"
+        [class.shallow]="isShallow"
+      ></div>
+    </div>
+  </div>
+
+  <div class="instrument-divider"></div>
+
+  <!-- Wind -->
+  <div class="instrument" [class.stale]="windStale">
+    <span class="instrument__label">WIND</span>
+    <div class="instrument__reading">
+      <span class="instrument__value">{{ awsDisplay }}</span>
+      <span class="instrument__unit">kn</span>
+    </div>
+    <div class="instrument__compass-hint">
+      <span class="compass-letter">{{ awaDisplay }}°</span>
+    </div>
+  </div>
+
+  <!-- Expand Handle -->
+  <button class="expand-handle" (click)="openDrawer.emit()" title="Open Instruments">
+    <span class="expand-handle__dots"> <span></span><span></span><span></span> </span>
+  </button>
+</div>

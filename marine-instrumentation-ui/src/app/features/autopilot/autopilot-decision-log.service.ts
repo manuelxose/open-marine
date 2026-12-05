@@ -73,14 +73,11 @@ export class AutopilotDecisionLogService implements OnDestroy {
 
   private readonly paths = {
     bearing:
-      PATHS.navigation?.courseGreatCircle?.nextPoint?.bearingTrue ??
-      'navigation.courseGreatCircle.nextPoint.bearingTrue',
+      PATHS.navigation.courseGreatCircle.nextPoint.bearingTrue,
     xte:
-      PATHS.navigation?.courseGreatCircle?.crossTrackError ??
-      'navigation.courseGreatCircle.crossTrackError',
+      PATHS.navigation.courseGreatCircle.crossTrackError,
     distance:
-      PATHS.navigation?.courseGreatCircle?.nextPoint?.distance ??
-      'navigation.courseGreatCircle.nextPoint.distance',
+      PATHS.navigation.courseGreatCircle.nextPoint.distance,
   } as const;
 
   constructor() {
@@ -323,7 +320,7 @@ export class AutopilotDecisionLogService implements OnDestroy {
   /** Best-effort route length for the leg chip (0 if unknown). */
   private facadeSnapshotLength(): number {
     const dp = this.store.get<number>(
-      PATHS.steering?.autopilot?.route?.length ?? 'steering.autopilot.route.length',
+      PATHS.steering.autopilot.route.length,
     );
     return typeof dp?.value === 'number' ? dp.value : 0;
   }

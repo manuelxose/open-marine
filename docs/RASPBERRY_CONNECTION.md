@@ -42,7 +42,6 @@ Running services on the Raspberry:
 | `omi-ais.service` | AIS-catcher (RTL-SDR) -> UDP `10110` -> Signal K AIS targets |
 | `omi-autopilot.service` | Autopilot engine (control + safety); command API on `3990`, boots in STANDBY |
 | `omi-ui.service` | Compiled Angular UI on port `4200` |
-| `omi-test-bench.service` | Isolated virtual test bench; Signal K `3100`, autopilot `3991`, orchestrator `4100` |
 
 ## Banco de pruebas aislado
 
@@ -126,8 +125,8 @@ sudo systemctl restart omi-ui.service
 sudo systemctl restart omi-ais.service
 ```
 
-`omi-ais.service` runs `scripts/start-ais.sh`, which launches AIS-catcher against the RTL-SDR
-dongle and streams NMEA0183 over UDP to `127.0.0.1:10110` (tunable via `AIS_PPM`, `AIS_GAIN`,
+`omi-ais.service` runs `tools/ais-catcher/AIS-catcher` directly against the RTL-SDR
+dongle and streams NMEA0183 over UDP to `127.0.0.1:10110` (the manual `scripts/start-ais.sh` launcher is tunable via `AIS_PPM`, `AIS_GAIN`,
 `AIS_HOST`, `AIS_PORT` in `config/omi.env`). Signal K's `ais-catcher-udp` piped provider listens
 on that port and turns the AIS sentences into vessel targets under
 `/signalk/v1/api/vessels`.

@@ -46,7 +46,10 @@ test('persists package manifests and reconciles automatic layer jobs', async () 
         get: () => null,
       } as unknown as ChartRegistryService,
     );
-    const plan = new PackagePlannerService(temporary).createPlan({
+    // Fixed volume: the host disk's free-space ratio must not decide whether this test passes.
+    const plan = new PackagePlannerService(temporary, {
+      diskSpace: () => ({ totalBytes: 100 * 1024 ** 3, availableBytes: 100 * 1024 ** 3 }),
+    }).createPlan({
       name: 'Vigo package',
       geometry: rectangleGeometry([-9.05, 42.05, -8.4, 42.4]),
     });

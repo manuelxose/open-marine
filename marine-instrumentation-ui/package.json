@@ -15,7 +15,8 @@
     "watch": "ng build --watch --configuration development",
     "pretest": "npm run build -w @omi/marine-data-contract",
     "test": "ng test",
-    "lint": "eslint . --max-warnings 347",
+    "test:headless": "ng test --watch=false --runner=vitest",
+    "lint": "eslint . --max-warnings 199",
     "format": "prettier --write .",
     "pretest:ci": "npm run build -w @omi/marine-data-contract",
     "test:ci": "ng test --watch=false --runner=vitest",
@@ -37,7 +38,6 @@
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "uplot": "^1.6.32",
-    "ws": "^8.21.0",
     "zone.js": "^0.16.0"
   },
   "devDependencies": {

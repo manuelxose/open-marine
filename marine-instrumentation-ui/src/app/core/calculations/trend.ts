@@ -1,7 +1,7 @@
 /**
  * Pure calculation functions for marine data trends
  */
-import { HistoryPoint } from '../../state/datapoints/datapoint.models';
+import { HistoryPoint } from '../models/datapoint.models';
 
 /**
  * Calculate the maximum value in a window (for gust calculation)

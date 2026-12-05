@@ -1,0 +1,181 @@
+<aside class="environment-panel" aria-label="Marine environment and tides">
+  <header class="panel-header">
+    <div><strong>Weather & sea</strong><span>Selected map area</span></div>
+    <button type="button" class="close-btn" (click)="dismiss.emit()" aria-label="Close marine environment panel">&times;</button>
+  </header>
+
+  <p class="disclaimer">Recreational assistance only - not an ECDIS or a substitute for official charts.</p>
+
+  <section>
+    <div class="section-title">
+      <strong>Map layer</strong>
+      <button type="button" class="link-btn" (click)="refresh()">Refresh</button>
+    </div>
+    @if (loading()) { <p class="muted">Checking providers...</p> }
+    @else if (error()) { <p class="status status--error">{{ error() }}</p> }
+    @if (selectedDescriptor(); as selected) {
+      @if (selected.validTimes.length > 0) {
+        <label class="timeline-label" for="environment-time">Forecast time (UTC)</label>
+        <select id="environment-time" [value]="settings.snapshot.environmentTime" (change)="setTime($event)">
+          @for (time of selected.validTimes; track time) {
+            <option [value]="time">{{ time | date: 'EEE d, HH:mm' : 'UTC' }}</option>
+          }
+        </select>
+        <div class="timeline-controls" aria-label="Forecast playback">
+          <button type="button" (click)="stepForecast(-1)" aria-label="Previous forecast frame">−1</button>
+          <button type="button" (click)="togglePlayback()" [attr.aria-pressed]="playing()">
+            {{ playing() ? 'Pause' : 'Play' }}
+          </button>
+          <button type="button" (click)="stepForecast(1)" aria-label="Next forecast frame">+1</button>
+        </div>
+      }
+      <p class="attribution">{{ selected.attribution }}</p>
+    }
+    <div class="weather-area">
+      <div>
+        <strong>Weather area</strong>
+        <small>{{ weatherBoundsLabel() }} · adaptive grid</small>
+      </div>
+      <label class="weather-area__field">
+        <span>Saved zone</span>
+        <select [value]="settings.snapshot.activeWeatherZoneId" (change)="activateZone($event)">
+          @for (zone of settings.snapshot.weatherZones; track zone.id) {
+            <option [value]="zone.id">{{ zone.name }}</option>
+          }
+        </select>
+      </label>
+      <div class="weather-area__edit">
+        <input
+          aria-label="Active weather zone name"
+          [value]="activeZoneName()"
+          maxlength="60"
+          (change)="renameZone($event)">
+        <button type="button"
+          [disabled]="settings.snapshot.weatherZones.length <= 1"
+          (click)="deleteActiveZone()">Delete</button>
+      </div>
+      <div class="weather-area__actions">
+        <button type="button" (click)="requestAreaSelection.emit('viewport')">Current view</button>
+        <button type="button" (click)="requestAreaSelection.emit('rectangle')">Draw area</button>
+        <button type="button" (click)="requestAreaSelection.emit('polygon')">Polygon</button>
+        <button type="button" (click)="useVigoArea()">Vigo</button>
+      </div>
+      <p class="compatibility-note">
+        Dashed outline: effective marine coverage. Select it on the map to see whether it uses
+        authorised vector ENC geometry or the less precise coastal fallback.
+      </p>
+    </div>
+    @if (debugVariable(); as variable) {
+      <div class="debug-grid">
+        <div>
+          <strong>Source grid</strong>
+          <small>Physical/source nodes only · not the display sampling grid</small>
+        </div>
+        <button type="button"
+          [class.debug-grid__toggle--active]="settings.snapshot.showMarineSourceGrid && settings.snapshot.marineDebugVariable === variable"
+          [attr.aria-pressed]="settings.snapshot.showMarineSourceGrid && settings.snapshot.marineDebugVariable === variable"
+          (click)="toggleSourceGrid(variable)">
+          {{ settings.snapshot.showMarineSourceGrid && settings.snapshot.marineDebugVariable === variable ? 'ON' : 'OFF' }}
+        </button>
+      </div>
+    }
+    <div class="layer-list">
+      <div class="layer-row layer-row--navigation" [class.layer-row--active]="activeLayer() === null && !currentsActive()">
+        <button type="button" class="layer-select"
+          [attr.aria-pressed]="activeLayer() === null && !currentsActive()"
+          (click)="selectLayer(null)">
+          <span class="selection-indicator" aria-hidden="true">
+            @if (activeLayer() === null && !currentsActive()) { <span>✓</span> }
+          </span>
+          <span class="layer-name">Navigation only</span>
+          <small>No environmental overlay</small>
+        </button>
+      </div>
+      @for (layer of layers(); track layer.id) {
+        <div class="layer-row"
+          [class.layer-row--active]="isLayerActive(layer.id)"
+          [class.layer-row--expanded]="legendLayer() === layer.id"
+          [class.layer-row--unavailable]="!layerAvailableForArea(layer) || layer.id === 'bathymetry'">
+          <button type="button" class="layer-select"
+            [attr.aria-label]="layer.label"
+            [attr.aria-pressed]="isLayerActive(layer.id)"
+            [disabled]="!layerAvailableForArea(layer) || layer.id === 'bathymetry'"
+            (click)="selectLayer(layer.id)">
+            <span class="selection-indicator" aria-hidden="true">
+              @if (isLayerActive(layer.id)) { <span>✓</span> }
+            </span>
+            <span class="layer-name">{{ layer.label }}</span>
+            <small [class.is-stale]="layer.state === 'stale'">{{ layer.state }} · {{ layer.unit }}</small>
+          </button>
+          <button type="button" class="info-btn"
+            [class.info-btn--active]="legendLayer() === layer.id"
+            [attr.aria-expanded]="legendLayer() === layer.id"
+            [attr.aria-controls]="'layer-legend-' + layer.id"
+            [attr.aria-label]="'Information about ' + layer.label"
+            (click)="toggleLegend(layer.id); $event.stopPropagation()">i</button>
+          @if (legendLayer() === layer.id) {
+            <div class="layer-legend" [id]="'layer-legend-' + layer.id" role="note">
+              <div><strong>Provider</strong><span>{{ layer.provider }}</span></div>
+              <div><strong>Coverage</strong><span>{{ layerCompatibility(layer) }}</span></div>
+              <div><strong>Attribution</strong><span>{{ layer.attribution }}</span></div>
+              @if (layer.id === 'wind') {
+                <div><strong>Symbols</strong><span>Half barb 5 kn · full barb 10 kn · pennant 50 kn. Shaft points from the wind.</span></div>
+              }
+              @if (layer.message) {
+                <p class="layer-message">{{ layer.message }}</p>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="depth-safety">
+      <label for="safety-depth">Safety depth</label>
+      <input id="safety-depth" type="number" min="0.5" max="20" step="0.5"
+        [value]="settings.snapshot.safetyDepth"
+        [disabled]="!safetyDepthCompatible()"
+        (change)="setSafetyDepth($event)" />
+      <span>m</span>
+      <button type="button" class="info-btn"
+        [class.info-btn--active]="safetyLegendOpen()"
+        [attr.aria-expanded]="safetyLegendOpen()"
+        aria-controls="safety-depth-legend"
+        aria-label="Information about safety depth"
+        (click)="safetyLegendOpen.set(!safetyLegendOpen())">i</button>
+    </div>
+    @if (safetyLegendOpen()) {
+      <div id="safety-depth-legend" class="layer-legend safety-legend" role="note">
+        <p class="compatibility-note" [class.compatibility-note--active]="safetyDepthCompatible()">
+          {{ safetyDepthCompatibilityText() }}
+        </p>
+        <p class="datum-warning">Chart/source datum applies. Tide predictions are not automatically added to soundings.</p>
+      </div>
+    }
+  </section>
+
+  <section class="tides">
+    <div class="section-title">
+      <strong>Vigo tides</strong>
+      <span class="state" [class.is-stale]="tides()?.state === 'stale' || tideError()">
+        {{ tides()?.state ?? (tideError() ? 'unavailable' : 'loading') }}
+      </span>
+    </div>
+    @if (tides(); as day) {
+      <div class="tide-strip">
+        @for (event of day.events; track event.time) {
+          <div class="tide-event">
+            <span aria-hidden="true">{{ event.type === 'high' ? 'HIGH' : 'LOW' }}</span>
+            <strong>{{ event.time }}</strong>
+            <small>{{ event.heightMeters | number: '1.2-2' }} m</small>
+          </div>
+        }
+      </div>
+      <p class="attribution">{{ day.attribution }} / Europe-Madrid / {{ day.date }}</p>
+    } @else if (tideError()) {
+      <p class="status status--error">{{ tideError() }}</p>
+    } @else {
+      <p class="muted">Loading official Vigo tide extrema...</p>
+    }
+  </section>
+</aside>
