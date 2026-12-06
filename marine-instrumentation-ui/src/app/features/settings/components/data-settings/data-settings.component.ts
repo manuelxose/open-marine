@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
-import { AppStateService } from '../../../../state/app/app-state.service';
+import { OnboardingService } from '../../../onboarding/wizard/onboarding.service';
 
 @Component({
   selector: 'app-data-settings',
@@ -45,10 +45,10 @@ import { AppStateService } from '../../../../state/app/app-state.service';
   styleUrl: './data-settings.component.scss',
 })
 export class DataSettingsComponent {
-  private readonly appState = inject(AppStateService);
+  private readonly onboarding = inject(OnboardingService);
 
   resetOnboarding(): void {
-    this.appState.resetOnboarding();
+    this.onboarding.reset();
   }
 
   clearTileCache(): void {

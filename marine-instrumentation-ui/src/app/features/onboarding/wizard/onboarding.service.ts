@@ -3,6 +3,8 @@ import { BehaviorSubject } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 const ONBOARDING_KEY = 'omi-onboarding-completed';
+// Written by the removed /onboarding route flow; still honoured so those users skip the wizard.
+const LEGACY_ONBOARDED_KEY = 'omi-onboarded';
 const TOUR_ENABLED_KEY = 'omi-tour-enabled';
 
 export interface OnboardingState {
@@ -71,6 +73,7 @@ export class OnboardingService {
 
   reset(): void {
     localStorage.removeItem(ONBOARDING_KEY);
+    localStorage.removeItem(LEGACY_ONBOARDED_KEY);
     localStorage.removeItem(TOUR_ENABLED_KEY);
     this.state.next({
       completed: false,
@@ -81,7 +84,10 @@ export class OnboardingService {
   }
 
   private loadCompleted(): boolean {
-    return localStorage.getItem(ONBOARDING_KEY) === 'true';
+    return (
+      localStorage.getItem(ONBOARDING_KEY) === 'true' ||
+      localStorage.getItem(LEGACY_ONBOARDED_KEY) === 'true'
+    );
   }
 
   private loadTourEnabled(): boolean {

@@ -1,10 +1,8 @@
-import { Injectable, PLATFORM_ID, inject } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, map, distinctUntilChanged, shareReplay } from 'rxjs';
 import { AlarmStoreService } from '../alarms/alarm-store.service';
 
 export interface AppState {
-  isOnboarded: boolean;
   currentTheme: 'day' | 'night';
   isFullscreen: boolean;
   isOffline: boolean;
@@ -18,19 +16,13 @@ export interface AppError {
   timestamp: number;
 }
 
-const ONBOARDED_KEY = 'omi-onboarded';
-
 @Injectable({ providedIn: 'root' })
 export class AppStateService {
-  private platformId = inject(PLATFORM_ID);
-
   private readonly alarmStore = inject(AlarmStoreService);
 
-  private readonly _isOnboarded = new BehaviorSubject<boolean>(false);
   private readonly _isFullscreen = new BehaviorSubject<boolean>(false);
   private readonly _lastError = new BehaviorSubject<AppError | null>(null);
 
-  readonly isOnboarded$ = this._isOnboarded.asObservable();
   readonly isFullscreen$ = this._isFullscreen.asObservable();
   readonly lastError$ = this._lastError.asObservable();
 
@@ -39,31 +31,6 @@ export class AppStateService {
     distinctUntilChanged(),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
-
-  constructor() {
-    if (isPlatformBrowser(this.platformId)) {
-      const onboarded = localStorage.getItem(ONBOARDED_KEY);
-      this._isOnboarded.next(onboarded === 'true');
-    }
-  }
-
-  isOnboarded(): boolean {
-    return this._isOnboarded.value;
-  }
-
-  completeOnboarding(): void {
-    this._isOnboarded.next(true);
-    if (isPlatformBrowser(this.platformId)) {
-      localStorage.setItem(ONBOARDED_KEY, 'true');
-    }
-  }
-
-  resetOnboarding(): void {
-    this._isOnboarded.next(false);
-    if (isPlatformBrowser(this.platformId)) {
-      localStorage.removeItem(ONBOARDED_KEY);
-    }
-  }
 
   setFullscreen(value: boolean): void {
     this._isFullscreen.next(value);
