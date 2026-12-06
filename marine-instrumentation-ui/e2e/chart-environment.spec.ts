@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }, testInfo) => {
   await page.addInitScript(({ theme }) => {
-    localStorage.setItem('omi-onboarded', 'true');
     localStorage.setItem('omi-onboarding-completed', 'true');
     localStorage.setItem('omi-theme', theme);
   }, { theme: testInfo.project.name.includes('day') ? 'day' : 'night' });

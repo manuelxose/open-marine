@@ -9,7 +9,6 @@ test.use({
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('omi-onboarded', 'true');
     localStorage.setItem('omi-onboarding-completed', 'true');
     localStorage.setItem('omi-theme', 'night');
   });
