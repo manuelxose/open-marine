@@ -30,3 +30,40 @@ jobs:
           name: omi-ui-dist
           path: marine-instrumentation-ui/dist/
           retention-days: 7
+
+  e2e-bench:
+    name: E2E against the test bench
+    runs-on: ubuntu-latest
+    env:
+      # Fail instead of skipping when the bench is not up.
+      OMI_E2E_REQUIRE_BENCH: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: marine-instrumentation-ui
+      - name: Bench with full-sensor (Signal K in Docker, no autopilot)
+        # Docker would create the bind mount as root; Signal K runs as `node` and must write it.
+        run: |
+          mkdir -p signalk-runtime/data && chmod 777 signalk-runtime/data
+          npm run bench -- --scenario full-sensor --no-ui
+      - name: Every instrument shows a value
+        run: npm run test:e2e -w marine-instrumentation-ui -- e2e/bench-instruments.spec.ts e2e/chart-mobile-layout.spec.ts
+      - name: Bench with the sim autopilot
+        run: npm run bench:stop && npm run bench -- --no-ui
+      - name: Autopilot engage and standby
+        run: npm run test:e2e -w marine-instrumentation-ui -- e2e/bench-autopilot.spec.ts
+      - name: Bench logs
+        if: failure()
+        run: tail -n 100 .omi-bench-*.log || true
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: omi-e2e-report
+          path: marine-instrumentation-ui/test-results/
+          retention-days: 7

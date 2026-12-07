@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, Observable, tap } from 'rxjs';
 import {
   AUTOPILOT_PATHS,
   AutopilotStoreService,
@@ -82,7 +82,9 @@ export class AutopilotFacadeService {
   }
 
   public saveTuning(partial: Partial<AutopilotTuning>) {
-    return this.api.setTuning(partial);
+    return this.api
+      .setTuning(partial)
+      .pipe(tap({ error: (error: unknown) => this.reportError(error) }));
   }
 
   public adjustTarget(deltaDegrees: number): void {
@@ -145,6 +147,9 @@ export class AutopilotFacadeService {
     }
     if (err?.status === 0) {
       return 'autopilot engine unreachable';
+    }
+    if (error instanceof Error && error.message) {
+      return error.message;
     }
     if (typeof err?.status === 'number') {
       return `autopilot command failed (${err.status})`;

@@ -1,6 +1,6 @@
 # ADR-004: Signal K is the only instrument data bus
 
-- Status: Accepted; the diagnostics page still deviates until M3
+- Status: Accepted; the deviations were removed in M3b
 - Date: 2026-12-07
 
 ## Context
@@ -24,3 +24,6 @@ path is broken.
   uses and checking each tile. M3 adds that scenario (`full-sensor`) and the e2e test.
 - The diagnostics page needs Signal K running to show data; without it the page says so instead of
   faking data.
+- M3b removed the deviations: the diagnostics page's local scenario catalogue, offline engine and
+  `injectToStore`, and the autopilot service's local fallback, which published fake autopilot state
+  when :3990 was unreachable.
