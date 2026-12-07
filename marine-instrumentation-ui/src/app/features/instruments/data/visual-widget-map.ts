@@ -8,42 +8,29 @@
 export type VisualWidgetType =
   | 'compass'
   | 'speedometer'
-  | 'depth-gauge'
   | 'depth'
   | 'wind'
   | 'rudder'
   | 'engine-rpm'
   | 'tank'
   | 'battery'
-  | 'meteo'
   | 'cog'
-  | 'position'
-  | 'gps-status'
   | 'autopilot-compass';
 
+// Each visual widget is hard-wired to its own Signal K paths, so it is mapped
+// only to the one instrument whose value it actually draws. Mapping it to more
+// instruments repeats the same gauge (and shows the wrong data, e.g. a true
+// heading dial on "Heading Magnetic" or the online forecast on sensor temps).
 export const VISUAL_WIDGET_MAP: Record<string, VisualWidgetType> = {
   hdg_true: 'compass',
-  hdg_mag: 'compass',
   cog: 'cog',
   sog: 'speedometer',
-  sow: 'speedometer',
-  depth_keel: 'depth',
-  depth_transducer: 'depth-gauge',
-  depth_surface: 'depth-gauge',
-  aws: 'wind',
+  depth_transducer: 'depth',
   awa: 'wind',
-  tws: 'wind',
-  twa: 'wind',
-  twd: 'wind',
   rpm: 'engine-rpm',
   fuel_level: 'tank',
-  battery_v: 'battery',
-  battery_a: 'battery',
   battery_soc: 'battery',
-  water_temp: 'meteo',
-  air_temp: 'meteo',
-  pressure: 'meteo',
-  humidity: 'meteo',
+  rudder: 'rudder',
   ap_heading: 'autopilot-compass',
 };
 

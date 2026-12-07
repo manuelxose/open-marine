@@ -17,12 +17,7 @@ import { SignalKHostDetectorService } from './core/services/signalk-host-detecto
 import { EnvironmentStateService } from './core/services/environment-state.service';
 import { buildEnvironment } from './core/config/app-environment.token';
 
-type ThemeMode = 'day' | 'night';
-
-const LEGACY_THEME_KEY = 'omi-theme';
-const PREFERENCES_STORAGE_KEY = 'omi-preferences';
-/** Canonical preferences store (PreferencesService v2) — single source of theme truth. */
-const PREFERENCES_V2_STORAGE_KEY = 'omi-preferences-v2';
+import { PreferencesService } from './core/preferences/preferences.service';
 
 @Component({
   selector: 'app-root',
@@ -75,16 +70,17 @@ export class AppComponent implements OnInit {
     initialValue: false,
   });
 
+  constructor() {
+    // PreferencesService owns the theme: resolving it here applies it before the splash paints.
+    inject(PreferencesService);
+  }
+
   async ngOnInit(): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
 
     setTimeout(() => this.enrichmentService.purgeExpiredCache(), 5000);
-
-    const savedTheme = this.resolveInitialTheme();
-    document.documentElement.setAttribute('data-theme', savedTheme);
-    document.body.setAttribute('data-theme', savedTheme);
 
     // Drive splash status messages
     this.splash.updateStatus('Loading instruments...');
@@ -114,33 +110,5 @@ export class AppComponent implements OnInit {
 
     this.splash.updateStatus('Ready');
     await this.splash.hideSplash();
-  }
-
-  private resolveInitialTheme(): ThemeMode {
-    // Canonical store first (where PreferencesService persists), then legacy fallbacks.
-    const v2Theme = this.readThemeFromStore(PREFERENCES_V2_STORAGE_KEY);
-    if (v2Theme) {
-      return v2Theme;
-    }
-
-    const legacyTheme = localStorage.getItem(LEGACY_THEME_KEY);
-    if (legacyTheme === 'day' || legacyTheme === 'night') {
-      return legacyTheme;
-    }
-
-    return this.readThemeFromStore(PREFERENCES_STORAGE_KEY) ?? 'night';
-  }
-
-  private readThemeFromStore(key: string): ThemeMode | null {
-    const raw = localStorage.getItem(key);
-    if (!raw) {
-      return null;
-    }
-    try {
-      const parsed = JSON.parse(raw) as { theme?: unknown };
-      return parsed.theme === 'day' || parsed.theme === 'night' ? parsed.theme : null;
-    } catch {
-      return null;
-    }
   }
 }

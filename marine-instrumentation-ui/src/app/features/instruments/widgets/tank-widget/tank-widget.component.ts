@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { PATHS } from '@omi/marine-data-contract';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { combineLatest, map, startWith, timer } from 'rxjs';
 import { GbInstrumentBezelComponent } from '../../../../shared/components/gb-instrument-bezel/gb-instrument-bezel.component';
@@ -16,10 +17,11 @@ interface TankConfig {
 }
 
 const TANKS_CONFIG: TankConfig[] = [
-  { id: 'fuel', label: 'FUEL', path: 'tanks.fuel.0.level', class: 'fuel', warnLow: 0.15 },
-  { id: 'water', label: 'WATER', path: 'tanks.water.0.level', class: 'water', warnLow: 0.1 },
-  { id: 'waste', label: 'WASTE', path: 'tanks.waste.0.level', class: 'waste', warnHigh: 0.8 },
-  { id: 'gray', label: 'GRAY', path: 'tanks.gray.0.level', class: 'gray', warnHigh: 0.8 },
+  // Signal K tank level key is `currentLevel` (ratio 0–1) for every tank type.
+  { id: 'fuel', label: 'FUEL', path: PATHS.tanks.fuel.level, class: 'fuel', warnLow: 0.15 },
+  { id: 'water', label: 'WATER', path: 'tanks.freshWater.0.currentLevel', class: 'water', warnLow: 0.1 },
+  { id: 'waste', label: 'WASTE', path: 'tanks.blackWater.0.currentLevel', class: 'waste', warnHigh: 0.8 },
+  { id: 'gray', label: 'GRAY', path: 'tanks.wasteWater.0.currentLevel', class: 'gray', warnHigh: 0.8 },
 ];
 
 interface TankState {

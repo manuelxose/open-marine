@@ -2,7 +2,7 @@
 
 export const es: Translations = {
   settings: {
-    title: 'ConfiguraciÃ³n',
+    title: 'Configuración',
     subtitle: 'Personaliza tu experiencia MFD',
     sections: {
       general: 'General',
@@ -21,11 +21,11 @@ export const es: Translations = {
     },
     theme: {
       label: 'Tema',
-      description: 'Cambiar entre modo dÃ­a y noche',
+      description: 'Cambiar entre modo día y noche',
     },
     compact: {
       label: 'Modo Compacto',
-      description: 'Aumentar la densidad de informaciÃ³n',
+      description: 'Aumentar la densidad de información',
     },
     units: {
       speed: {
@@ -38,16 +38,19 @@ export const es: Translations = {
       },
     },
     widgets: {
-      reset: 'Restablecer diseÃ±o predeterminado',
+      reset: 'Restablecer diseño predeterminado',
       desc: {
-        navigation: 'SOG, COG, HDG, PosiciÃ³n con tendencia',
-        wind: 'Velocidad y Ã¡ngulo de viento aparente',
+        navigation: 'SOG, COG, HDG, Posición con tendencia',
+        wind: 'Velocidad y ángulo de viento aparente',
         depth: 'Profundidad bajo el transductor con tendencia',
-        power: 'Voltaje y corriente de baterÃ­a',
-        system: 'Estado de conexiÃ³n y diagnÃ³sticos',
+        power: 'Voltaje y corriente de batería',
+        system: 'Estado de conexión y diagnósticos',
         sog_simple: 'Velocidad sobre el fondo - compacto',
         heading_simple: 'Rumbo verdadero - compacto',
         depth_simple: 'Profundidad - compacto',
+        engine: 'RPM, temperatura, aceite y combustible',
+        environment: 'Agua, aire, presión y humedad',
+        autopilot_compass: 'Compás con rumbo objetivo y timón',
       },
     },
     tour: {
@@ -93,7 +96,7 @@ export const es: Translations = {
     resources: 'Recursos',
     instruments: 'Instrumentos',
     alarms: 'Alarmas',
-    diagnostics: 'DiagnÃ³stico',
+    diagnostics: 'Diagnóstico',
     settings: 'Ajustes',
   },
   chart: {
@@ -103,7 +106,7 @@ export const es: Translations = {
       vector: 'Vector',
       true_wind: 'Viento Real',
       layer: 'Capa',
-      satellite: 'SatÃ©lite',
+      satellite: 'Satélite',
       map: 'Mapa',
       nautical: 'Náutico',
       enc: 'Carta ENC',
@@ -140,7 +143,7 @@ export const es: Translations = {
     view: {
       title: 'Vista de Carta',
       center: 'Centro',
-      hint: 'Haga clic en la carta para aÃ±adir un waypoint.',
+      hint: 'Haga clic en la carta para añadir un waypoint.',
     },
     waypoints: {
       title: 'Waypoints',
@@ -516,11 +519,14 @@ export const es: Translations = {
   },
   dashboard: {
     panels: {
-      navigation: 'NavegaciÃ³n',
+      navigation: 'Navegación',
       wind: 'Viento',
       depth: 'Profundidad',
-      power: 'EnergÃ­a',
+      power: 'Energía',
       system: 'Sistema',
+      engine: 'Motor',
+      environment: 'Entorno',
+      autopilot: 'Piloto automático',
     },
     metrics: {
       sog: 'SOG',
@@ -539,20 +545,29 @@ export const es: Translations = {
       gw_temp: 'Temp GW',
       uptime: 'T. Activo',
       heap: 'Memoria',
+      rpm: 'RPM',
+      fuel_level: 'Combustible',
+      coolant_temp: 'Temp. refrig.',
+      oil_pressure: 'Pres. aceite',
+      fuel_rate: 'Consumo',
+      water_temp: 'Temp. agua',
+      air_temp: 'Temp. aire',
+      baro_pressure: 'Presión',
+      humidity: 'Humedad',
     },
     status: {
       fix: 'FIJO',
-      nofix: 'SIN SEÃ‘AL',
+      nofix: 'SIN SEÑAL',
       stale: 'ANTIGUO',
       offline: 'Desconectado',
-      disconnected: 'Sin ConexiÃ³n',
+      disconnected: 'Sin Conexión',
       waiting: 'Esperando datos',
-      streaming: 'En lÃ­nea',
+      streaming: 'En línea',
       error: 'Error del Sistema',
     },
     system: {
       updates_processed: 'Actualizaciones procesadas',
-      last_update: 'Ãšltima actualizaciÃ³n',
+      last_update: 'Última actualización',
     },
   },
   // ── Onboarding ──────────────────────────────────

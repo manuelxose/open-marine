@@ -24,7 +24,8 @@ export interface UserPreferences {
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
   version: 1,
-  theme: 'day',
+  theme: 'night', // Glass Bridge default: preserves night vision
+
   units: {
     speed: 'kn',
     depth: 'm',

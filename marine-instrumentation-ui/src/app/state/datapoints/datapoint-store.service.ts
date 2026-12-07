@@ -225,7 +225,8 @@ export class DatapointStoreService {
       !trueHeadingPoint ||
       typeof trueHeadingPoint.value !== 'number' ||
       trueHeadingPoint.source === DERIVED_HEADING_SOURCE ||
-      trueHeadingPoint.timestamp <= fallbackTimestamp;
+      // Strictly older: a real true heading sent in the same delta as the magnetic one must win.
+      trueHeadingPoint.timestamp < fallbackTimestamp;
 
     if (!shouldOverride) {
       return;

@@ -95,6 +95,11 @@ async function checkChartEngine() {
   await checkHttp("Chart engine", `http://localhost:${port}/health`);
 }
 
+async function checkSimulationBench() {
+  // The bench API port is fixed in marine-simulation-platform/src/cli/index.ts.
+  await checkHttp("Simulation bench", "http://localhost:4100/health");
+}
+
 async function main() {
   console.log("\nOMI System Status\n");
 
@@ -104,6 +109,7 @@ async function main() {
   await checkAisTargets();
   await checkAutopilot();
   await checkChartEngine();
+  await checkSimulationBench();
 
   console.log("");
 }
