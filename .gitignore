@@ -57,8 +57,9 @@ pnpm-error.log*
 lerna-debug.log*
 
 # Wind demo artifacts
-.omi-wind-demo-*.log
-.omi-wind-demo-*.pid
+.omi-bench-*.log
+.omi-bench-*.pid
+.omi-bench-token
 
 # Temporary files
 *.tmp

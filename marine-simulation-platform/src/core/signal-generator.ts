@@ -407,16 +407,61 @@ export class SignalGenerator {
         return false;
       case "ap.route.waypoints":
         return [];
+      // A waypoint 1 NM ahead on the base course, approached at boat speed; the next one appears on arrival.
       case "ap.route.xte":
+        return 15 * Math.sin(t / 45);
       case "ap.route.bearing":
+        return wrapRadians(degToRad(this.nav.courseDeg));
       case "ap.route.distance":
-        return 0;
+        return 1852 - ((this.boatSpeedMs() * t) % 1852);
       case "ais.intruder.position":
         return { latitude: 42.25 + Math.sin(phase * 0.05) * 0.01, longitude: -8.71 + Math.cos(phase * 0.05) * 0.01 };
       case "ais.intruder.sog":
         return 3 + 2 * Math.sin(phase * 0.7);
       case "ais.intruder.cog":
         return wrapRadians(phase * 8);
+      // Catalogue extras: derived from the same tick so related gauges stay consistent.
+      case "nav.headingMagnetic":
+        return wrapRadians(tick.headingRad + MAGNETIC_VARIATION_WEST_RAD);
+      case "nav.stw":
+        return Math.max(0, this.boatSpeedMs() + 0.3 * Math.sin(phase * 0.6));
+      case "nav.leeway":
+        return 0.05 * Math.sin(this.twa(tick)) + this.random.nextNoise(0.005);
+      case "nav.attitude":
+        return { roll: 0.18 * Math.sin(this.twa(tick)) + 0.04 * Math.sin(t / 3), pitch: 0.03 * Math.sin(t / 2.3), yaw: tick.headingRad };
+      case "nav.vmgWaypoint":
+        return tick.sogMs * Math.cos(0.2 * Math.sin(t / 40));
+      case "wind.twa":
+        return this.twa(tick);
+      case "depth.belowKeel":
+        return Math.max(0, this.depthNow() - KEEL_DEPTH_M);
+      case "depth.belowSurface":
+        return this.depthNow() + TRANSDUCER_DEPTH_M;
+      case "elec.solarVoltage":
+        return 17.5 + 0.6 * Math.sin(phase * 0.3) + this.random.nextNoise(0.05);
+      case "elec.solarCurrent":
+        return Math.max(0, 4 + 2 * Math.sin(phase * 0.2) + this.random.nextNoise(0.2));
+      case "elec.alternatorCurrent":
+        return Math.max(0, 22 + 4 * Math.sin(phase * 0.5) + this.random.nextNoise(0.5));
+      case "motor.runTime":
+        return ENGINE_HOURS_AT_START_S + t;
+      case "motor.gear":
+        return "forward";
+      // Slow consumption over an hour: water goes down, holding tanks fill.
+      case "tank.freshWater":
+        return clamp(0.62 - 0.05 * (t / 3600), 0, 1);
+      case "tank.blackWater":
+        return clamp(0.35 + 0.03 * (t / 3600), 0, 1);
+      case "tank.wasteWater":
+        return clamp(0.41 + 0.04 * (t / 3600), 0, 1);
+      case "perf.vmg":
+        return tick.sogMs * Math.cos(this.twa(tick));
+      case "perf.polarSpeed":
+        return this.polarSpeedMs(tick);
+      case "perf.polarRatio":
+        return tick.sogMs / Math.max(0.1, this.polarSpeedMs(tick));
+      case "perf.targetTwa":
+        return degToRad(42);
       case "uart.tx":
       case "uart.rx":
         return "";
@@ -444,6 +489,21 @@ export class SignalGenerator {
     }
     const progress = (simulatedTimeMs - state.rampStartMs) / (state.rampEndMs - state.rampStartMs);
     state.baseValue = state.rampStartValue + (state.rampTargetValue - state.rampStartValue) * progress;
+  }
+
+  private twa(tick: TickState): number {
+    return wrapToPi(tick.twdRad - tick.headingRad);
+  }
+
+  /** This tick's transducer depth when the scenario has that channel (it is listed first), else a typical 30 m. */
+  private depthNow(): number {
+    const depth = this.channelStates.get("depth.belowTransducer")?.currentValue;
+    return typeof depth === "number" ? depth : 30;
+  }
+
+  // shortcut: a stand-in a little above the set boat speed, not a polar table; replace when polars land (M7).
+  private polarSpeedMs(tick: TickState): number {
+    return this.boatSpeedMs() * (1.05 + 0.05 * Math.sin(this.twa(tick)));
   }
 
   private boatSpeedMs(): number {
@@ -509,6 +569,11 @@ export class SignalGenerator {
     }
   }
 }
+
+const MAGNETIC_VARIATION_WEST_RAD = degToRad(1.5); // Ría de Vigo, roughly 1.5° W
+const KEEL_DEPTH_M = 1.8;
+const TRANSDUCER_DEPTH_M = 0.5;
+const ENGINE_HOURS_AT_START_S = 1250 * 3600;
 
 const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
 const wrapRadians = (value: number): number => ((value % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);

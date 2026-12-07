@@ -77,6 +77,44 @@ export const AUTOPILOT_CHANNELS: SimulationChannelDefinition[] = [
   { id: "ap.route.distance", label: "Waypoint Distance", path: PATHS.navigation.courseGreatCircle.nextPoint.distance, kind: "analog", dimension: "distance", canonicalUnit: "m", allowedUnits: ["m"], precision: 1, range: { min: 0, max: 2500 } },
 ];
 
+// Remaining paths of the UI instrument catalogue, so one scenario (`full-sensor`) can light every tile.
+export const NAV_EXTRA_CHANNELS: SimulationChannelDefinition[] = [
+  { id: "nav.headingMagnetic", label: "Heading (magnetic)", path: PATHS.navigation.headingMagnetic, kind: "analog", dimension: "angle", canonicalUnit: "rad", allowedUnits: ["rad", "deg"], precision: 3, range: { min: 0, max: 6.283 } },
+  { id: "nav.stw", label: "STW", path: PATHS.navigation.speedThroughWater, kind: "analog", dimension: "speed", canonicalUnit: "m/s", allowedUnits: ["m/s", "kn"], precision: 2, range: { min: 0, max: 15 } },
+  { id: "nav.leeway", label: "Leeway", path: PATHS.navigation.leeway, kind: "analog", dimension: "angle", canonicalUnit: "rad", allowedUnits: ["rad", "deg"], precision: 3, range: { min: -0.5, max: 0.5 } },
+  { id: "nav.attitude", label: "Attitude", path: PATHS.navigation.attitude, kind: "text", dimension: "attitude", canonicalUnit: "rad", allowedUnits: ["rad"], precision: 3 },
+  { id: "nav.vmgWaypoint", label: "VMG to waypoint", path: PATHS.navigation.courseGreatCircle.nextPoint.velocityMadeGood, kind: "analog", dimension: "speed", canonicalUnit: "m/s", allowedUnits: ["m/s", "kn"], precision: 2, range: { min: -15, max: 15 } },
+  { id: "wind.twa", label: "TWA", path: PATHS.environment.wind.angleTrueWater, kind: "analog", dimension: "angle", canonicalUnit: "rad", allowedUnits: ["rad", "deg"], precision: 3, range: { min: -3.142, max: 3.142 } },
+  { id: "depth.belowKeel", label: "Depth below keel", path: PATHS.environment.depth.belowKeel, kind: "analog", dimension: "depth", canonicalUnit: "m", allowedUnits: ["m", "ft"], precision: 2, range: { min: 0, max: 100 } },
+  { id: "depth.belowSurface", label: "Depth below surface", path: PATHS.environment.depth.belowSurface, kind: "analog", dimension: "depth", canonicalUnit: "m", allowedUnits: ["m", "ft"], precision: 2, range: { min: 0, max: 100 } },
+];
+
+export const CHARGING_CHANNELS: SimulationChannelDefinition[] = [
+  { id: "elec.solarVoltage", label: "Solar Voltage", path: PATHS.electrical.solar.voltage, kind: "analog", dimension: "voltage", canonicalUnit: "V", allowedUnits: ["V"], precision: 2, range: { min: 0, max: 25 } },
+  { id: "elec.solarCurrent", label: "Solar Current", path: PATHS.electrical.solar.current, kind: "analog", dimension: "current", canonicalUnit: "A", allowedUnits: ["A"], precision: 2, range: { min: 0, max: 20 } },
+  { id: "elec.alternatorCurrent", label: "Alternator Current", path: PATHS.electrical.batteries.alternator.current, kind: "analog", dimension: "current", canonicalUnit: "A", allowedUnits: ["A"], precision: 2, range: { min: 0, max: 80 } },
+];
+
+export const ENGINE_EXTRA_CHANNELS: SimulationChannelDefinition[] = [
+  { id: "motor.runTime", label: "Engine Hours", path: PATHS.propulsion.main.runTime, kind: "analog", dimension: "time", canonicalUnit: "s", allowedUnits: ["s", "h"], precision: 0 },
+  { id: "motor.gear", label: "Transmission", path: PATHS.propulsion.main.transmission, kind: "text", dimension: "state", canonicalUnit: "text", allowedUnits: ["text"], precision: 0 },
+];
+
+// Same literal paths as the UI tank widget. shortcut: not in the contract's PATHS yet, because adding
+// them changes the MC-32 contract fingerprint Embarcarte pins; move them there with the next pin update.
+export const TANK_CHANNELS: SimulationChannelDefinition[] = [
+  { id: "tank.freshWater", label: "Fresh Water", path: "tanks.freshWater.0.currentLevel", kind: "analog", dimension: "ratio", canonicalUnit: "ratio", allowedUnits: ["ratio", "%"], precision: 3, range: { min: 0, max: 1 } },
+  { id: "tank.blackWater", label: "Black Water", path: "tanks.blackWater.0.currentLevel", kind: "analog", dimension: "ratio", canonicalUnit: "ratio", allowedUnits: ["ratio", "%"], precision: 3, range: { min: 0, max: 1 } },
+  { id: "tank.wasteWater", label: "Grey Water", path: "tanks.wasteWater.0.currentLevel", kind: "analog", dimension: "ratio", canonicalUnit: "ratio", allowedUnits: ["ratio", "%"], precision: 3, range: { min: 0, max: 1 } },
+];
+
+export const PERFORMANCE_CHANNELS: SimulationChannelDefinition[] = [
+  { id: "perf.vmg", label: "VMG", path: PATHS.performance.velocityMadeGood, kind: "analog", dimension: "speed", canonicalUnit: "m/s", allowedUnits: ["m/s", "kn"], precision: 2, range: { min: -15, max: 15 } },
+  { id: "perf.polarSpeed", label: "Polar Speed", path: PATHS.performance.polarSpeed, kind: "analog", dimension: "speed", canonicalUnit: "m/s", allowedUnits: ["m/s", "kn"], precision: 2, range: { min: 0, max: 15 } },
+  { id: "perf.polarRatio", label: "Polar Ratio", path: PATHS.performance.polarSpeedRatio, kind: "analog", dimension: "ratio", canonicalUnit: "ratio", allowedUnits: ["ratio", "%"], precision: 3, range: { min: 0, max: 1.5 } },
+  { id: "perf.targetTwa", label: "Target TWA", path: PATHS.performance.targetTwa, kind: "analog", dimension: "angle", canonicalUnit: "rad", allowedUnits: ["rad", "deg"], precision: 3, range: { min: 0, max: 3.142 } },
+];
+
 export const UART_CHANNELS: SimulationChannelDefinition[] = [
   { id: "uart.tx", label: "UART TX", kind: "uart", dimension: "text", canonicalUnit: "text", allowedUnits: ["text"], precision: 0 },
   { id: "uart.rx", label: "UART RX", kind: "uart", dimension: "text", canonicalUnit: "text", allowedUnits: ["text"], precision: 0 },
@@ -91,6 +129,11 @@ export const ALL_CHANNELS: SimulationChannelDefinition[] = [
   ...ENV_CHANNELS,
   ...AIS_INTRUDER_CHANNELS,
   ...AUTOPILOT_CHANNELS,
+  ...NAV_EXTRA_CHANNELS,
+  ...CHARGING_CHANNELS,
+  ...ENGINE_EXTRA_CHANNELS,
+  ...TANK_CHANNELS,
+  ...PERFORMANCE_CHANNELS,
   ...UART_CHANNELS,
 ];
 

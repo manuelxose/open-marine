@@ -14,7 +14,7 @@
   "scripts": {
     "dev": "tsx src/cli/index.ts",
     "dev:bench": "tsx src/cli/index.ts bench",
-    "dev:live": "tsx src/cli/index.ts live --scenario wind-gps-demo",
+    "dev:live": "tsx src/cli/index.ts live --scenario full-sensor",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/cli/index.js",
     "test": "tsx --test \"tests/**/*.test.ts\"",

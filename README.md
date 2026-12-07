@@ -66,7 +66,8 @@ Tests need the native `better-sqlite3` binding. If `npm test` reports `Could not
 | `npm run logs:signalk` | Follows the Signal K container logs | NA here (needs Docker) |
 | `npm run start:charts` | Chart engine server on 8088 (`npm run build` + `node --watch`) | PASS when started (long-running) |
 | `npm run start:simulation-bench` | Simulation test bench on 4100 | PASS when started (long-running) |
-| `npm run start:wind-demo` | Wind/GPS simulation feeding Signal K | NA here (needs a running Signal K at :3000) |
+| `npm run bench` | Test bench: Signal K (Docker), sim autopilot, simulation bench and UI, waits until each answers; `-- --scenario <id>` starts a scenario (`full-sensor` lights every instrument), `-- --no-ui` | Needs Docker |
+| `npm run bench:stop` | Stops what `npm run bench` started (Signal K keeps running) | — |
 | `npm run status` | Prints configured services and their reachability | PASS, exit 0 |
 
 ### Sensors (one launcher, `scripts/sensor-launcher.mjs`)
@@ -142,7 +143,7 @@ Large MBTiles and bathymetry datasets should live on USB/SSD storage mounted or 
 | `scripts/pico2/{hil-control,production-control}.sh` | Raspberry-side controllers the Pico 2 runner executes |
 | `scripts/run-tests.mjs` | Root `npm test` harness |
 | `scripts/status.mjs` | `npm run status` |
-| `scripts/start-wind-demo.mjs` | `npm run start:wind-demo` |
+| `scripts/start-bench.mjs` | `npm run bench`, `npm run bench:stop` |
 
 A workspace declares its test policy in its own `package.json`: `test:headless` when it has tests, `test:no-tests` (+ a `test:no-tests:reason`) when it does not. `npm test` fails if a workspace declares neither, and fails on the first workspace that exits non-zero.
 

@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { PATHS } from "@omi/marine-data-contract";
 import { SignalGenerator, buildGeneratorOptions } from "../../src/core/signal-generator.js";
 import { samplesToDataPoints } from "../../src/publishers/utils.js";
 import { getPresetScenario, listPresetScenarios } from "../../src/scenarios/presets.js";
@@ -33,7 +36,10 @@ test("samplesToDataPoints exports only channels with Signal K paths", () => {
 
 test("all preset scenarios generate Signal K datapoints and vessel movement", () => {
   const presets = listPresetScenarios();
-  assert.equal(presets.length, 3, "speed, wind and current environments");
+  assert.deepEqual(
+    presets.map((scenario) => `${scenario.id}:${scenario.mode}`),
+    ["env-speed:closed-loop", "env-wind:closed-loop", "env-current:closed-loop", "env-wind-shift:closed-loop", "full-sensor:data", "motor-cruise:data", "low-battery:data"],
+  );
   for (const scenario of presets) {
     const generator = new SignalGenerator(42, scenario);
     const first = generator.generate(0).samples;
@@ -42,7 +48,7 @@ test("all preset scenarios generate Signal K datapoints and vessel movement", ()
 
     assert.ok(first.length > 0, `${scenario.id}: no samples`);
     assert.ok(scenario.description.trim().length > 0, `${scenario.id}: no description`);
-    assert.ok(scenario.expectation, `${scenario.id}: no expectation legend`);
+    if (scenario.id !== "full-sensor") assert.ok(scenario.expectation, `${scenario.id}: no expectation legend`);
     assert.ok(points.some((point) => point.context === "vessels.self"), `${scenario.id}: no own vessel data`);
     assert.ok(points.some((point) => point.path === "navigation.position"), `${scenario.id}: no position datapoint`);
     assert.ok(points.some((point) => point.path === "navigation.speedOverGround"), `${scenario.id}: no SOG datapoint`);
@@ -71,11 +77,53 @@ test("SignalGenerator starts from the provided live origin", () => {
 });
 
 test("ordinary environments contain no autopilot or physical motor channels", () => {
-  for (const scenario of listPresetScenarios()) {
+  for (const scenario of listPresetScenarios().filter((preset) => preset.id.startsWith("env-"))) {
     assert.equal(scenario.mode, "closed-loop");
     assert.ok(!scenario.channels.some((channel) => channel.id.startsWith("ap.")));
     assert.ok(!scenario.channels.some((channel) => channel.id.startsWith("motor.")));
   }
+});
+
+test("full-sensor publishes every Signal K path of the UI instrument catalogue", () => {
+  const scenario = getPresetScenario("full-sensor");
+  assert.ok(scenario);
+  // The catalogue lives in the UI workspace; read its PATHS references as text (no cross-workspace import).
+  const catalogue = readFileSync(
+    fileURLToPath(new URL("../../../marine-instrumentation-ui/src/app/features/instruments/data/instrument-catalog.ts", import.meta.url)),
+    "utf8",
+  );
+  const resolvePath = (dotted: string): unknown =>
+    dotted.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown> | undefined)?.[key], PATHS);
+  const wanted = [...catalogue.matchAll(/path: PATHS\.([\w.]+)/g)].map(([, dotted = ""]) => resolvePath(dotted));
+  assert.ok(wanted.length >= 40, "catalogue paths were found");
+  assert.ok(wanted.every((path) => typeof path === "string"), "every catalogue reference resolves in PATHS");
+
+  const { samples } = new SignalGenerator(42, scenario, buildGeneratorOptions({ depthM: 18 })).generate(5_000);
+  const published = new Set(
+    samplesToDataPoints(samples, scenario.channels, "2026-01-01T00:00:00.000Z")
+      .filter((point) => point.value !== null && point.value !== undefined && !Number.isNaN(point.value))
+      .map((point) => point.path),
+  );
+  const missing = [...new Set(wanted as string[])].filter((path) => !published.has(path));
+  assert.deepEqual(missing, [], "catalogue paths without a value in full-sensor");
+});
+
+test("full-sensor never scripts an engaged autopilot", () => {
+  const scenario = getPresetScenario("full-sensor");
+  assert.ok(scenario);
+  const apChannels = scenario.channels.filter((channel) => channel.id.startsWith("ap.")).map((channel) => channel.id);
+  assert.deepEqual(apChannels, ["ap.targetHeading", "ap.rudderAngle", "ap.route.xte", "ap.route.bearing", "ap.route.distance"]);
+  const { samples } = new SignalGenerator(42, scenario).generate(60_000);
+  assert.equal(valueFor<number>(samples, "ap.rudderAngle"), 0);
+});
+
+test("low-battery ramps the house voltage into the critical band", () => {
+  const scenario = getPresetScenario("low-battery");
+  assert.ok(scenario);
+  const generator = new SignalGenerator(42, scenario, buildGeneratorOptions({ batteryV: 12.6 }));
+  const voltages = [0, 60_000, 120_000, 170_000].map((ms) => valueFor<number>(generator.generate(ms).samples, "elec.voltage"));
+  assert.ok(voltages[0]! > 11.5, `starts healthy (${voltages[0]})`);
+  assert.ok(voltages[3]! < 10.8, `ends critical (${voltages[3]})`);
 });
 
 test("apparent wind is derived from true wind plus boat motion (not a copy of TWS)", () => {

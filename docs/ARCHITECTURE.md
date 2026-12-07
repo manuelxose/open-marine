@@ -75,7 +75,8 @@ stop.
 The simulation platform runs deterministic scenarios (`scenarios/presets.ts`). A bench run publishes
 through Signal K like a real boat, so the UI under test is the production UI. Closed-loop scenarios
 also drive the autopilot engine started with `AP_MOTOR_BACKEND=sim AP_SENSOR_BACKEND=sim` and the
-same `AP_API_TOKEN`. See [WIND_GPS_DEMO.md](WIND_GPS_DEMO.md); M3 adds a single `bench` launcher script.
+same `AP_API_TOKEN`. `npm run bench` starts the whole bench; data scenarios (`full-sensor`, `motor-cruise`, `low-battery`)
+run without the autopilot, whose sim publishes its own boat. See [WIND_GPS_DEMO.md](WIND_GPS_DEMO.md).
 
 ## Rules
 

@@ -109,7 +109,8 @@ export class SimulationApiServer {
         const body = await readJson(request);
         const scenarioId = typeof body["scenarioId"] === "string" ? body["scenarioId"] : "";
         const token = typeof body["armToken"] === "string" ? body["armToken"] : "";
-        const mode = body["mode"] === "closed-loop" ? "closed-loop" : "data";
+        // An explicit mode overrides; otherwise the run uses the scenario's own mode.
+        const mode = body["mode"] === "closed-loop" || body["mode"] === "data" ? body["mode"] : undefined;
         const runParameters = parameters(body["parameters"]);
         const speed = typeof body["speed"] === "number" ? body["speed"] : finiteNumber(runParameters["speed"], 1);
         const seed = typeof body["seed"] === "number" ? body["seed"] : finiteNumber(runParameters["seed"], 42);
