@@ -28,6 +28,8 @@ export interface EngineConfig {
   /** Port for the autopilot command API the UI talks to. */
   apiPort: number;
   apiHost: string;
+  /** Bearer token every command (non-GET) must carry. Empty → generated at startup. */
+  apiToken: string;
   /** Main control loop rate. */
   loopHz: number;
   /** Watchdog timeout: if a tick is missed for longer than this, the motor is cut. */
@@ -110,6 +112,7 @@ export const getConfig = (): EngineConfig => {
     signalKHttpUrl: str("AP_SK_HTTP_URL", "http://127.0.0.1:3000"),
     apiPort: num("AP_API_PORT", 3990),
     apiHost: str("AP_API_HOST", "127.0.0.1"),
+    apiToken: str("AP_API_TOKEN", ""),
     loopHz: num("AP_LOOP_HZ", 10),
     watchdogTimeoutMs: num("AP_WATCHDOG_TIMEOUT_MS", 1000),
     pid: {

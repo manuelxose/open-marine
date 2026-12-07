@@ -92,6 +92,9 @@ export function detailedErrorMessage(error: unknown): string {
   if (code.includes('closed-loop-unavailable')) {
     return 'El banco de simulacion no tiene el piloto automatico sim configurado. Arranca marine-autopilot-engine con AP_MOTOR_BACKEND=sim y AP_SENSOR_BACKEND=sim, y el banco con --autopilot http://<host>:3990.';
   }
+  if (code.includes('autopilot token required')) {
+    return 'El piloto automatico rechazo la orden del banco: arranca el piloto y el banco con el mismo AP_API_TOKEN.';
+  }
   if (code.includes('closed-loop autopilot request failed')) {
     return `El piloto automatico sim rechazo el escenario: ${code.replace('closed-loop autopilot request failed: ', '')}`;
   }

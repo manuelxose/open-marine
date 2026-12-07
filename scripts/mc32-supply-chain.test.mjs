@@ -23,7 +23,7 @@ test("persisted SBOM accounts for every locked workspace and package entry", () 
     actualBom.components.length,
     Object.keys(lock.packages).length - 1,
   );
-  assert.equal(inventory(lock).filter((entry) => entry.link).length, 7);
+  assert.equal(inventory(lock).filter((entry) => entry.link).length, 6); // six workspaces
 });
 
 test("npm inventory check detects lock or SBOM mutations without assessing rights", () => {

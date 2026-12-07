@@ -20,6 +20,8 @@ jobs:
       - run: npm run build
       - run: npm run lint
       - run: npm test
+      - name: MC-32 supply-chain inventory
+        run: npm run test:mc32
       - name: Pico 2 firmware tests
         run: python3 -m unittest discover -s marine-autopilot-engine/pico2/tests
       - name: Upload UI build

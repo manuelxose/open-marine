@@ -32,7 +32,8 @@ not verify the notice, determine legal obligations, or grant rights. No reviewed
 legal notice register has been supplied. `node --test scripts/mc32-supply-chain.test.mjs`
 tests the actual lockfile and negative mutations. A previous 840-entry lockfile
 produced 893 findings, including 39 firmware-source paths; the current npm
-inventory contains 852 entries. The historical rights-oriented check is not part
+inventory contains 840 entries (lockfile after merging MC-32 into main; `marine-tile-server`
+was removed). The historical rights-oriented check is not part
 of project-phase acceptance. Its findings are not a legal classification of any
 individual package.
 
@@ -40,11 +41,10 @@ individual package.
 
 | Component                               | Evidence and version/source                                                                                                          | Rights / obligations / decision                                                                                                                                  |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Open Marine source and seven workspaces | This repository, local Git revision and workspace manifests                                                                          | Authorship, contributions and redistribution rights require review; root/workspace metadata does not establish ownership. **NOT_CLEARED**.                       |
+| Open Marine source and six workspaces    | This repository, local Git revision and workspace manifests                                                                          | Authorship, contributions and redistribution rights require review; root/workspace metadata does not establish ownership. **NOT_CLEARED**.                       |
 | npm dependencies                        | Root `package-lock.json`; recorded versions, sources and integrity where supplied                                                    | Each license and any required notices need review against actual upstream material. Missing metadata and missing notice evidence block release. **NOT_CLEARED**. |
 | Material Symbols asset                  | `marine-instrumentation-ui/public/assets/icons/MATERIAL_SYMBOLS_NOTICE.md` identifies Google Material Symbols, Apache-2.0 and source | The notice is evidence for this asset only; verify source, complete license and redistribution obligations. **NOT_CLEARED**.                                     |
 | Signal K container                      | `signalk-runtime/docker-compose.yml` references `signalk/signalk-server:v2.22.1`                                                     | Tag is not a digest or complete image inventory. Verify exact image, included software and licenses. **NOT_CLEARED**.                                            |
-| Tile server image and OS packages       | `marine-tile-server/Dockerfile` uses `node:18-slim` and installs Python, make and g++ without pinned package versions                | Resolve image digest, package versions, upstream licenses and notices. **NOT_CLEARED**.                                                                          |
 | Copernicus Python tooling               | `marine-chart-engine/scripts/requirements-copernicus.txt` specifies version ranges                                                   | No resolved, transitive Python lock or SBOM is established. Resolve versions and review their licenses and notices. **NOT_CLEARED**.                             |
 | Charts, data and hardware or firmware   | May be installed separately at runtime; this inventory does not establish their exact content                                        | Source, use rights, redistribution restrictions, binary provenance and versions require separate evidence. **NOT_VERIFIED / NOT_CLEARED**.                       |
 

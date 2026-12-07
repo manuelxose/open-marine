@@ -8,6 +8,7 @@ import { DatapointStoreService } from '../../../state/datapoints/datapoint-store
 import type { DataPoint } from '../../../core/models/datapoint.models';
 
 const LOCAL_AUTOPILOT_TUNING_KEY = 'omi-autopilot:tuning';
+const AUTOPILOT_TOKEN_KEY = 'omi-autopilot:token';
 const LOCAL_AUTOPILOT_SOURCE = 'local-autopilot-fallback';
 
 const AUTOPILOT_PATHS = {
@@ -56,13 +57,36 @@ export class SignalKAutopilotService implements OnDestroy {
     this.envSub?.unsubscribe();
   }
 
+  /** Command token (AP_API_TOKEN) stored on this device; reads never need it. */
+  getCommandToken(): string {
+    try {
+      return window.localStorage.getItem(AUTOPILOT_TOKEN_KEY) ?? '';
+    } catch {
+      return '';
+    }
+  }
+
+  setCommandToken(token: string): void {
+    try {
+      if (token) window.localStorage.setItem(AUTOPILOT_TOKEN_KEY, token);
+      else window.localStorage.removeItem(AUTOPILOT_TOKEN_KEY);
+    } catch {
+      // Storage unavailable: commands will be rejected with 401 and say so.
+    }
+  }
+
+  private commandOptions(): { headers: Record<string, string> } {
+    const token = this.getCommandToken();
+    return { headers: token ? { Authorization: `Bearer ${token}` } : {} };
+  }
+
   private putAutopilot(path: string, body: Record<string, unknown>): Observable<void> {
     if (this.shouldUseLocalFallback()) {
       this.applyLocalPut(path, body);
       return of(void 0);
     }
     const url = `${this.apiV2Url}/vessels/self/autopilots/_default/${path}`;
-    return this.http.put<void>(url, body).pipe(
+    return this.http.put<void>(url, body, this.commandOptions()).pipe(
       catchError((err) => {
         if (this.isUnavailable(err)) {
           this.apiUnavailable = true;
@@ -82,7 +106,7 @@ export class SignalKAutopilotService implements OnDestroy {
       return of(void 0);
     }
     const url = `${this.apiV2Url}/vessels/self/autopilots/_default/${path}`;
-    return this.http.post<void>(url, body).pipe(
+    return this.http.post<void>(url, body, this.commandOptions()).pipe(
       catchError((err) => {
         const message = this.errorMessage(err);
         if (err instanceof HttpErrorResponse && err.status === 409) {
@@ -212,7 +236,7 @@ export class SignalKAutopilotService implements OnDestroy {
       return of({ tuning });
     }
     const url = `${this.apiV2Url}/vessels/self/autopilots/_default/tuning`;
-    return this.http.put<{ tuning: AutopilotTuning }>(url, partial).pipe(
+    return this.http.put<{ tuning: AutopilotTuning }>(url, partial, this.commandOptions()).pipe(
       tap((result) => this.writeLocalTuning(result.tuning)),
       catchError((err) => {
         if (this.isUnavailable(err)) {

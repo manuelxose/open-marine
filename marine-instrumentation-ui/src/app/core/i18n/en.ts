@@ -2,6 +2,14 @@ export const en = {
   settings: {
     title: 'Settings',
     subtitle: 'Customize your MFD experience',
+    autopilot_token: {
+      label: 'Autopilot command token',
+      description: 'Commands to the autopilot need the AP_API_TOKEN configured on the boat computer. Reads work without it.',
+      placeholder: 'Paste the token',
+      save: 'Save',
+      saved: 'Token saved on this device.',
+      cleared: 'Token removed from this device.',
+    },
     sections: {
       general: 'General',
       appearance: 'Appearance',

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { getConfig, requireSimulatedMotor } from "./config.js";
 import { Logger } from "./app/logger.js";
 import { Engine } from "./engine.js";
@@ -90,7 +91,13 @@ const main = async (): Promise<void> => {
     log,
     config.sensorBackend === "sim" ? simWorld : undefined,
   );
-  const api = new CommandApi(config.apiPort, engine, log.child("api"), config.apiHost);
+  let apiToken = config.apiToken;
+  if (!apiToken) {
+    // shortcut: a per-run token printed once (pairing code); set AP_API_TOKEN to keep it across restarts.
+    apiToken = randomBytes(16).toString("hex");
+    log.warn(`AP_API_TOKEN not set; command token for this run: ${apiToken}`);
+  }
+  const api = new CommandApi(config.apiPort, engine, log.child("api"), config.apiHost, apiToken);
 
   // Bench-only: pick up a destination set live from the UI's chart (Signal K
   // Course API) so TRACK actually steers the bench boat without requiring any

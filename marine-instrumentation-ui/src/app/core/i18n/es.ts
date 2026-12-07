@@ -4,6 +4,14 @@ export const es: Translations = {
   settings: {
     title: 'Configuración',
     subtitle: 'Personaliza tu experiencia MFD',
+    autopilot_token: {
+      label: 'Token de órdenes del piloto automático',
+      description: 'Las órdenes al piloto necesitan el AP_API_TOKEN configurado en el ordenador del barco. La lectura funciona sin él.',
+      placeholder: 'Pega el token',
+      save: 'Guardar',
+      saved: 'Token guardado en este dispositivo.',
+      cleared: 'Token eliminado de este dispositivo.',
+    },
     sections: {
       general: 'General',
       appearance: 'Apariencia',
