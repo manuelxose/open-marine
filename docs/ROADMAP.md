@@ -1,0 +1,36 @@
+# Roadmap
+
+Milestone by milestone, one reviewable PR each (large milestones in sub-PRs). The app keeps working
+after every milestone.
+
+Statuses: `PASS` (done and verified), `PARTIAL` (done with recorded gaps), `BLOCKED` (waiting on
+something external: a licence, an account, hardware), `FAIL`, `IN PROGRESS`, `PLANNED`.
+
+| Milestone | Scope | Status | PR |
+|---|---|---|---|
+| M0 Baseline | Instruments fixed (SI conversion, catalogue without sourceless entries, one tile renderer), glass tokens, theme owned by `PreferencesService`, i18n parity test | PASS, awaiting merge | manuelxose/open-marine#15 |
+| M1 One repository | MC-32 merged into main, token-authenticated autopilot commands ([ADR-001](adr/ADR-001-autopilot-command-auth.md)), MC-32 inventory in CI; Embarcarte points at `../open-marine` | PASS, awaiting merge | manuelxose/open-marine#16, manuelxose/embarcarte#35 |
+| M2 Architecture | [ARCHITECTURE.md](ARCHITECTURE.md), this roadmap, ADR-001…004, colour-literal ratchet, documented-command check | PASS, awaiting merge | this PR (stacked on #16) |
+| M3 Test bench | one `bench` launcher script; real presets including `full-sensor`; remove `MOCK_SCENARIOS` and `injectToStore`; e2e "every instrument shows a value" in CI | PLANNED | — |
+| M4 Glass design | M4a token system and primitives, `day/dusk/night`; M4b shell, dashboard, instruments; M4c chart overlays; M4d other pages; M4e de-duplication and dead code | PLANNED | — |
+| M5 Professional charts | M5a S-57 ingestion with updates; M5b S-52 symbology, safety contour, SCAMIN, quilting ([ADR-002](adr/ADR-002-s52-symbology-client-side.md)); M5c route editing and safety check | PLANNED | — |
+| M6 Weather and tides | M6a GRIB; M6b dynamic coverage and one timeline; M6c multi-station tides ([ADR-003](adr/ADR-003-weather-fields-and-grib.md)) | PLANNED | — |
+| M7 Weather routing | Polars, isochrone router in the chart engine, planner UI | PLANNED | — |
+| M8 Hardening | Raspberry Pi performance, offline mode, full e2e in CI, deployment, final docs | PLANNED | — |
+
+## Recorded limits
+
+- Physical actuation is blocked by the MC-32 gate (`requireSimulatedMotor`) until an independent
+  safety verification. HIL, production and serial motor modes stop at startup. `BLOCKED` on that
+  verification, not on code.
+- IHM S-63 encrypted charts need a licence and are out of scope until one exists (`BLOCKED`).
+- Copernicus sync needs the user's own account credentials (`BLOCKED` without them).
+- The S-52 work is a subset for situational awareness, not a type-approved ECDIS.
+
+## Verification per milestone
+
+1. `npm run build`, `npm run lint` (includes the guardrails), `npm test`, `npm run test:mc32`.
+2. The real stack in the browser on the pages touched: day and night (dusk from M4a), desktop and
+   mobile.
+3. e2e for the areas touched (in CI from M3).
+4. This table updated in the same PR.
