@@ -88,7 +88,7 @@ export class StorageQuotaService {
   private async runPrune(): Promise<StorageStatus> {
     let files = await this.collectFiles();
     let status = this.buildStatus(files);
-    let bytesToFree = Math.max(
+    const bytesToFree = Math.max(
       0,
       status.evictableUsedBytes - status.quotaBytes,
       status.reserveBytes - status.availableBytes,

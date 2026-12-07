@@ -1,5 +1,6 @@
 import type { Logger } from "../../app/logger.js";
 import type { DriveCommand, MotorController, MotorFeedback } from "../../types.js";
+import { requireSimulatedMotor } from "../../config.js";
 
 /**
  * Explicit hardware-in-the-loop backend. The virtual rudder closes the
@@ -21,6 +22,7 @@ export class HilMotor implements MotorController {
   ) {}
 
   async init(): Promise<void> {
+    requireSimulatedMotor("hil");
     await this.physical.init();
     await this.simulated.init();
     await this.disable();
@@ -30,6 +32,7 @@ export class HilMotor implements MotorController {
   }
 
   async enable(): Promise<void> {
+    requireSimulatedMotor("hil");
     this.expired = false;
     this.enabledAtMs = this.now();
     await this.physical.enable();

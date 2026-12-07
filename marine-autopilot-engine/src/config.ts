@@ -3,6 +3,12 @@ import type { PidConfig } from "./control/pid-controller.js";
 export type MotorBackendKind = "sim" | "serial" | "hil";
 export type SensorBackendKind = "sim" | "signalk";
 
+export function requireSimulatedMotor(backend: MotorBackendKind): void {
+  if (backend !== "sim") {
+    throw new Error("Physical actuator operation is disabled pending independent safety verification");
+  }
+}
+
 export interface EngineConfig {
   /** Motor driver backend. `sim` keeps actuator output inside the process. */
   motorBackend: MotorBackendKind;
@@ -103,7 +109,7 @@ export const getConfig = (): EngineConfig => {
     signalKWsUrl: str("AP_SK_WS_URL", "ws://127.0.0.1:3000/signalk/v1/stream"),
     signalKHttpUrl: str("AP_SK_HTTP_URL", "http://127.0.0.1:3000"),
     apiPort: num("AP_API_PORT", 3990),
-    apiHost: str("AP_API_HOST", "0.0.0.0"),
+    apiHost: str("AP_API_HOST", "127.0.0.1"),
     loopHz: num("AP_LOOP_HZ", 10),
     watchdogTimeoutMs: num("AP_WATCHDOG_TIMEOUT_MS", 1000),
     pid: {

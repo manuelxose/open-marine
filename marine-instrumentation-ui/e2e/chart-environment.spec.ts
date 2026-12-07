@@ -148,7 +148,7 @@ test.beforeEach(async ({ page }, testInfo) => {
       },
     },
   }));
-  await page.route('**/api/marine/coastal-mask.geojson', (route) => route.fulfill({
+  await page.route(/\/(?:api\/marine\/coastal-mask|catalog\/enc\/marine-mask)\.geojson(?:\?.*)?$/, (route) => route.fulfill({
     contentType: 'application/geo+json',
     json: {
       type: 'FeatureCollection',

@@ -1,4 +1,4 @@
-import type maplibregl from 'maplibre-gl';
+import type * as maplibregl from 'maplibre-gl';
 import { MapLibreEngineService } from './maplibre-engine.service';
 import { MapLibreEnvironmentOverlays } from './maplibre-environment-overlays';
 import { environmentPopupDetails } from './environment-popup';

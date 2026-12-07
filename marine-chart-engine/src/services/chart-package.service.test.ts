@@ -53,6 +53,10 @@ test('persists package manifests and reconciles automatic layer jobs', async () 
       name: 'Vigo package',
       geometry: rectangleGeometry([-9.05, 42.05, -8.4, 42.4]),
     });
+    // This test exercises persistence with a viable plan, independent of host disk capacity.
+    plan.blockers = plan.blockers.filter((blocker) => !blocker.startsWith('Not enough storage'));
+    assert.deepEqual(plan.blockers, []);
+    plan.canCreate = true;
     service.rememberPlan(plan);
     const created = await service.create(plan.id);
     assert.equal(created.state, 'incomplete');

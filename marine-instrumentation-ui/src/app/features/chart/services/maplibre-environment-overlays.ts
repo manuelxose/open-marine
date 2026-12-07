@@ -1,4 +1,4 @@
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
 import { EnvironmentParticleLayer } from './environment-particle-layer';
 import { WAVE_ICON_HIGH_ID, WAVE_ICON_LOW_ID, WAVE_ICON_MODERATE_ID, windBarbIconId } from './maplibre-layer-ids';
 import { environmentPopupDetails, type EnvironmentPopupKind } from './environment-popup';

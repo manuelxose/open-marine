@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import Database from 'better-sqlite3';
 import polygonClipping from 'polygon-clipping';
 import { feature as topojsonFeature } from 'topojson-client';
+import type { Topology } from 'topojson-specification';
 import type { ChartRegistryService } from './chart-registry.service.js';
 import { parseAreaPolygon, pointInArea, type AreaPolygon } from './geojson-area-filter.js';
 
@@ -409,7 +410,7 @@ export class MarineGeometryService {
       const require = createRequire(import.meta.url);
       const topology = JSON.parse(
         fs.readFileSync(require.resolve('world-atlas/land-50m.json'), 'utf8'),
-      ) as any;
+      ) as Topology;
       const landObject = topology.objects?.land;
       const geojson = topojsonFeature(topology, landObject) as unknown as {
         type: 'Feature' | 'FeatureCollection';

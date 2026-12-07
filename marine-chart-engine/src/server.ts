@@ -287,6 +287,7 @@ app.use(
 app.use('/catalog/packages', createPackagesRouter(chartPackages));
 
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  void _next;
   const message = error instanceof Error ? error.message : String(error);
   const { status, code } = classifyChartError(message);
   res.status(status).json({ error: code, message });
