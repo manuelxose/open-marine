@@ -128,9 +128,15 @@ Angular conventions: standalone components, `inject()`, signals for new code. Ex
 
 ## UI styling
 
-- Colours, glass surfaces, radii and motion come from the `--gb-*` custom properties in
-  `shared/styles/_glass-bridge-theme.scss`. `_tokens.scss` is the legacy layer, folded into `--gb-*`
-  in M4a. Day and night themes are owned by `PreferencesService`.
+- Colours, glass surfaces and motion come from the `--gb-*` custom properties in
+  `shared/styles/_glass-bridge-theme.scss`: one complete block per theme, `day`, `dusk` and `night`,
+  each defining the same tokens. `PreferencesService` owns the theme (`data-theme` on the document);
+  the top-bar toggle cycles day → dusk → night.
+- `_tokens.scss` holds layout tokens (spacing, radius, z-index) and legacy colour names (`--primary`,
+  `--bg-surface`, `--text-muted`, …) that are aliases of `--gb-*` with no colour of their own, so
+  unmigrated pages follow every theme. New code uses `--gb-*`; M4b–M4e move pages over and delete
+  the aliases left unused.
+- `prefers-reduced-motion` stops animations and transitions globally (`_utilities.scss`).
 - MapLibre paint properties and canvas drawing cannot read CSS variables directly; they are the only
   places colour values may be resolved in code.
 - `npm run test:guardrails` freezes the remaining colour literals per file

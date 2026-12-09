@@ -30,12 +30,12 @@
 
 .toast-info .toast-icon { color: var(--info-500); }
 .toast-success .toast-icon { color: var(--success-500); }
-.toast-warning .toast-icon { color: var(--warn-500); }
+.toast-warning .toast-icon { color: var(--gb-data-warn); }
 .toast-error .toast-icon { color: var(--danger-500); }
 
 .toast-info { border-left: 4px solid var(--info-500); }
 .toast-success { border-left: 4px solid var(--success-500); }
-.toast-warning { border-left: 4px solid var(--warn-500); }
+.toast-warning { border-left: 4px solid var(--gb-data-warn); }
 .toast-error { border-left: 4px solid var(--danger-500); }
 
 .action-btn {

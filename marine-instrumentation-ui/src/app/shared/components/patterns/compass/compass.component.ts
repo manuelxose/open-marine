@@ -141,7 +141,7 @@ export class CompassComponent implements OnInit, OnChanges {
   // --- Needle ---
   get needleFilter(): string {
     const theme = this.doc.documentElement.getAttribute('data-theme') ?? 'night';
-    return theme === 'night' && !this.isStale ? `url(#${this.neonGlowId})` : 'none';
+    return theme !== 'day' && !this.isStale ? `url(#${this.neonGlowId})` : 'none';
   }
 
   get needlePoints(): string {

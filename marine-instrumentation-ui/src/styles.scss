@@ -84,7 +84,7 @@
 
 .chart-information-popup {
   display: grid;
-  font-family: var(--font-sans);
+  font-family: var(--font-family);
 
   &__header {
     min-height: 72px;
@@ -223,7 +223,7 @@
 
 .environment-feature-popup {
   display: grid;
-  font-family: var(--font-sans);
+  font-family: var(--font-family);
 
   &__header {
     display: grid;

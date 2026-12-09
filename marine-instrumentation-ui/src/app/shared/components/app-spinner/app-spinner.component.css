@@ -34,7 +34,7 @@
 
 /* Colors */
 .color-primary { color: var(--primary-500); }
-.color-secondary { color: var(--accent-500); }
+.color-secondary { color: var(--gb-tick-reference); }
 .color-white { color: #ffffff; }
 .color-current { color: currentColor; }
 

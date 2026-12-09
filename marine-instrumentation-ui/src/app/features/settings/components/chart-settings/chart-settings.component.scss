@@ -199,11 +199,11 @@
 }
 
 .enc-compatibility {
-  color: var(--gb-alarm-warning);
+  color: var(--gb-data-warn);
 }
 
 .enc-compatibility--active {
-  color: var(--gb-data-ok);
+  color: var(--gb-data-good);
 }
 
 @media (max-width: 960px) {

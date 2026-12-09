@@ -38,3 +38,28 @@ describe('PreferencesService legacy key migration', () => {
     expect(localStorage.getItem('omi-preferences')).toBeNull();
   });
 });
+
+describe('PreferencesService theme cycle', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.resetTestingModule();
+  });
+
+  it('toggles day → dusk → night → day and applies each to the document', () => {
+    const service = TestBed.inject(PreferencesService);
+    service.setTheme('day');
+    const seen: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      service.toggleTheme();
+      seen.push(document.documentElement.getAttribute('data-theme') ?? '');
+    }
+    expect(seen).toEqual(['dusk', 'night', 'day']);
+    expect(service.snapshot.theme).toBe('day');
+  });
+
+  it('keeps a saved dusk theme across a reload', () => {
+    TestBed.inject(PreferencesService).setTheme('dusk');
+    TestBed.resetTestingModule();
+    expect(TestBed.inject(PreferencesService).snapshot.theme).toBe('dusk');
+  });
+});

@@ -6,6 +6,7 @@
 //
 // THEME ARCHITECTURE:
 //   [data-theme="night"]  -> Active by default. Maximum night vision retention.
+//   [data-theme="dusk"]   -> Twilight: dark slate surfaces at full contrast.
 //   [data-theme="day"]    -> Maximum sunlight contrast. Activated from settings.
 //
 // USAGE:
@@ -88,18 +89,11 @@
   --gb-alarm-info-bg: rgba(74, 144, 217, 0.12);
   --gb-alarm-info-border: #4a90d9;
 
-  // --- CHART OVERLAY (overrides legacy _tokens) ---
+  // --- CHART OVERLAY ---
   --chart-overlay-bg: rgba(11, 17, 22, 0.62);
   --chart-overlay-border: rgba(140, 170, 200, 0.2);
   --chart-overlay-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --chart-overlay-blur: blur(18px) saturate(140%);
-  --bg-app: #030507;
-  --text-muted: #687d97;
-  --border-default: rgba(140, 170, 200, 0.18);
-  --stale-color: #ff1744;
-  --success: #00e676;
-  --warn: #ffea00;
-  --danger: #ff1744;
 }
 
 // ----------------------------------------------------------------------------
@@ -172,18 +166,87 @@
   --gb-alarm-info-bg: rgba(2, 132, 199, 0.08);
   --gb-alarm-info-border: #0369a1;
 
-  // --- CHART OVERLAY (overrides legacy _tokens) ---
+  // --- CHART OVERLAY ---
   --chart-overlay-bg: rgba(250, 252, 253, 0.78);
   --chart-overlay-border: rgba(255, 255, 255, 0.85);
   --chart-overlay-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --chart-overlay-blur: blur(16px) saturate(160%);
-  --bg-app: #e2e8ec;
-  --text-muted: #4a5b6c;
-  --border-default: rgba(161, 179, 194, 0.6);
-  --stale-color: #c0392b;
-  --success: #00a659;
-  --warn: #c97b00;
-  --danger: #c0392b;
+}
+
+// ----------------------------------------------------------------------------
+// DUSK MODE
+// Philosophy: twilight. Dark slate surfaces, full-contrast text, softer glow
+//             than night. Shares its name with the S-52 DUSK palette (M5b).
+// ----------------------------------------------------------------------------
+[data-theme='dusk'] {
+  // --- BACKGROUNDS & SURFACES ---
+  --gb-bg-canvas: #0b1218;
+  --gb-bg-ambient:
+    radial-gradient(60% 50% at 15% 10%, rgba(40, 96, 150, 0.26) 0%, transparent 70%),
+    radial-gradient(50% 45% at 90% 85%, rgba(0, 130, 130, 0.18) 0%, transparent 70%),
+    #0b1218;
+  --gb-bg-bezel: rgba(18, 27, 36, 0.62);
+  --gb-bg-face: radial-gradient(circle at 50% 50%, rgba(30, 42, 54, 0.78) 0%, rgba(16, 24, 32, 0.78) 100%);
+  --gb-bg-panel: rgba(22, 33, 44, 0.58);
+  --gb-bg-glass: rgba(255, 255, 255, 0.05);
+  --gb-bg-glass-active: rgba(255, 255, 255, 0.1);
+  --gb-border-panel: rgba(150, 180, 210, 0.22);
+  --gb-glass-blur: blur(18px) saturate(140%);
+  --gb-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --gb-border-active: rgba(96, 165, 230, 0.65);
+
+  // --- TYPOGRAPHY & DATA ---
+  --gb-text-value: #f1f5f9;
+  --gb-text-unit: #9fb4c8;
+  --gb-text-muted: #7a8fa6;
+  --gb-text-cardinal: #b3c6d8;
+  --gb-text-stale: #4f5e70;
+
+  // --- SVG GRAPHICAL ELEMENTS ---
+  --gb-tick-major: #6a7f94;
+  --gb-tick-minor: #33424f;
+  --gb-tick-reference: #5aa0e6;
+  --gb-needle-primary: #ff6a3d;
+  --gb-needle-primary-rgb: 255, 106, 61;
+  --gb-needle-secondary: #5aa0e6;
+  --gb-needle-secondary-rgb: 90, 160, 230;
+  --gb-needle-pin: #1e2a36;
+  --gb-needle-pin-border: #6a7f94;
+  --gb-arc-normal: rgba(31, 209, 122, 0.25);
+  --gb-arc-warning: rgba(255, 214, 10, 0.25);
+  --gb-arc-danger: rgba(255, 61, 90, 0.25);
+
+  // --- FILTERS & EFFECTS ---
+  --gb-glow-filter: url(#gb-neon-glow);
+  --gb-shadow-instrument: inset 0 2px 8px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(106, 127, 148, 0.25);
+  --gb-shadow-active: 0 0 18px rgba(90, 160, 230, 0.18);
+
+  // --- DATA SEMANTICS ---
+  --gb-data-good: #1fd17a;
+  --gb-data-good-rgb: 31, 209, 122;
+  --gb-data-warn: #ffd60a;
+  --gb-data-warn-rgb: 255, 214, 10;
+  --gb-data-stale: #ff3d5a;
+  --gb-data-stale-rgb: 255, 61, 90;
+  --gb-connection-active: #1fd17a;
+  --gb-connection-lost: #ff3d5a;
+  --gb-connection-stale: #ffd60a;
+
+  // --- ALARMS ---
+  --gb-alarm-emergency-bg: rgba(255, 61, 90, 0.15);
+  --gb-alarm-emergency-border: #ff3d5a;
+  --gb-alarm-critical-bg: rgba(255, 106, 61, 0.15);
+  --gb-alarm-critical-border: #ff6a3d;
+  --gb-alarm-warning-bg: rgba(255, 214, 10, 0.12);
+  --gb-alarm-warning-border: #ffd60a;
+  --gb-alarm-info-bg: rgba(90, 160, 230, 0.12);
+  --gb-alarm-info-border: #5aa0e6;
+
+  // --- CHART OVERLAY ---
+  --chart-overlay-bg: rgba(18, 27, 36, 0.66);
+  --chart-overlay-border: rgba(150, 180, 210, 0.22);
+  --chart-overlay-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --chart-overlay-blur: blur(18px) saturate(140%);
 }
 
 // ----------------------------------------------------------------------------

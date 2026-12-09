@@ -40,7 +40,7 @@
   font-family: var(--font-mono);
   font-size: clamp(3.5rem, 10vw, 6rem);
   font-weight: 500;
-  color: var(--nord-8);
+  color: var(--gb-needle-secondary);
   line-height: 1;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
@@ -49,7 +49,7 @@
 
 /* Safe depth */
 .depth-content.depth-ok .depth-value {
-  color: var(--nord-8);
+  color: var(--gb-needle-secondary);
   text-shadow:
     0 0 28px rgba(var(--gb-needle-secondary-rgb), 0.35),
     0 2px 12px rgba(0, 0, 0, 0.08);

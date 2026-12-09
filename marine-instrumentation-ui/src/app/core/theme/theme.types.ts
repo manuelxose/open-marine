@@ -1,1 +1,1 @@
-export type Theme = 'day' | 'night';
+export type { ThemeMode as Theme } from '../preferences/preferences.schema';

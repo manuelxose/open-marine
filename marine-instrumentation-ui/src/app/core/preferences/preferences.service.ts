@@ -6,6 +6,8 @@ import {
   UserPreferences,
   DEFAULT_PREFERENCES,
   ThemeMode,
+  THEME_CYCLE,
+  nextTheme,
   SpeedUnit,
   DepthUnit,
 } from './preferences.schema';
@@ -111,8 +113,7 @@ export class PreferencesService {
   }
 
   toggleTheme(): void {
-    const next = this.snapshot.theme === 'day' ? 'night' : 'day';
-    this.setTheme(next);
+    this.setTheme(nextTheme(this.snapshot.theme));
   }
 
   private load(): void {
@@ -125,7 +126,7 @@ export class PreferencesService {
       const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
       const legacyTheme = localStorage.getItem(LEGACY_THEME_KEY);
       if (!saved && !legacyRaw) {
-        if (legacyTheme === 'day' || legacyTheme === 'night') this.setTheme(legacyTheme);
+        if (THEME_CYCLE.includes(legacyTheme as ThemeMode)) this.setTheme(legacyTheme as ThemeMode);
         localStorage.removeItem(LEGACY_THEME_KEY);
         return;
       }

@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PreferencesService } from '../../../../core/preferences/preferences.service';
 import { AppToggleComponent } from '../../../../shared/components/app-toggle/app-toggle.component';
 
 @Component({
@@ -15,17 +14,6 @@ import { AppToggleComponent } from '../../../../shared/components/app-toggle/app
       <p class="experiments-note">
         These features are under active development. They may change or be removed in future releases.
       </p>
-
-      <div class="setting-item">
-        <div class="setting-info">
-          <span class="setting-label">Night Mode Beta</span>
-          <span class="setting-description">Enable automatic day/night theme switching based on local time.</span>
-        </div>
-        <app-toggle
-          [ngModel]="(prefs.prefs$ | async)?.theme === 'night'"
-          (ngModelChange)="toggleNightMode()"
-        ></app-toggle>
-      </div>
 
       <div class="setting-item">
         <div class="setting-info">
@@ -85,12 +73,7 @@ import { AppToggleComponent } from '../../../../shared/components/app-toggle/app
   `],
 })
 export class ExperimentsSettingsComponent {
-  readonly prefs = inject(PreferencesService);
   experimentalInstruments = false;
-
-  toggleNightMode(): void {
-    this.prefs.toggleTheme();
-  }
 
   toggleExperimentalInstruments(): void {
     this.experimentalInstruments = !this.experimentalInstruments;
