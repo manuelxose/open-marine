@@ -185,6 +185,16 @@ function mapCell(cell: NoaaCell): RemoteChartEntry | null {
     downloadUrl,
   };
 
+  entry.cellName = name;
+  const edition = toNumber(cell.edtn);
+  if (edition !== undefined) {
+    entry.encEdition = edition;
+  }
+  const update = toNumber(cell.updn);
+  if (update !== undefined) {
+    entry.encUpdate = update;
+  }
+
   const scale = toNumber(cell.cscale);
   if (scale !== undefined) {
     entry.scale = scale;

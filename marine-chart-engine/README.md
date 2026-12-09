@@ -64,6 +64,7 @@ journalctl -u omi-charts -f
 - `POST /charts/import/mbtiles`
 - `POST /charts/import/raster`
 - `POST /charts/import/s57`
+- `GET /charts/enc/updates` — imported S-57 cells against the NOAA catalogue (`current`, `update-available`, `new-edition`, `not-in-catalog`, `unknown`)
 - `GET /charts/jobs/:jobId`
 - `DELETE /charts/:chartId`
 - `GET /charts/:chartId/raster/{z}/{x}/{y}.png`
@@ -141,24 +142,34 @@ npm run charts:convert-raster -- --input C:\charts\source.tif --output C:\charts
 Only unencrypted, legal S-57 `.000` files are supported. Conversion requires:
 
 ```txt
-ogr2ogr
+ogrinfo, ogr2ogr   (GDAL; ogrinfo lists the cell's classes so absent ones are skipped)
 tippecanoe
 ```
 
-Layer mapping:
+Verified end to end with NOAA cell US5LGBCF (edition 2, updates .001–.005) using Debian trixie's
+`gdal-bin` 3.10 and `tippecanoe` 2.53.
+
+Layer mapping (`S57_LAYER_MAP` in `src/services/chart-import.service.ts` is the source):
 
 ```txt
-DEPARE -> depth_areas
-DEPCNT -> depth_contours
-SOUNDG -> soundings
-BOYLAT/BOYCAR/BOYSAW/BOYSPP -> buoys
-WRECKS/OBSTRN/UWTROC -> hazards
-ACHARE -> anchorages
-TSS* -> traffic_separation
-LIGHTS -> lights
-LNDARE -> land
-COALNE -> shoreline
+DEPARE -> depth_areas            DEPCNT -> depth_contours         SOUNDG -> soundings
+BOY* (LAT, CAR, SAW, SPP, ISD, INB) -> buoys
+BCN* (LAT, CAR, ISD, SAW, SPP)  -> beacons
+DAYMAR/TOPMAR -> daymarks        FOGSIG/RADSTA -> signals         LIGHTS -> lights
+WRECKS/OBSTRN/UWTROC -> hazards  RESARE -> restricted_areas       DMPGRD -> special_areas
+ACHARE -> anchorages             FAIRWY -> fairways               NAVLNE/RECTRC -> nav_lines
+TSS* -> traffic_separation       CBLSUB/CBLOHD/PIPSOL -> cables_pipes
+MORFAC -> moorings               BRIDGE/CAUSWY -> structures      SBDARE -> seabed
+LNDARE -> land                   COALNE -> shoreline              M_COVR/M_QUAL -> coverage/data_quality
 ```
+
+Every S-57 attribute is kept (lower-case); lists such as `colour` become `"3,1,3"` and single-valued
+symbology attributes (`boyshp`, `catlam`, `scamin`, …) become numbers. Each feature also carries `cscl`,
+the cell's compilation scale.
+
+Updates: `.001`, `.002`, … next to the `.000` are applied in order (`-oo UPDATES=APPLY`); a gap in the
+sequence stops the import. The cell's edition, update number, dates and compilation scale (DSID) are
+written to `<chart>.mbtiles.enc-manifest.json` and drive `GET /charts/enc/updates`.
 
 Dry run:
 

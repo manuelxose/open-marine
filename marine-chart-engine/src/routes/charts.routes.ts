@@ -4,7 +4,9 @@ import multer from 'multer';
 import path from 'node:path';
 import { config } from '../config.js';
 import type { ChartRegistryService } from '../services/chart-registry.service.js';
-import type { ChartImportService } from '../services/chart-import.service.js';
+import { encManifestPath, type ChartImportService } from '../services/chart-import.service.js';
+import { compareEncUpdates, type EncManifestSummary } from '../services/enc-update-status.js';
+import type { RemoteChartEntry } from '../types/catalog.types.js';
 import type { ChartJobService } from '../services/chart-job.service.js';
 import type { MbtilesService } from '../services/mbtiles.service.js';
 import type { TilePathService } from '../services/tile-path.service.js';
@@ -23,6 +25,7 @@ export const createChartsRouter = (
   mbtiles: MbtilesService,
   importer: ChartImportService,
   jobs: ChartJobService,
+  encCatalog: { fetchCatalog(): Promise<RemoteChartEntry[]> },
 ): Router => {
   const router = Router();
   const upload = multer({
@@ -32,6 +35,27 @@ export const createChartsRouter = (
 
   router.get('/', (_req, res) => {
     res.json({ charts: registry.list() });
+  });
+
+  // Imported ENC cells against the NOAA catalogue: current, update available or new edition.
+  router.get('/enc/updates', async (_req, res, next) => {
+    try {
+      const manifests: EncManifestSummary[] = [];
+      for (const chart of registry.list().filter((entry) => entry.kind === 'vector')) {
+        try {
+          manifests.push(JSON.parse(await fs.readFile(encManifestPath(chart.id), 'utf8')) as EncManifestSummary);
+        } catch {
+          // not an S-57 import (vector MBTiles brought in directly)
+        }
+      }
+      const remote = manifests.length > 0 ? await encCatalog.fetchCatalog() : [];
+      res.json({
+        catalogAvailable: remote.some((entry) => entry.encEdition !== undefined),
+        cells: compareEncUpdates(manifests, remote),
+      });
+    } catch (error) {
+      next(error);
+    }
   });
 
   router.get('/jobs/:jobId', (req, res) => {
