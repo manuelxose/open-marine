@@ -57,7 +57,7 @@ export class RunManager {
     scenarioId: string,
     token: string,
     parameters: Record<string, number | boolean | string>,
-    mode: "data" | "closed-loop" = "data",
+    requestedMode: "data" | "closed-loop" | undefined,
     speed = 1,
     seed = 42,
     publisher?: Publisher,
@@ -66,6 +66,12 @@ export class RunManager {
     this.consumeArmToken(token);
     const scenario = this.store.getScenario(scenarioId);
     if (!scenario) throw new Error("scenario-not-found");
+    const mode = requestedMode ?? scenario.mode;
+    // Callers may send only what they change (the CLI sends nothing): the scenario's defaults fill the rest.
+    parameters = {
+      ...Object.fromEntries(scenario.parameters.map((parameter) => [parameter.id, parameter.defaultValue])),
+      ...parameters,
+    };
     if (this.active.size > 0) throw new Error("run-busy");
 
     if (publisher) await publisher.connect();

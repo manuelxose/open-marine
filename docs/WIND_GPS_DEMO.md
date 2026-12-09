@@ -1,12 +1,31 @@
-# Wind and GPS demo
+# Test bench and wind/GPS demo
 
-## Local scenario
+## Local bench
 
-Start Signal K, the deterministic wind/GPS simulator, and the Angular UI:
+Start Signal K (Docker), the sim autopilot, the simulation bench and the Angular UI, and wait until
+each one answers:
 
 ```powershell
-npm run start:wind-demo
+npm run bench
 ```
+
+Then pick a scenario in Diagnostics. To start one directly:
+
+```powershell
+npm run bench -- --scenario full-sensor
+```
+
+| Scenario | Mode | What it is for |
+|---|---|---|
+| `full-sensor` | data | Publishes every path the instrument catalogue uses: every Instruments tile shows a value |
+| `motor-cruise` | data | Engine, fuel, alternator, battery and depth while motoring |
+| `low-battery` | data | House voltage falls through the low and critical alarm bands |
+| `env-speed`, `env-wind`, `env-current`, `env-wind-shift` | closed-loop | Environment for the sim autopilot: engage it from the Autopilot page |
+
+Data scenarios run without the autopilot: the sim autopilot publishes its own simulated boat, so the
+launcher does not start it for them. Closed-loop scenarios need it and the same `AP_API_TOKEN`; the
+launcher uses `AP_API_TOKEN` from `config/omi.env`, or keeps a bench token in `.omi-bench-token`,
+and prints it so you can paste it in Settings → Connections.
 
 Open:
 
@@ -14,14 +33,11 @@ Open:
 - Signal K: `http://localhost:3000/signalk`
 - Signal K vessel API: `http://localhost:3000/signalk/v1/api/vessels/self`
 
-On the chart, enable the wind control. The chart settings allow selecting true or
-apparent wind. The line and arrow change color with intensity and the label shows
-speed and the recent apparent-wind gust.
+On the chart, enable the wind control. The chart settings allow selecting true or apparent wind.
 
-The launcher writes `.omi-wind-demo-*.log` and `.omi-wind-demo-*.pid` runtime
-files in the repository root. Do not run the real wind publisher and
-`wind-gps-demo` at the same time because both publish `environment.wind.*`.
-
+The launcher writes `.omi-bench-*.log` and `.omi-bench-*.pid` in the repository root.
+`npm run bench:stop` stops what it started; Signal K keeps running (`npm run stop:signalk`). Do not
+run the real wind publisher and a bench scenario at the same time: both publish `environment.wind.*`.
 ## Raspberry NMEA 0183 wind sensor
 
 Supported sentences:

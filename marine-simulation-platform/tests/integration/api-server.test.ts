@@ -7,7 +7,7 @@ import { getPresetScenario } from "../../src/scenarios/presets.js";
 
 test("SimulationApiServer exposes compatible API v2 scenario and run endpoints", async () => {
   const store = new MemoryStore();
-  const scenario = getPresetScenario("env-wind");
+  const scenario = getPresetScenario("full-sensor");
   assert.ok(scenario);
   store.saveScenario(scenario);
   const runManager = new RunManager(store);
@@ -19,14 +19,17 @@ test("SimulationApiServer exposes compatible API v2 scenario and run endpoints",
     assert.equal(scenarios.length, 1);
     const arm = await postJson<{ token: string }>(`${base}/api/v2/arm`, {});
     assert.ok(arm.token);
-    const run = await postJson<{ id: string; status: string }>(`${base}/api/v2/runs`, {
-      scenarioId: "env-wind",
+    // No mode in the request: a data scenario runs without any autopilot configured.
+    const run = await postJson<{ id: string; status: string; mode: string; parameters: Record<string, unknown> }>(`${base}/api/v2/runs`, {
+      scenarioId: "full-sensor",
       armToken: arm.token,
       parameters: {},
       speed: 1,
       seed: 42,
     });
     assert.equal(run.status, "running");
+    assert.equal(run.mode, "data");
+    assert.equal(run.parameters["depthM"], 18, "omitted parameters take the scenario defaults");
     const samples = await getJson<unknown[]>(`${base}/api/v2/runs/${run.id}/samples?maxPoints=5`);
     assert.ok(Array.isArray(samples));
     const report = await fetch(`${base}/api/v2/runs/${run.id}/report?format=json`);
@@ -42,7 +45,7 @@ test("SimulationApiServer exposes compatible API v2 scenario and run endpoints",
   }
 });
 
-test("SimulationApiServer reports unavailable closed-loop autopilot as 409", async () => {
+test("a closed-loop scenario without an autopilot is a 409, with or without an explicit mode", async () => {
   const store = new MemoryStore();
   const scenario = getPresetScenario("env-wind");
   assert.ok(scenario);
@@ -66,6 +69,12 @@ test("SimulationApiServer reports unavailable closed-loop autopilot as 409", asy
     const body = await response.json() as { error?: string };
     assert.equal(response.status, 409);
     assert.equal(body.error, "closed-loop-unavailable");
+    const implicit = await fetch(`${base}/api/v2/runs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scenarioId: "env-wind", armToken: (await postJson<{ token: string }>(`${base}/api/v2/arm`, {})).token, parameters: {} }),
+    });
+    assert.equal(implicit.status, 409, "env-wind is closed-loop, so the default mode needs the autopilot");
   } finally {
     runManager.shutdown();
     await server.stop();
