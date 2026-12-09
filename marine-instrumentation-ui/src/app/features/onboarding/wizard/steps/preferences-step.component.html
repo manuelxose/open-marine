@@ -23,6 +23,13 @@
       </button>
       <button
         class="option-pill"
+        [class.selected]="currentTheme() === 'dusk'"
+        (click)="setTheme('dusk')"
+      >
+        🌇 {{ 'onboarding.preferences.dusk' | translate }}
+      </button>
+      <button
+        class="option-pill"
         [class.selected]="currentTheme() === 'night'"
         (click)="setTheme('night')"
       >

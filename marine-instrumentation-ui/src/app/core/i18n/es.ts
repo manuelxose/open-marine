@@ -29,7 +29,7 @@ export const es: Translations = {
     },
     theme: {
       label: 'Tema',
-      description: 'Cambiar entre modo día y noche',
+      description: 'Cambiar entre modo día, crepúsculo y noche',
     },
     compact: {
       label: 'Modo Compacto',
@@ -597,6 +597,7 @@ export const es: Translations = {
       language: 'Idioma',
       theme: 'Tema',
       day: 'Día',
+      dusk: 'Crepúsculo',
       night: 'Noche',
       speedUnit: 'Unidad de Velocidad',
       depthUnit: 'Unidad de Profundidad',

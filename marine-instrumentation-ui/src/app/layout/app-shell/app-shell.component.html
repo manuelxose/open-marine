@@ -229,7 +229,7 @@
     @if (!(isChartRoute$ | async)) {
       <app-top-bar
         [connected]="(connected$ | async) ?? false"
-        [isNight]="(theme$ | async) === 'night'"
+        [theme]="theme$ | async"
         [alarmCount]="(alarmCount$ | async) ?? 0"
         [criticalCount]="(criticalCount$ | async) ?? 0"
         [hasUnacknowledged]="(hasUnacknowledged$ | async) ?? false"

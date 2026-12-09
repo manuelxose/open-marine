@@ -62,6 +62,7 @@
   opacity: 0.015;
 }
 
-:host-context([data-theme='night']) .gb-glass-overlay {
+:host-context([data-theme='night']) .gb-glass-overlay,
+:host-context([data-theme='dusk']) .gb-glass-overlay {
   opacity: 0.04;
 }

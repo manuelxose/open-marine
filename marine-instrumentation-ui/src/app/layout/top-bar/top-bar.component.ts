@@ -7,6 +7,7 @@ import { PATHS } from '@omi/marine-data-contract';
 import { HeadingPipe } from '../../shared/pipes/heading.pipe';
 import { LatLonPipe } from '../../shared/pipes/lat-lon.pipe';
 import { outsideZoneTicker } from '../../shared/rxjs/outside-zone-ticker';
+import { ThemeMode, nextTheme } from '../../core/preferences/preferences.schema';
 
 /** Staleness threshold in ms — data older than this is considered stale */
 const STALE_THRESHOLD_MS = 10_000;
@@ -27,7 +28,8 @@ interface GlobalTopBarVm {
   alarmCount: number;
   criticalCount: number;
   hasUnacknowledged: boolean;
-  isDayMode: boolean;
+  theme: ThemeMode;
+  nextTheme: ThemeMode;
   isChartMode: boolean;
 }
 
@@ -53,7 +55,7 @@ interface GlobalTopBarVm {
       user-select: none;
       gap: var(--space-4);
     }
-    [data-theme="night"] .global-top-bar {
+    :is([data-theme="night"], [data-theme="dusk"]) .global-top-bar {
       box-shadow: 0 1px 0 rgba(82, 102, 122, 0.3), 0 2px 12px rgba(0, 0, 0, 0.4);
     }
     .global-top-bar[data-chart-mode="true"] {
@@ -297,14 +299,14 @@ export class TopBarComponent {
   private readonly zone = inject(NgZone);
 
   private readonly connected$ = new BehaviorSubject<boolean>(false);
-  private readonly isNight$ = new BehaviorSubject<boolean>(false);
+  private readonly theme$ = new BehaviorSubject<ThemeMode>('night');
   private readonly alarmCount$ = new BehaviorSubject<number>(0);
   private readonly criticalCount$ = new BehaviorSubject<number>(0);
   private readonly hasUnacknowledged$ = new BehaviorSubject<boolean>(false);
   private readonly chartMode$ = new BehaviorSubject<boolean>(false);
 
   @Input() set connected(value: boolean) { this.connected$.next(Boolean(value)); }
-  @Input() set isNight(value: boolean | null) { this.isNight$.next(Boolean(value)); }
+  @Input() set theme(value: ThemeMode | null) { this.theme$.next(value ?? 'night'); }
   @Input() set alarmCount(value: number | null | undefined) { this.alarmCount$.next(this.sanitizeCount(value)); }
   @Input() set criticalCount(value: number | null | undefined) { this.criticalCount$.next(this.sanitizeCount(value)); }
   @Input() set hasUnacknowledged(value: boolean | null | undefined) { this.hasUnacknowledged$.next(Boolean(value)); }
@@ -327,7 +329,7 @@ export class TopBarComponent {
 
   readonly vm$ = combineLatest([
     this.connected$,
-    this.isNight$,
+    this.theme$,
     this.alarmCount$,
     this.criticalCount$,
     this.hasUnacknowledged$,
@@ -338,7 +340,7 @@ export class TopBarComponent {
     this.hdg$.pipe(startWith(undefined)),
     this.pos$.pipe(startWith(undefined)),
   ]).pipe(
-    map(([connected, isNight, alarmCount, criticalCount, hasUnack, chartMode, clock, sog, cog, hdg, pos]) => {
+    map(([connected, theme, alarmCount, criticalCount, hasUnack, chartMode, clock, sog, cog, hdg, pos]) => {
       const now = Date.now();
       const isStale = (dp: { timestamp: number } | undefined): boolean =>
         !dp || (now - dp.timestamp > STALE_THRESHOLD_MS);
@@ -360,7 +362,8 @@ export class TopBarComponent {
         alarmCount: Math.max(0, alarmCount),
         criticalCount: Math.max(0, criticalCount),
         hasUnacknowledged: hasUnack,
-        isDayMode: !isNight,
+        theme,
+        nextTheme: nextTheme(theme),
         isChartMode: chartMode,
       } satisfies GlobalTopBarVm;
     })

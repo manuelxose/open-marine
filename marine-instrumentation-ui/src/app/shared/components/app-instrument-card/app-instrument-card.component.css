@@ -26,7 +26,7 @@
 }
 
 .status-warning { 
-  border-color: var(--warn-500); 
+  border-color: var(--gb-data-warn); 
   background: linear-gradient(to bottom right, var(--gb-bg-panel), rgba(235, 203, 139, 0.1));
 }
 
@@ -78,7 +78,7 @@
 }
 
 .value {
-  font-family: var(--font-binary); /* Using binary/mono for data */
+  font-family: var(--font-mono); /* Using binary/mono for data */
   font-size: 2rem;
   font-weight: 700;
   line-height: 1;
@@ -120,7 +120,7 @@
 }
 
 .sec-value {
-  font-family: var(--font-binary);
+  font-family: var(--font-mono);
   font-weight: 600;
 }
 

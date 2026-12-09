@@ -27,7 +27,7 @@ export const en = {
     },
     theme: {
       label: 'Theme',
-      description: 'Switch between day and night mode',
+      description: 'Switch between day, dusk and night mode',
     },
     compact: {
       label: 'Compact Mode',
@@ -596,6 +596,7 @@ export const en = {
       language: 'Language',
       theme: 'Theme',
       day: 'Day',
+      dusk: 'Dusk',
       night: 'Night',
       speedUnit: 'Speed Unit',
       depthUnit: 'Depth Unit',

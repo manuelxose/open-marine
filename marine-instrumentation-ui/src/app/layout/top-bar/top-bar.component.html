@@ -91,15 +91,18 @@
         <span class="top-bar__datum-label">SK</span>
       </div>
 
-      <!-- Day/Night toggle -->
+      <!-- Theme toggle: day → dusk → night -->
       <button class="top-bar__theme-btn"
               (click)="toggleTheme.emit()"
-              [attr.aria-label]="vm.isDayMode ? 'Switch to Night mode' : 'Switch to Day mode'">
-        <svg width="16" height="16" viewBox="0 0 16 16">
-          @if (vm.isDayMode) {
+              [attr.aria-label]="'Theme: ' + vm.theme + '. Switch to ' + vm.nextTheme + ' mode'">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          @if (vm.theme === 'day') {
             <circle cx="8" cy="8" r="3.5" fill="currentColor"/>
             <path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.05 3.05l1.06 1.06M11.89 11.89l1.06 1.06M11.89 3.05l-1.06 1.06M3.05 11.89l1.06-1.06"
                   stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          } @else if (vm.theme === 'dusk') {
+            <path d="M4.5 11a3.5 3.5 0 017 0z" fill="currentColor"/>
+            <path d="M1 13h14M8 3v2M3.05 6.05l1.06 1.06M12.95 6.05l-1.06 1.06" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
           } @else {
             <path d="M13 8A5 5 0 116 1a6 6 0 107 7z" fill="currentColor"/>
           }

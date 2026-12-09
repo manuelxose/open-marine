@@ -115,17 +115,17 @@
 }
 
 .fuel-bar-fill.level-high {
-  background: linear-gradient(90deg, var(--success), color-mix(in srgb, var(--success) 80%, var(--nord-14)));
+  background: linear-gradient(90deg, var(--success), color-mix(in srgb, var(--success) 80%, var(--gb-text-value)));
   box-shadow: 0 0 10px rgba(var(--gb-data-good-rgb), 0.45);
 }
 
 .fuel-bar-fill.level-mid {
-  background: linear-gradient(90deg, var(--warn), color-mix(in srgb, var(--warn) 80%, var(--nord-13)));
+  background: linear-gradient(90deg, var(--warn), color-mix(in srgb, var(--warn) 80%, var(--gb-text-value)));
   box-shadow: 0 0 8px rgba(var(--gb-data-warn-rgb), 0.3);
 }
 
 .fuel-bar-fill.level-low {
-  background: linear-gradient(90deg, var(--danger), color-mix(in srgb, var(--danger) 80%, var(--nord-11)));
+  background: linear-gradient(90deg, var(--danger), color-mix(in srgb, var(--danger) 80%, var(--gb-text-value)));
   box-shadow: 0 0 10px rgba(var(--gb-data-stale-rgb), 0.45);
   animation: low-fuel-pulse 1.5s ease-in-out infinite;
 }

@@ -28,8 +28,8 @@
 }
 
 .error-msg {
-  color: var(--error);
-  background: var(--surface-error);
+  color: var(--gb-data-stale);
+  background: var(--gb-alarm-emergency-bg);
   padding: 0.75rem;
   border-radius: 4px;
   display: flex;

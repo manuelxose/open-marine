@@ -1,9 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, map, distinctUntilChanged, shareReplay } from 'rxjs';
 import { AlarmStoreService } from '../alarms/alarm-store.service';
+import type { ThemeMode } from '../../core/preferences/preferences.schema';
 
 export interface AppState {
-  currentTheme: 'day' | 'night';
+  currentTheme: ThemeMode;
   isFullscreen: boolean;
   isOffline: boolean;
   activeAlertCount: number;

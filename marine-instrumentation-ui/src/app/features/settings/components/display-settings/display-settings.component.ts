@@ -16,7 +16,7 @@ import { ThemeService } from '../../../../core/theme/theme.service';
         <div class="setting-item">
           <div class="setting-info">
             <span class="setting-label">Theme</span>
-            <span class="setting-description">Switch between Day and Night color modes.</span>
+            <span class="setting-description">Day for sunlight, Dusk for twilight, Night to keep night vision.</span>
           </div>
           <div class="theme-toggle">
             <button
@@ -26,6 +26,14 @@ import { ThemeService } from '../../../../core/theme/theme.service';
               (click)="theme.setTheme('day')"
             >
               Day
+            </button>
+            <button
+              type="button"
+              class="theme-btn"
+              [class.active]="p.theme === 'dusk'"
+              (click)="theme.setTheme('dusk')"
+            >
+              Dusk
             </button>
             <button
               type="button"

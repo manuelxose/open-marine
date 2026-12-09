@@ -99,7 +99,7 @@
   border-radius: 0 2px 2px 0;
 }
 
-[data-theme="night"] .nav-item.active {
+:is([data-theme="night"], [data-theme="dusk"]) .nav-item.active {
   box-shadow: var(--gb-shadow-active);
 }
 
