@@ -51,6 +51,15 @@
   <div class="chart-zone chart-zone--top-right">
     <app-alarm-status-widget />
     <app-simulation-run-banner variant="chip" />
+    @if (encOverzoom(); as overzoom) {
+      <app-badge
+        variant="warning"
+        icon="alert-triangle"
+        [label]="('chart.overzoom' | translate) + ' ×' + overzoom.factor"
+        [ariaLabel]="'chart.overzoom_hint' | translate"
+        [attr.title]="'chart.overzoom_hint' | translate"
+      />
+    }
   </div>
 
   <!-- ZONA: Top Center - Autopilot control overlay -->

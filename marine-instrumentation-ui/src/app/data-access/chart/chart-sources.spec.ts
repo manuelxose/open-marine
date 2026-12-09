@@ -8,6 +8,15 @@ import {
 } from './chart-sources';
 import type { RasterLayerSpecification } from 'maplibre-gl';
 import type { PackageManifest } from './chart-remote-catalog.service';
+import type { EncDisplaySettings } from './enc-style';
+
+const DISPLAY: EncDisplaySettings = {
+  layers: {
+    showDepthAreas: true, showDepthContours: true, showBuoys: true, showHazards: true,
+    showAnchorages: true, showTSS: true, showLights: true,
+  },
+  shallowContour: 1, safetyDepth: 9.5, deepContour: 20, palette: 'day', depthUnit: 'm',
+};
 
 describe('chart source environment binding', () => {
   it('rewrites chart-engine localhost URLs for LAN clients without mutating the source style', () => {
@@ -67,15 +76,7 @@ describe('local raster chart coverage', () => {
       available: true,
       tileUrl: 'http://localhost:8088/charts/ria-vigo-bathymetry/raster/{z}/{x}/{y}.png',
       metadata: { bounds: '-9.05,42.05,-8.4,42.4' },
-    }, {
-      showDepthAreas: true,
-      showDepthContours: true,
-      showBuoys: true,
-      showHazards: true,
-      showAnchorages: true,
-      showTSS: true,
-      showLights: true,
-    }, 9.5);
+    }, DISPLAY);
 
     expect((style.sources?.['engine-ria-vigo-bathymetry'] as { bounds?: number[] }).bounds)
       .toEqual([-9.05, 42.05, -8.4, 42.4]);
@@ -120,14 +121,25 @@ describe('multi-layer area package style', () => {
     const style = buildChartPackageStyle(manifest, [
       { id: 'vigo-bathy', label: 'Bathy', kind: 'raster', available: true, tileUrl: '/bathy/{z}/{x}/{y}.png' },
       { id: 'vigo-enc', label: 'ENC', kind: 'vector', available: true, tileUrl: '/enc/{z}/{x}/{y}.pbf' },
-    ], {
-      showDepthAreas: true, showDepthContours: true, showBuoys: true, showHazards: true,
-      showAnchorages: true, showTSS: true, showLights: true,
-    }, 9.5);
+    ], DISPLAY);
 
     expect(style.sources['package-bathy']).toBeDefined();
-    expect(style.sources['enc-vector']).toBeDefined();
+    expect(style.sources['enc-vigo-enc']).toBeDefined();
     expect(style.sources['enc-osm-base']).toBeUndefined();
-    expect(style.layers.some((layer) => layer.id === 'enc-vector-base-raster')).toBe(false);
+    expect(style.layers.some((layer) => layer.id === 'enc-osm-base-layer')).toBe(false);
+  });
+});
+
+describe('ENC quilting', () => {
+  it('shows every installed ENC cell with the selected one, read from the MBTiles metadata', () => {
+    const enc = (id: string, scale?: string) => ({
+      id, label: id, kind: 'vector' as const, available: true, tileUrl: `/${id}/{z}/{x}/{y}.pbf`,
+      ...(scale ? { metadata: { enc_compilation_scale: scale, enc_depth_contours: '0,2,5' } } : {}),
+    });
+    const style = buildEngineChartStyle(enc('harbour', '12000'), DISPLAY, [
+      enc('harbour', '12000'), enc('coast', '90000'), enc('coastline-osm'),
+    ]);
+
+    expect(Object.keys(style.sources)).toEqual(['enc-osm-base', 'enc-coast', 'enc-harbour']);
   });
 });

@@ -1,6 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import type { IhmFeatureInfoFeature } from '../../../data-access/chart/chart-engine-api.service';
+import { s52SymbolImage, s52SymbolSpec } from '../../../data-access/chart/s52-presentation';
 import type { WaypointFeatureCollection } from '../types/chart-geojson';
 import type { MapOrientation } from '../types/chart-vm';
 import {
@@ -114,7 +115,7 @@ export class MapLibreEngineService {
     | ((event: { featureId?: string; properties?: any; layerId: string }) => void)
     | null = null;
   private errorHandler: ((message: string, sourceId?: string, baseSourceId?: string) => void) | null = null;
-  private zoomHandler: ((zoom: number) => void) | null = null;
+  private zoomHandler: ((zoom: number, center: [number, number]) => void) | null = null;
   private pendingCenter: [number, number] | null = null;
   private appliedCenter: [number, number] | null = null;
   private appliedBearing: number | null = null;
@@ -384,7 +385,7 @@ export class MapLibreEngineService {
       // Ensure map fills container after CSS transitions complete
       this.scheduleResize();
       // Seed the initial zoom so zoom-aware consumers (e.g. min-length vectors) start correct.
-      this.zoomHandler?.(this.map?.getZoom() ?? initialView.zoom);
+      this.notifyView();
     });
     this.map.on('style.load', () => {
       this.onStyleReady(this.styleGeneration);
@@ -393,7 +394,14 @@ export class MapLibreEngineService {
     this.map.on('click', this.handleMapClick);
     this.map.on('mousemove', this.handleAreaSelectionMove);
     this.map.on('dblclick', this.handleAreaSelectionDoubleClick);
-    this.map.on('zoomend', () => this.zoomHandler?.(this.map?.getZoom() ?? initialView.zoom));
+    this.map.on('moveend', () => this.notifyView());
+    // S-52 symbols are named by the ENC style and drawn on demand, in the palette the name carries.
+    this.map.on('styleimagemissing', ({ id }) => {
+      const spec = s52SymbolSpec(id);
+      const ratio = this.map?.getPixelRatio() ?? 1;
+      const image = spec ? s52SymbolImage(spec, ratio) : null;
+      if (image && this.map && !this.map.hasImage(id)) this.map.addImage(id, image, { pixelRatio: ratio });
+    });
 
     // Watch for container size changes (grid transitions, sidenav toggle)
     this.resizeObserver = new ResizeObserver(() => {
@@ -748,9 +756,15 @@ export class MapLibreEngineService {
     this.errorHandler = handler;
   }
 
-  /** Notified on zoom changes (zoomend) so the view-model can size zoom-aware overlays. */
-  setZoomHandler(handler: ((zoom: number) => void) | null): void {
+  /** Notified after each move so the view-model can size zoom-aware overlays and check ENC overzoom. */
+  setZoomHandler(handler: ((zoom: number, center: [number, number]) => void) | null): void {
     this.zoomHandler = handler;
+  }
+
+  private notifyView(): void {
+    if (!this.map) return;
+    const center = this.map.getCenter();
+    this.zoomHandler?.(this.map.getZoom(), [center.lng, center.lat]);
   }
 
   // ---- Anchor Watch Layer ----
@@ -2322,18 +2336,12 @@ export class MapLibreEngineService {
     return Math.abs(left[0] - right[0]) < 1e-5 && Math.abs(left[1] - right[1]) < 1e-5;
   }
 
-  private isEncBaseStyleActive(): boolean {
-    return this.baseSource?.id === 'enc' || this.baseSource?.id === 'enc-vector';
-  }
-
   private getEffectiveOwnVesselScale(scale: number): number {
-    const adjusted = this.isEncBaseStyleActive() ? scale * 0.55 : scale;
-    return clamp(adjusted, 0.3, 2.5);
+    return clamp(scale, 0.3, 2.5);
   }
 
   private getEffectiveAisTargetScale(scale: number): number {
-    const adjusted = this.isEncBaseStyleActive() ? scale * 0.42 : scale;
-    return clamp(adjusted, 0.2, 2.0);
+    return clamp(scale, 0.2, 2.0);
   }
 
   private ensureTrueWindIcons(): void {

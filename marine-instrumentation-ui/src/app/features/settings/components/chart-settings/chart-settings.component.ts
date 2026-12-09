@@ -58,9 +58,12 @@ export class ChartSettingsComponent {
   }
 
   setSafetyDepth(value: unknown): void {
-    const current = this.chartSettingsService.snapshot.safetyDepth;
-    const depth = this.toNumber(value, current);
-    this.chartFacade.setSafetyDepth(depth);
+    this.setDepthContour('safetyDepth', value);
+  }
+
+  setDepthContour(key: 'shallowContour' | 'safetyDepth' | 'deepContour', value: unknown): void {
+    const current = this.chartSettingsService.snapshot[key];
+    this.chartFacade.setDepthContours({ [key]: this.toNumber(value, current) });
   }
 
   toggleEncLayer(key: keyof EncLayerConfig): void {

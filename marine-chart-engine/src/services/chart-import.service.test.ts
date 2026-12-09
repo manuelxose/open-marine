@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { S57_LAYER_MAP, normalizeEncProperties, parseOgrinfoLayers, readDsidInfo } from './chart-import.service.js';
+import { S57_LAYER_MAP, encTileMetadata, normalizeEncProperties, parseOgrinfoLayers, readDsidInfo } from './chart-import.service.js';
 
 test('S57_LAYER_MAP imports the classes chart symbology needs', () => {
   for (const objectClass of [
@@ -39,4 +39,19 @@ test('parseOgrinfoLayers lists the object classes a cell contains', () => {
   const layers = parseOgrinfoLayers('1: DSID (None)\n2: ADMARE (Polygon)\n3: ACHBRT\n5: BCNLAT (Point)\n');
   assert.deepEqual([...layers], ['DSID', 'ADMARE', 'ACHBRT', 'BCNLAT']);
   assert.equal(layers.has('BOYCAR'), false);
+});
+
+test('encTileMetadata gives the UI the compilation scale and the contour values', () => {
+  const features = [
+    { layer: 'depth_contours', properties: { valdco: 10 } },
+    { layer: 'depth_contours', properties: { valdco: 1.8 } },
+    { layer: 'depth_contours', properties: { valdco: 10 } },
+    { layer: 'depth_contours', properties: {} },
+    { layer: 'soundings', properties: { valdco: 99 } },
+  ];
+  assert.deepEqual(encTileMetadata({ compilationScale: 12000 }, features), {
+    enc_compilation_scale: '12000',
+    enc_depth_contours: '1.8,10',
+  });
+  assert.deepEqual(encTileMetadata({}, []), {});
 });

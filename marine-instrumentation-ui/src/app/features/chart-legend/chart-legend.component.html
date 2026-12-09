@@ -29,7 +29,7 @@
       <!-- Category navigation -->
       @if (!isSearching()) {
         <nav class="category-nav">
-          @for (cat of categories; track cat.id) {
+          @for (cat of categories(); track cat.id) {
             <button
               class="category-btn"
               [class.active]="selectedCategoryId() === cat.id"

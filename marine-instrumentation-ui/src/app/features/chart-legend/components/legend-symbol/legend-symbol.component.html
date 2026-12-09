@@ -3,6 +3,10 @@
     <app-icon [name]="$any(symbol.name)" [size]="28" class="symbol-icon" />
   }
 
+  @if (symbol.type === 'image') {
+    <img [src]="symbol.src" width="32" height="32" alt="" />
+  }
+
   @if (symbol.type === 'color-swatch') {
     <div
       class="color-swatch"
