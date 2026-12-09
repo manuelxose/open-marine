@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 import { AisTargetListComponent } from '../../../ais/components/ais-target-list/ais-target-list.component';
 import { ChartWaypointListComponent } from '../chart-waypoint-list/chart-waypoint-list.component';
 import { AisTarget } from '../../../../core/models/ais.model';
@@ -18,6 +19,7 @@ import {
     AppIconComponent,
     AisTargetListComponent,
     ChartWaypointListComponent,
+    TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './left-panel.component.html',
@@ -52,6 +54,10 @@ export class LeftPanelComponent {
     { id: 'waypoints', label: 'Waypoints', icon: 'waypoint' },
     { id: 'routes', label: 'Routes', icon: 'route' },
   ];
+
+  hasUnsafeLeg(route: ChartRoutesPanelVm['routes'][number]): boolean {
+    return route.legs.some((leg) => leg.encStatus === 'unsafe');
+  }
 
   trackByRouteId(index: number, route: NonNullable<ChartRoutesPanelVm['routes']>[number]): string {
     return route.id || String(index);

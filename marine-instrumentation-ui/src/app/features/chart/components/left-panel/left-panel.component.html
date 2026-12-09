@@ -83,6 +83,16 @@
                         <span>{{ route.totalDistanceNm | number: '1.1-2' }} NM</span>
                         <span>{{ route.estimatedDuration }}</span>
                       </div>
+                      <p class="route-card__check" [class.is-unsafe]="hasUnsafeLeg(route)" role="status">
+                        @switch (route.encCheck) {
+                          @case ('pending') { {{ 'chart.route_check.pending' | translate }} }
+                          @case ('unavailable') { {{ 'chart.route_check.unavailable' | translate }} }
+                          @default {
+                            {{ (hasUnsafeLeg(route) ? 'chart.route_check.unsafe' : 'chart.route_check.clear') | translate }}
+                            · {{ 'chart.route_check.safety_depth' | translate }} {{ route.safetyDepthM | number: '1.1-1' }} m
+                          }
+                        }
+                      </p>
                     </header>
                     <div class="route-card__legs">
                       @for (leg of route.legs; track leg) {
@@ -93,6 +103,18 @@
                             <span>{{ leg.distanceNm | number: '1.1-2' }} NM</span>
                             <span>ETA {{ leg.eta }}</span>
                           </div>
+                          @if (leg.encStatus) {
+                            <div class="route-leg__check" [class.is-unsafe]="leg.encStatus === 'unsafe'">
+                              @switch (leg.encStatus) {
+                                @case ('unsafe') { {{ 'chart.route_check.leg_unsafe' | translate }} }
+                                @case ('incomplete') { {{ 'chart.route_check.leg_incomplete' | translate }} }
+                                @default { {{ 'chart.route_check.leg_safe' | translate }} }
+                              }
+                              @if (leg.minDepthM !== null) {
+                                · {{ 'chart.route_check.least_depth' | translate }} {{ leg.minDepthM | number: '1.1-1' }} m
+                              }
+                            </div>
+                          }
                         </div>
                       }
                     </div>
@@ -103,6 +125,9 @@
                   <app-icon name="route" [size]="26" />
                   <p>No route data available.</p>
                 </div>
+              }
+              @if (routesVm?.routes?.length) {
+                <p class="routes-hint">{{ 'chart.route_check.edit_hint' | translate }}</p>
               }
               <button
                 type="button"

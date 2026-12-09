@@ -1,6 +1,6 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { BehaviorSubject, combineLatest, map, shareReplay } from 'rxjs';
-import type { FeatureCollection, LineString } from 'geojson';
 import { WaypointService, type MapWaypoint } from './waypoint.service';
 import { bearingDistanceNm } from '../../../core/calculations/navigation';
 
@@ -11,10 +11,7 @@ export interface MapRouteLeg {
   distanceNm: number;
 }
 
-const EMPTY_LINE: FeatureCollection<LineString> = {
-  type: 'FeatureCollection',
-  features: [],
-};
+const ORDER_STORAGE_KEY = 'omi-route-order';
 
 const arraysEqual = (left: string[], right: string[]): boolean => {
   if (left.length !== right.length) {
@@ -28,7 +25,8 @@ const arraysEqual = (left: string[], right: string[]): boolean => {
 })
 export class RouteService {
   private readonly waypointService = inject(WaypointService);
-  private readonly orderSubject = new BehaviorSubject<string[]>([]);
+  private readonly storageEnabled = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly orderSubject = new BehaviorSubject<string[]>(this.restoreOrder());
   private waypointsCache: MapWaypoint[] = [];
 
   readonly order$ = this.orderSubject.asObservable();
@@ -74,39 +72,47 @@ export class RouteService {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  readonly routeLine$ = this.orderedWaypoints$.pipe(
-    map((waypoints) => {
-      if (waypoints.length < 2) {
-        return EMPTY_LINE;
-      }
-      return {
-        type: 'FeatureCollection',
-        features: [
-          {
-            type: 'Feature',
-            geometry: {
-              type: 'LineString',
-              coordinates: waypoints.map((wp) => [wp.lon, wp.lat] as [number, number]),
-            },
-            properties: {},
-          },
-        ],
-      } satisfies FeatureCollection<LineString>;
-    }),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
-
   constructor() {
     this.waypointService.waypoints$.subscribe((waypoints) => {
       this.waypointsCache = waypoints;
       const ids = waypoints.map((wp) => wp.id);
-      const current = this.orderSubject.value.filter((id) => ids.includes(id));
+      // Keep the saved order while the store is still empty (first load), prune it afterwards.
+      const current = waypoints.length === 0
+        ? this.orderSubject.value
+        : this.orderSubject.value.filter((id) => ids.includes(id));
       const missing = ids.filter((id) => !current.includes(id));
       const next = [...current, ...missing];
       if (!arraysEqual(this.orderSubject.value, next)) {
         this.orderSubject.next(next);
       }
     });
+    // The order is only kept here (Signal K waypoints have none), so it must survive a reload.
+    this.order$.subscribe((order) => {
+      if (this.storageEnabled) localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(order));
+    });
+  }
+
+  /** Adds a waypoint on the leg that starts at waypoint `afterId`. */
+  insertWaypointAfter(afterId: string, lat: number, lon: number): void {
+    this.waypointService.createWaypoint(lat, lon).subscribe({
+      next: (id) => {
+        const order = this.orderSubject.value.filter((entry) => entry !== id);
+        const after = order.indexOf(afterId);
+        const at = after >= 0 ? after + 1 : order.length;
+        this.reorderWaypoints([...order.slice(0, at), id, ...order.slice(at)]);
+      },
+      error: (err) => console.error('Failed to insert waypoint', err),
+    });
+  }
+
+  private restoreOrder(): string[] {
+    if (!this.storageEnabled) return [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) ?? '[]') as unknown;
+      return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : [];
+    } catch {
+      return [];
+    }
   }
 
   reorderWaypoints(ids: string[]): void {

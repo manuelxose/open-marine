@@ -158,6 +158,9 @@ export interface ChartRouteLegVm {
   bearingDeg: number;
   distanceNm: number;
   eta: string;
+  /** ENC check of this leg's corridor; null until checked or without ENC coverage. */
+  encStatus: 'safe' | 'unsafe' | 'incomplete' | null;
+  minDepthM: number | null;
 }
 
 export interface ChartRouteListItemVm {
@@ -167,6 +170,8 @@ export interface ChartRouteListItemVm {
   totalDistanceNm: number;
   isActive: boolean;
   estimatedDuration: string;
+  encCheck: 'pending' | 'unavailable' | 'done';
+  safetyDepthM: number | null;
   legs: ChartRouteLegVm[];
 }
 

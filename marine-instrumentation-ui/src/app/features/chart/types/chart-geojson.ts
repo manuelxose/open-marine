@@ -8,6 +8,10 @@ export interface WaypointFeatureProperties {
 
 export type WaypointFeatureCollection = FeatureCollection<Point, WaypointFeatureProperties>;
 
-export type RouteFeatureCollection = FeatureCollection<LineString>;
+/** Route legs (`index`, `unsafe` from the ENC check) and one drag handle per leg midpoint (`afterId`). */
+export type RouteFeatureCollection = FeatureCollection<
+  LineString | Point,
+  { index?: number; unsafe?: boolean; afterId?: string }
+>;
 
 export type CpaLinesFeatureCollection = FeatureCollection<LineString>;

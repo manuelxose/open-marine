@@ -1,0 +1,62 @@
+<section class="noaa" aria-labelledby="noaa-title">
+  <header class="noaa__head">
+    <div>
+      <h4 id="noaa-title">{{ 'chart.noaa.title' | translate }}</h4>
+      <p>{{ 'chart.noaa.description' | translate }}</p>
+    </div>
+    <button type="button" (click)="find()" [disabled]="!viewBounds || searching()">
+      {{ (searching() ? 'chart.noaa.searching' : 'chart.noaa.find') | translate }}
+    </button>
+  </header>
+
+  @if (error(); as error) {
+    <p class="noaa__error" role="alert">{{ error | translate }}</p>
+  }
+
+  @if (cells(); as cells) {
+    @if (cells.length === 0) {
+      <p class="noaa__empty">{{ 'chart.noaa.empty' | translate }}</p>
+    } @else {
+      @if (total() > cells.length) {
+        <p class="noaa__empty">{{ 'chart.noaa.more' | translate }} ({{ cells.length }}/{{ total() }})</p>
+      }
+      <ul class="noaa__list">
+        @for (cell of cells; track cell.entry.id) {
+          <li class="noaa__cell">
+            <div class="noaa__name">
+              <strong>{{ cell.entry.label }}</strong>
+              <small>
+                @if (cell.entry.scale) { 1:{{ cell.entry.scale | number: '1.0-0' }} }
+                @if (cell.entry.lastUpdated) { · {{ cell.entry.lastUpdated }} }
+              </small>
+            </div>
+            <span class="noaa__state" [class.is-update]="cell.state === 'update-available' || cell.state === 'new-edition'">
+              @switch (cell.state) {
+                @case ('not-installed') { {{ 'chart.noaa.state_not_installed' | translate }} }
+                @case ('update-available') { {{ 'chart.noaa.state_update' | translate }} }
+                @case ('new-edition') { {{ 'chart.noaa.state_new_edition' | translate }} }
+                @case ('current') { {{ 'chart.noaa.state_current' | translate }} }
+                @default { {{ 'chart.noaa.state_installed' | translate }} }
+              }
+            </span>
+            @switch (jobs()[cell.entry.id]) {
+              @case ('running') {
+                <span class="noaa__job" role="status">{{ 'chart.noaa.installing' | translate }}</span>
+              }
+              @default {
+                @if (jobs()[cell.entry.id] === 'failed') {
+                  <span class="noaa__error" role="alert">{{ 'chart.noaa.failed' | translate }}</span>
+                }
+                @if (cell.state !== 'current') {
+                  <button type="button" (click)="download(cell)">
+                    {{ (cell.installedAs ? 'chart.noaa.update' : 'chart.noaa.download') | translate }}
+                  </button>
+                }
+              }
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

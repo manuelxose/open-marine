@@ -122,6 +122,19 @@ export interface EncDepthOverlayResponse extends GeoJSON.FeatureCollection {
   };
 }
 
+export interface EncCellUpdate {
+  chartId: string;
+  cellName: string;
+  state: 'current' | 'update-available' | 'new-edition' | 'not-in-catalog' | 'unknown';
+}
+
+export interface EncRouteCheckResponse {
+  coverage: 'available' | 'unavailable';
+  advisoryOnly: true;
+  safetyDepthM: number;
+  legs: Array<{ index: number; unsafe: boolean; truncated: boolean; minDepthM: number | null }>;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ChartEngineApiService {
   private readonly http = inject(HttpClient);
@@ -156,6 +169,22 @@ export class ChartEngineApiService {
     corridorWidthM: number;
   }) {
     return this.http.post<EncHazardResponse>(`${this.baseUrl}/catalog/enc/hazards/query`, request);
+  }
+
+  /** Imported ENC cells against the NOAA catalogue. */
+  encUpdates() {
+    return this.http.get<{ catalogAvailable: boolean; cells: EncCellUpdate[] }>(`${this.baseUrl}/charts/enc/updates`);
+  }
+
+  checkEncRoute(request: {
+    chartIds: string[];
+    waypoints: Array<{ latitude: number; longitude: number }>;
+    draftM: number;
+    underKeelClearanceM: number;
+    safetyDepthM: number;
+    corridorWidthM: number;
+  }) {
+    return this.http.post<EncRouteCheckResponse>(`${this.baseUrl}/catalog/enc/route/check`, request);
   }
 
   ihmFeatureInfo(longitude: number, latitude: number, zoom: number) {

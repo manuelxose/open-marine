@@ -43,6 +43,7 @@ export const WAYPOINT_SOURCE_ID = 'chart-waypoints-source';
 export const WAYPOINT_LAYER_ID = 'chart-waypoints-layer';
 export const ROUTE_SOURCE_ID = 'chart-route-source';
 export const ROUTE_LAYER_ID = 'chart-route-layer';
+export const ROUTE_HANDLE_LAYER_ID = 'chart-route-handle-layer';
 export const TRUE_WIND_SOURCE_ID = 'chart-true-wind-source';
 export const TRUE_WIND_LAYER_ID = 'chart-true-wind-layer';
 export const TRUE_WIND_ARROW_SOURCE_ID = 'chart-true-wind-arrow-source';

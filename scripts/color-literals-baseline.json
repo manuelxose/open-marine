@@ -9,7 +9,7 @@
   "marine-instrumentation-ui/src/app/features/chart/services/maplibre-helpers.ts": 11,
   "marine-instrumentation-ui/src/app/features/chart/services/maplibre-icons.ts": 10,
   "marine-instrumentation-ui/src/app/features/chart/services/maplibre-layer-ids.ts": 1,
-  "marine-instrumentation-ui/src/app/features/chart/services/maplibre-layers.ts": 51,
+  "marine-instrumentation-ui/src/app/features/chart/services/maplibre-layers.ts": 50,
   "marine-instrumentation-ui/src/app/features/resources/components/waypoint-form/waypoint-form.component.ts": 1,
   "marine-instrumentation-ui/src/app/features/resources/resources.page.ts": 1,
   "marine-instrumentation-ui/src/app/state/vessel/vessel-profile.service.ts": 1

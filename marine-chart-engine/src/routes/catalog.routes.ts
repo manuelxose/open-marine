@@ -11,7 +11,7 @@ import type { ChartPackageService } from '../services/chart-package.service.js';
 import type { InstallationDiagnosticsService } from '../services/installation-diagnostics.service.js';
 import type { RemoteChartEntry } from '../types/catalog.types.js';
 import type { StorageQuotaService } from '../services/storage-quota.service.js';
-import type { EncHazardQuery, EncHazardService } from '../services/enc-hazard.service.js';
+import type { EncHazardQuery, EncHazardService, EncRouteCheckRequest } from '../services/enc-hazard.service.js';
 import type { IhmFeatureInfoService } from '../services/ihm-feature-info.service.js';
 import {
   parseChartIds,
@@ -91,6 +91,18 @@ export const createCatalogRouter = (
     try {
       res.json(encHazards.query(req.body as EncHazardQuery));
     } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/enc/route/check', (req, res, next) => {
+    try {
+      res.json(encHazards.checkRoute(req.body as EncRouteCheckRequest));
+    } catch (error) {
+      if ((error as Error).message === 'Invalid ENC route check') {
+        res.status(400).json({ error: 'invalid_route_check' });
+        return;
+      }
       next(error);
     }
   });

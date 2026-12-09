@@ -2,7 +2,7 @@ import * as maplibregl from 'maplibre-gl';
 import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import type { IhmFeatureInfoFeature } from '../../../data-access/chart/chart-engine-api.service';
 import { s52SymbolImage, s52SymbolSpec } from '../../../data-access/chart/s52-presentation';
-import type { WaypointFeatureCollection } from '../types/chart-geojson';
+import type { RouteFeatureCollection, WaypointFeatureCollection } from '../types/chart-geojson';
 import type { MapOrientation } from '../types/chart-vm';
 import {
   DEFAULT_VESSEL_TYPE_COLORS,
@@ -48,6 +48,14 @@ export interface ChartSourceConfig {
   style: maplibregl.StyleSpecification | string;
 }
 
+/** A dragged waypoint (`waypointId`) or a leg midpoint dropped to insert a waypoint after `afterId`. */
+export interface WaypointDrop {
+  waypointId?: string;
+  afterId?: string;
+  lat: number;
+  lon: number;
+}
+
 export interface WindMapUpdate {
   coords: [number, number][];
   visible: boolean;
@@ -57,7 +65,7 @@ export interface WindMapUpdate {
   source: 'true' | 'apparent';
 }
 
-import { DEFAULT_STYLE, VESSEL_ICON_ID, VESSEL_ICON_STALE_ID, VESSEL_ICON_NO_FIX_ID, VESSEL_SOURCE_ID, VESSEL_HALO_LAYER_ID, VESSEL_LAYER_ID, TRACK_SOURCE_ID, TRACK_LAYER_ID, VECTOR_SOURCE_ID, VECTOR_LAYER_ID, HEADING_LINE_SOURCE_ID, HEADING_LINE_LAYER_ID, LAYLINES_SOURCE_ID, LAYLINES_LAYER_ID, WAYPOINT_SOURCE_ID, WAYPOINT_LAYER_ID, ROUTE_SOURCE_ID, TRUE_WIND_SOURCE_ID, TRUE_WIND_LAYER_ID, TRUE_WIND_ARROW_SOURCE_ID, TRUE_WIND_ARROW_LAYER_ID, TRUE_WIND_ARROW_LIGHT_ID, TRUE_WIND_ARROW_MODERATE_ID, TRUE_WIND_ARROW_STRONG_ID, APPARENT_WIND_ARROW_ID, WIND_BARB_SPEEDS, WAVE_ICON_LOW_ID, WAVE_ICON_MODERATE_ID, WAVE_ICON_HIGH_ID, APPARENT_WIND_COLOR, RANGE_RINGS_SOURCE_ID, RANGE_RINGS_LAYER_ID, BEARING_LINE_SOURCE_ID, BEARING_LINE_LAYER_ID, AUTOPILOT_TARGET_SOURCE_ID, AUTOPILOT_TARGET_LAYER_ID, BENCH_ROUTE_SOURCE_ID, BENCH_WAYPOINTS_SOURCE_ID, AIS_SOURCE_ID, AIS_LAYER_ID, AIS_FALLBACK_ICON_ID, windBarbIconId, AIS_TRACKS_SOURCE_ID, AIS_PREDICT_SOURCE_ID, CPA_LINE_SOURCE_ID, CPA_LINE_LAYER_ID, ANCHOR_SOURCE_ID, ANCHOR_CIRCLE_LAYER_ID, ANCHOR_BORDER_LAYER_ID, ANCHOR_CENTER_LAYER_ID, OPENSEAMAP_SOURCE_ID, OPENSEAMAP_LAYER_ID, MEASURE_SOURCE_ID, MEASURE_POINTS_SOURCE_ID, SAVED_TRACKS_SOURCE_ID, AREA_SELECTION_SOURCE_ID, AREA_SELECTION_FILL_LAYER_ID, AREA_SELECTION_LINE_LAYER_ID, AREA_SELECTION_POINTS_LAYER_ID, ENC_DEPTH_SOURCE_ID } from './maplibre-layer-ids';
+import { DEFAULT_STYLE, VESSEL_ICON_ID, VESSEL_ICON_STALE_ID, VESSEL_ICON_NO_FIX_ID, VESSEL_SOURCE_ID, VESSEL_HALO_LAYER_ID, VESSEL_LAYER_ID, TRACK_SOURCE_ID, TRACK_LAYER_ID, VECTOR_SOURCE_ID, VECTOR_LAYER_ID, HEADING_LINE_SOURCE_ID, HEADING_LINE_LAYER_ID, LAYLINES_SOURCE_ID, LAYLINES_LAYER_ID, WAYPOINT_SOURCE_ID, WAYPOINT_LAYER_ID, ROUTE_SOURCE_ID, ROUTE_HANDLE_LAYER_ID, TRUE_WIND_SOURCE_ID, TRUE_WIND_LAYER_ID, TRUE_WIND_ARROW_SOURCE_ID, TRUE_WIND_ARROW_LAYER_ID, TRUE_WIND_ARROW_LIGHT_ID, TRUE_WIND_ARROW_MODERATE_ID, TRUE_WIND_ARROW_STRONG_ID, APPARENT_WIND_ARROW_ID, WIND_BARB_SPEEDS, WAVE_ICON_LOW_ID, WAVE_ICON_MODERATE_ID, WAVE_ICON_HIGH_ID, APPARENT_WIND_COLOR, RANGE_RINGS_SOURCE_ID, RANGE_RINGS_LAYER_ID, BEARING_LINE_SOURCE_ID, BEARING_LINE_LAYER_ID, AUTOPILOT_TARGET_SOURCE_ID, AUTOPILOT_TARGET_LAYER_ID, BENCH_ROUTE_SOURCE_ID, BENCH_WAYPOINTS_SOURCE_ID, AIS_SOURCE_ID, AIS_LAYER_ID, AIS_FALLBACK_ICON_ID, windBarbIconId, AIS_TRACKS_SOURCE_ID, AIS_PREDICT_SOURCE_ID, CPA_LINE_SOURCE_ID, CPA_LINE_LAYER_ID, ANCHOR_SOURCE_ID, ANCHOR_CIRCLE_LAYER_ID, ANCHOR_BORDER_LAYER_ID, ANCHOR_CENTER_LAYER_ID, OPENSEAMAP_SOURCE_ID, OPENSEAMAP_LAYER_ID, MEASURE_SOURCE_ID, MEASURE_POINTS_SOURCE_ID, SAVED_TRACKS_SOURCE_ID, AREA_SELECTION_SOURCE_ID, AREA_SELECTION_FILL_LAYER_ID, AREA_SELECTION_LINE_LAYER_ID, AREA_SELECTION_POINTS_LAYER_ID, ENC_DEPTH_SOURCE_ID } from './maplibre-layer-ids';
 import {
   createChartInformationFeature,
   createCircle,
@@ -116,6 +124,13 @@ export class MapLibreEngineService {
     | null = null;
   private errorHandler: ((message: string, sourceId?: string, baseSourceId?: string) => void) | null = null;
   private zoomHandler: ((zoom: number, center: [number, number]) => void) | null = null;
+  private waypointDropHandler: ((drop: WaypointDrop) => void) | null = null;
+  private pointDrag: {
+    layerId: string;
+    id: string;
+    start: maplibregl.Point;
+    lngLat: [number, number] | null;
+  } | null = null;
   private pendingCenter: [number, number] | null = null;
   private appliedCenter: [number, number] | null = null;
   private appliedBearing: number | null = null;
@@ -237,6 +252,79 @@ export class MapLibreEngineService {
     this.clickHandler([event.lngLat.lng, event.lngLat.lat]);
   };
 
+  // Waypoints and leg midpoints are dragged with mouse or one finger; the map does not pan meanwhile.
+  private readonly startPointDrag = (
+    event: maplibregl.MapLayerMouseEvent | maplibregl.MapLayerTouchEvent,
+  ): void => {
+    const feature = event.features?.[0];
+    const layerId = feature?.layer.id;
+    const id = layerId === WAYPOINT_LAYER_ID ? feature?.properties?.['id'] : feature?.properties?.['afterId'];
+    const touch = event.type === 'touchstart';
+    if (!this.map || !this.waypointDropHandler || this.areaSelectionMode || typeof id !== 'string' || !layerId) {
+      return;
+    }
+    if (touch && (event as maplibregl.MapLayerTouchEvent).points.length > 1) {
+      return;
+    }
+    event.preventDefault();
+    this.pointDrag = { layerId, id, start: event.point, lngLat: null };
+    this.map.on(touch ? 'touchmove' : 'mousemove', this.movePointDrag);
+    this.map.once(touch ? 'touchend' : 'mouseup', this.endPointDrag);
+  };
+
+  private readonly movePointDrag = (event: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent): void => {
+    const drag = this.pointDrag;
+    if (!drag || !this.map) {
+      return;
+    }
+    // Under the click tolerance it stays a click (select the waypoint).
+    if (!drag.lngLat && event.point.dist(drag.start) <= 3) {
+      return;
+    }
+    drag.lngLat = [event.lngLat.lng, event.lngLat.lat];
+    this.map.getCanvas().style.cursor = 'grabbing';
+    const geometry: Point = { type: 'Point', coordinates: drag.lngLat };
+    if (drag.layerId === WAYPOINT_LAYER_ID) {
+      this.lastWaypoints = {
+        ...this.lastWaypoints,
+        features: this.lastWaypoints.features.map((f) => (f.properties.id === drag.id ? { ...f, geometry } : f)),
+      };
+      (this.map.getSource(WAYPOINT_SOURCE_ID) as maplibregl.GeoJSONSource | undefined)?.setData(this.lastWaypoints);
+    } else {
+      this.lastRoute = {
+        ...this.lastRoute,
+        features: this.lastRoute.features.map((f) => (f.properties?.afterId === drag.id ? { ...f, geometry } : f)),
+      };
+      (this.map.getSource(ROUTE_SOURCE_ID) as maplibregl.GeoJSONSource | undefined)?.setData(this.lastRoute);
+    }
+  };
+
+  private readonly endPointDrag = (): void => {
+    const drag = this.pointDrag;
+    this.pointDrag = null;
+    if (!this.map || !drag) {
+      return;
+    }
+    this.map.off('mousemove', this.movePointDrag);
+    this.map.off('touchmove', this.movePointDrag);
+    this.map.getCanvas().style.cursor = '';
+    if (!drag.lngLat) {
+      return;
+    }
+    const [lon, lat] = drag.lngLat;
+    this.waypointDropHandler?.(
+      drag.layerId === WAYPOINT_LAYER_ID ? { waypointId: drag.id, lat, lon } : { afterId: drag.id, lat, lon },
+    );
+  };
+
+  private readonly showGrabCursor = (): void => {
+    if (this.map && !this.pointDrag) this.map.getCanvas().style.cursor = 'grab';
+  };
+
+  private readonly clearGrabCursor = (): void => {
+    if (this.map && !this.pointDrag) this.map.getCanvas().style.cursor = '';
+  };
+
   private readonly handleAreaSelectionMove = (event: maplibregl.MapMouseEvent): void => {
     if (!this.areaSelectionMode || this.areaSelectionPoints.length === 0) return;
     this.areaSelectionPointer = [event.lngLat.lng, event.lngLat.lat];
@@ -276,7 +364,7 @@ export class MapLibreEngineService {
   };
   private lastWaypoints: WaypointFeatureCollection =
     EMPTY_POINTS as unknown as WaypointFeatureCollection;
-  private lastRoute: FeatureCollection<LineString> = EMPTY_LINE;
+  private lastRoute: RouteFeatureCollection = EMPTY_LINE as RouteFeatureCollection;
   private lastSavedTracks: FeatureCollection<LineString> = EMPTY_LINE;
   private lastTrueWind: WindMapUpdate = {
     coords: [],
@@ -392,6 +480,11 @@ export class MapLibreEngineService {
     });
     this.map.on('error', (event) => this.handleMapError(event));
     this.map.on('click', this.handleMapClick);
+    const draggable = [WAYPOINT_LAYER_ID, ROUTE_HANDLE_LAYER_ID];
+    this.map.on('mousedown', draggable, this.startPointDrag);
+    this.map.on('touchstart', draggable, this.startPointDrag);
+    this.map.on('mouseenter', draggable, this.showGrabCursor);
+    this.map.on('mouseleave', draggable, this.clearGrabCursor);
     this.map.on('mousemove', this.handleAreaSelectionMove);
     this.map.on('dblclick', this.handleAreaSelectionDoubleClick);
     this.map.on('moveend', () => this.notifyView());
@@ -546,7 +639,7 @@ export class MapLibreEngineService {
     this.markDirty('waypoints');
   }
 
-  updateRoute(geojson: FeatureCollection<LineString>): void {
+  updateRoute(geojson: RouteFeatureCollection): void {
     this.lastRoute = geojson;
     if (!this.mapReady) {
       return;
@@ -744,6 +837,10 @@ export class MapLibreEngineService {
     this.areaSelectionPointer = null;
     this.areaSelectionComplete = null;
     this.map?.getCanvas().classList.remove('chart-area-selection-active');
+  }
+
+  setWaypointDropHandler(handler: ((drop: WaypointDrop) => void) | null): void {
+    this.waypointDropHandler = handler;
   }
 
   setFeatureClickHandler(
