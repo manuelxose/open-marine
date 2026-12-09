@@ -114,13 +114,13 @@
 
 .alarm-banner__btn--view {
   background: transparent;
-  border-color: #4a90d9;
-  color: #4a90d9;
+  border-color: var(--gb-alarm-info-border);
+  color: var(--gb-alarm-info-border);
   text-decoration: none;
 }
 
 .alarm-banner__btn--view:hover {
-  background: rgba(74, 144, 217, 0.12);
+  background: var(--gb-alarm-info-bg);
 }
 
 /* ── Animation ────────────────────────────────────── */

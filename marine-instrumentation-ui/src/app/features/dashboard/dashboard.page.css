@@ -86,8 +86,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 28px;
-  padding: 0 0.6rem;
+  min-height: 44px;
+  padding: 0 0.85rem;
   border-radius: 999px;
   border: 1px solid var(--gb-border-panel);
   background: color-mix(in srgb, var(--gb-bg-glass-active) 80%, transparent);

@@ -197,13 +197,9 @@
 
 /* ––––––––– RESPONSIVE ––––––––– */
 
-/* Tablet: slide-over overlay */
+/* Tablet: the rail keeps its grid column; only the chart slides it over the map (hamburger). */
 @media (max-width: 1023px) and (min-width: 641px) {
-  :host {
-    --nav-width: 0px;
-  }
-
-  .sidenav {
+  .app-layout--chart .sidenav {
     position: fixed;
     left: 0;
     top: 0;
@@ -214,11 +210,10 @@
     transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1);
   }
 
-  .sidenav:not(.sidenav--chart-hidden) {
+  .app-layout--chart .sidenav:not(.sidenav--chart-hidden) {
     transform: translateX(0);
   }
 
-  .app-layout,
   .app-layout--chart {
     grid-template-columns: 1fr;
   }
@@ -247,9 +242,12 @@
     justify-content: space-around;
     border-right: none;
     border-top: 1px solid var(--gb-border-panel);
-    padding: 0;
+    padding: 0 var(--space-1);
     z-index: var(--z-30);
     gap: 0;
+    /* Every destination stays reachable: the bar scrolls instead of dropping items. */
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .sidenav--chart-hidden {
@@ -257,15 +255,17 @@
     border-top: none;
   }
 
-  .nav-main {
+  .nav-main,
+  .nav-footer {
     flex-direction: row;
     justify-content: space-around;
-    flex: 1;
-    overflow: hidden;
+    flex: 1 0 auto;
+    gap: var(--space-1);
   }
 
   .nav-footer {
-    display: none;
+    flex: 0 0 auto;
+    padding-bottom: 0;
   }
 
   .nav-separator {
@@ -275,15 +275,11 @@
   .nav-item {
     width: 44px;
     height: 44px;
+    flex-shrink: 0;
     border-radius: 8px;
   }
 
   .nav-item.active::before {
-    display: none;
-  }
-
-  /* Hide less important items on phone */
-  .nav-main .nav-item:nth-child(n+6) {
     display: none;
   }
 

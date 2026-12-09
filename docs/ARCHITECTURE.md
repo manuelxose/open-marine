@@ -172,7 +172,8 @@ Angular conventions: standalone components, `inject()`, signals for new code. Ex
 
 ## Known deviations (scheduled in [ROADMAP.md](ROADMAP.md))
 
-- 781 legacy colour literals in 69 UI files (frozen by the ratchet). Migrated in M4.
+- 716 legacy colour literals in 55 UI files (frozen by the ratchet). Migrated in M4c–M4e; the shell,
+  dashboard and instruments have none since M4b.
 - `e2e/chart-environment.spec.ts` › "map popover, weather widget and rapid style changes remain
   stable" fails on the current code: the waves layer never reaches the expected state. It predates
   M3 and stays out of CI until the weather work (M6) fixes it.

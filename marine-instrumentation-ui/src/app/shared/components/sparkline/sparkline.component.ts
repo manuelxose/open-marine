@@ -148,21 +148,12 @@ export class SparklineComponent implements OnChanges, OnInit, OnDestroy {
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    // CRT background
-    const bgGrad = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.8);
-    bgGrad.addColorStop(0, '#0a1a10');
-    bgGrad.addColorStop(1, '#020804');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, w, h);
+    // Transparent: the glass panel behind is the background in every theme.
+    ctx.clearRect(0, 0, w, h);
 
-    // Scanlines
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.06)';
-    for (let y = 0; y < h; y += 3) {
-      ctx.fillRect(0, y, w, 1);
-    }
-
-    // Minor graticule
-    ctx.strokeStyle = 'rgba(0, 230, 65, 0.04)';
+    // Minor graticule in the theme's tick colour
+    ctx.strokeStyle = this.resolveColor('var(--gb-tick-minor)');
+    ctx.globalAlpha = 0.5;
     ctx.lineWidth = 0.5;
     ctx.beginPath();
     for (let x = 0; x <= w; x += w / 20) {
@@ -174,6 +165,7 @@ export class SparklineComponent implements OnChanges, OnInit, OnDestroy {
       ctx.lineTo(w, y);
     }
     ctx.stroke();
+    ctx.globalAlpha = 1;
 
     if (!this.data || this.data.length < 2) {
       ctx.restore();

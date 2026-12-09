@@ -56,7 +56,7 @@ interface GlobalTopBarVm {
       gap: var(--space-4);
     }
     :is([data-theme="night"], [data-theme="dusk"]) .global-top-bar {
-      box-shadow: 0 1px 0 rgba(82, 102, 122, 0.3), 0 2px 12px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 1px 0 var(--gb-border-panel), var(--shadow-md);
     }
     .global-top-bar[data-chart-mode="true"] {
       grid-template-columns: 48px 1fr auto;
@@ -254,7 +254,7 @@ interface GlobalTopBarVm {
     }
     .top-bar__connection--online .connection-dot {
       background: var(--gb-data-good);
-      box-shadow: 0 0 5px rgba(0, 230, 118, 0.7);
+      box-shadow: 0 0 5px var(--gb-connection-active);
     }
     .top-bar__connection--offline .connection-dot {
       background: var(--gb-data-stale);

@@ -10,16 +10,17 @@
     <div class="toolbar-end">
       @if (editMode()) {
         <button class="tb-btn" type="button" (click)="togglePalette()"
-          [class.tb-btn--active]="showPalette()">
+          [class.tb-btn--active]="showPalette()" aria-label="Widget library" [attr.aria-pressed]="showPalette()">
           <app-icon name="plus" [size]="14" />
           <span class="tb-label">Library</span>
         </button>
-        <button class="tb-btn tb-btn--danger" type="button" (click)="resetLayout()">
+        <button class="tb-btn tb-btn--danger" type="button" (click)="resetLayout()" aria-label="Reset layout">
           <app-icon name="trash" [size]="14" />
           <span class="tb-label">Reset</span>
         </button>
       }
-      <button class="tb-btn tb-btn--primary" type="button" (click)="toggleEditMode()">
+      <button class="tb-btn tb-btn--primary" type="button" (click)="toggleEditMode()"
+        [attr.aria-label]="editMode() ? 'Done editing layout' : 'Edit layout'">
         <app-icon [name]="editMode() ? 'check' : 'edit'" [size]="14" />
         <span class="tb-label">{{ editMode() ? 'Done' : 'Edit' }}</span>
       </button>

@@ -137,7 +137,9 @@
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  min-height: 36px;
+  min-height: 44px;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-family: var(--font-family);
   font-size: 0.72rem;
   font-weight: 600;

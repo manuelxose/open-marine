@@ -47,7 +47,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: var(--text-tertiary);
+  color: var(--gb-text-muted);
 }
 
 .env-hero-value-group {
@@ -60,7 +60,7 @@
   font-family: var(--font-mono);
   font-size: 2.8rem;
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--gb-text-value);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   text-shadow: 0 2px 10px rgba(var(--gb-needle-secondary-rgb), 0.15);
@@ -70,7 +70,7 @@
   font-family: var(--font-family);
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--gb-text-muted);
 }
 
 .env-hero-trend {
@@ -93,8 +93,8 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: linear-gradient(145deg, rgba(0,0,0,0.04), rgba(0,0,0,0.07));
-  border: 1px solid var(--glass-border);
+  background: var(--gb-bg-well);
+  border: 1px solid var(--gb-border-panel);
   border-radius: var(--glass-card-radius-sm);
   transition: background 0.15s ease;
   position: relative;
@@ -112,7 +112,7 @@
 }
 
 .env-metric:hover {
-  background: rgba(0, 0, 0, 0.08);
+  background: var(--gb-bg-glass-active);
 }
 
 .env-metric-label {
@@ -121,7 +121,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: var(--text-tertiary);
+  color: var(--gb-text-muted);
   flex-shrink: 0;
 }
 
@@ -135,14 +135,13 @@
   font-family: var(--font-mono);
   font-size: 1.7rem;
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--gb-text-value);
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
 }
 
 .env-metric-unit {
   font-family: var(--font-family);
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--gb-text-muted);
 }

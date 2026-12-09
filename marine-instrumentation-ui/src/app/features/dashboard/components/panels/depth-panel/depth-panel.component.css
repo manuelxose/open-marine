@@ -51,19 +51,18 @@
 .depth-content.depth-ok .depth-value {
   color: var(--gb-needle-secondary);
   text-shadow:
-    0 0 28px rgba(var(--gb-needle-secondary-rgb), 0.35),
-    0 2px 12px rgba(0, 0, 0, 0.08);
+    0 0 28px rgba(var(--gb-needle-secondary-rgb), 0.35);
 }
 
 /* Warning depth */
 .depth-content.depth-warn .depth-value {
-  color: var(--warn);
-  text-shadow: var(--glow-warn), 0 2px 12px rgba(0, 0, 0, 0.08);
+  color: var(--gb-data-warn);
+  text-shadow: var(--glow-warn);
 }
 
 /* Danger depth - pulsing alarm */
 .depth-content.depth-danger .depth-value {
-  color: var(--danger);
+  color: var(--gb-data-stale);
   text-shadow: var(--glow-danger);
   animation: depth-pulse 1s ease-in-out infinite;
 }
@@ -77,7 +76,7 @@
   font-family: var(--font-family);
   font-size: 1.4rem;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--gb-text-muted);
   text-transform: uppercase;
   align-self: flex-end;
   padding-bottom: 0.8rem;
@@ -90,7 +89,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: var(--text-tertiary);
+  color: var(--gb-text-muted);
 }
 
 /* Trend indicators */
@@ -103,11 +102,11 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: var(--text-muted);
+  color: var(--gb-text-muted);
   padding: 3px 10px;
   border-radius: var(--radius-full);
-  background: rgba(0, 0, 0, 0.04);
-  border: 1px solid color-mix(in srgb, var(--glass-border) 50%, transparent);
+  background: var(--gb-bg-well);
+  border: 1px solid color-mix(in srgb, var(--gb-border-panel) 50%, transparent);
 }
 
 .trend-container {
