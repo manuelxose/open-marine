@@ -128,6 +128,31 @@ export interface EncCellUpdate {
   state: 'current' | 'update-available' | 'new-edition' | 'not-in-catalog' | 'unknown';
 }
 
+export interface GribFile {
+  id: string;
+  label: string;
+  source: 'upload' | 'gfs' | 'gfswave';
+  importedAt: string;
+  runTime: string | null;
+  bbox: [number, number, number, number];
+  variables: Array<'wind' | 'waves'>;
+  frames: Array<{ validTime: string }>;
+  sizeBytes: number;
+  /** Last forecast time in the file. */
+  expiresAt: string;
+}
+
+export interface GribJob {
+  id: string;
+  status: 'running' | 'completed' | 'failed';
+  stage: 'downloading' | 'converting';
+  /** Forecast steps fetched out of `total`. */
+  done: number;
+  total: number;
+  result?: GribFile;
+  error?: string;
+}
+
 export interface EncRouteCheckResponse {
   coverage: 'available' | 'unavailable';
   advisoryOnly: true;
@@ -185,6 +210,31 @@ export class ChartEngineApiService {
     corridorWidthM: number;
   }) {
     return this.http.post<EncRouteCheckResponse>(`${this.baseUrl}/catalog/enc/route/check`, request);
+  }
+
+  listGribs() {
+    return this.http.get<{ gribs: GribFile[] }>(`${this.baseUrl}/grib`);
+  }
+
+  importGrib(file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('label', file.name);
+    // Events, so the caller can show upload progress.
+    return this.http.post<GribFile>(`${this.baseUrl}/grib/import`, form, { reportProgress: true, observe: 'events' });
+  }
+
+  /** Starts downloading one model run for the area from NOAA NOMADS; poll the job with getGribJob. */
+  downloadGrib(request: { model: GribFile['source']; bbox: [number, number, number, number]; hours: number }) {
+    return this.http.post<GribJob>(`${this.baseUrl}/grib/download`, request);
+  }
+
+  getGribJob(id: string) {
+    return this.http.get<GribJob>(`${this.baseUrl}/grib/jobs/${encodeURIComponent(id)}`);
+  }
+
+  deleteGrib(id: string) {
+    return this.http.delete<void>(`${this.baseUrl}/grib/${encodeURIComponent(id)}`);
   }
 
   ihmFeatureInfo(longitude: number, latitude: number, zoom: number) {

@@ -6,6 +6,7 @@ import type { XyzProxyService } from '../services/xyz-proxy.service.js';
 import type { WmsProxyService } from '../services/wms-proxy.service.js';
 import type { EnvironmentalLayerId } from '../types/environment.types.js';
 import type { EnvironmentSyncService } from '../services/environment-sync.service.js';
+import type { GribStore } from '../grib/grib-store.js';
 import {
   filterFeatureCollection,
   parseAreaPolygon,
@@ -29,9 +30,33 @@ export const createEnvironmentRouter = (
   wms: WmsProxyService,
   sync: EnvironmentSyncService,
   marineGeometry: MarineGeometryService,
+  gribs?: GribStore,
 ): Router => {
   const router = Router();
-  router.get('/catalog', (_req, res) => res.json({ layers: catalog.list() }));
+  router.get('/catalog', async (_req, res, next) => {
+    try {
+      // Imported GRIBs add their forecast times to the wind and wave layers.
+      const imported = await gribs?.list() ?? [];
+      const times = (variable: 'wind' | 'waves') => imported
+        .filter((grib) => grib.variables.includes(variable))
+        .flatMap((grib) => grib.frames.map((frame) => frame.validTime));
+      const merge = (...lists: string[][]) => [...new Set(lists.flat())].sort();
+      const windTimes = times('wind');
+      const waveTimes = times('waves');
+      res.json({
+        layers: catalog.list().map((layer) => {
+          if (layer.id === 'wind' && windTimes.length > 0) {
+            // provider 'GRIB' tells the UI to draw speed from the GRIB, not the time-less OpenWeatherMap tiles.
+            return { ...layer, provider: 'GRIB', attribution: 'NOAA NCEP GFS via NOMADS', available: true, state: 'forecast', validTimes: merge(windTimes), message: undefined };
+          }
+          if (layer.id === 'waves' && waveTimes.length > 0) {
+            return { ...layer, validTimes: merge(layer.validTimes, waveTimes) };
+          }
+          return layer;
+        }),
+      });
+    } catch (error) { next(error); }
+  });
   router.get('/sync/status', (_req, res) => res.json(sync.snapshot()));
   router.post('/sync', async (_req, res, next) => {
     try { res.status(202).json(await sync.runNow()); } catch (error) { next(error); }

@@ -1,0 +1,75 @@
+<section class="grib" aria-labelledby="grib-title">
+  <div class="grib__head">
+    <h4 id="grib-title">{{ 'chart.grib.title' | translate }}</h4>
+    <p>{{ 'chart.grib.description' | translate }}</p>
+  </div>
+
+  <div class="grib__actions">
+    <label class="grib__hours">
+      <span>{{ 'chart.grib.hours' | translate }}</span>
+      <select (change)="setHours($event)" [disabled]="busy() !== null">
+        @for (option of hourOptions; track option) {
+          <option [value]="option" [selected]="option === hours()">{{ option }} h</option>
+        }
+      </select>
+    </label>
+    <button type="button" (click)="download('gfs')" [disabled]="busy() !== null">
+      {{ (busy() === 'gfs' ? 'chart.grib.downloading' : 'chart.grib.download_wind') | translate }}
+    </button>
+    <button type="button" (click)="download('gfswave')" [disabled]="busy() !== null">
+      {{ (busy() === 'gfswave' ? 'chart.grib.downloading' : 'chart.grib.download_waves') | translate }}
+    </button>
+    <label class="grib__file" [class.is-disabled]="busy() !== null">
+      <input type="file" accept=".grb,.grb2,.grib,.grib2,.bin" (change)="upload($event)" [disabled]="busy() !== null" />
+      {{ (busy() === 'upload' ? 'chart.grib.importing' : 'chart.grib.import') | translate }}
+    </label>
+  </div>
+
+  @if (progress(); as p) {
+    <div class="grib__progress" role="status" aria-live="polite">
+      <span>
+        @switch (p.stage) {
+          @case ('downloading') { {{ 'chart.grib.stage_downloading' | translate }} }
+          @case ('uploading') { {{ 'chart.grib.stage_uploading' | translate }} }
+          @default { {{ 'chart.grib.stage_converting' | translate }} }
+        }
+        @if (p.total > 0) {
+          · {{ p.stage === 'downloading' ? p.done + '/' + p.total : percent(p) + ' %' }}
+        }
+      </span>
+      @if (p.total > 0) {
+        <progress [value]="p.done" [max]="p.total"></progress>
+      } @else {
+        <progress></progress>
+      }
+    </div>
+  }
+
+  @if (error(); as error) {
+    <p class="grib__error" role="alert">{{ error | translate }}</p>
+  }
+
+  @if (rows().length === 0) {
+    <p class="grib__empty">{{ 'chart.grib.empty' | translate }}</p>
+  } @else {
+    <ul class="grib__list">
+      @for (row of rows(); track row.grib.id) {
+        <li class="grib__row">
+          <div class="grib__name">
+            <strong>{{ row.grib.label }}</strong>
+            <small>
+              {{ row.from | date: 'EEE d HH:mm' : 'UTC' }} – {{ row.to | date: 'EEE d HH:mm' : 'UTC' }} UTC
+              · {{ row.grib.variables.includes('wind') ? ('chart.grib.wind' | translate) : ('chart.grib.waves' | translate) }}
+            </small>
+          </div>
+          @if (row.expired) {
+            <span class="grib__state is-expired">{{ 'chart.grib.expired' | translate }}</span>
+          }
+          <button type="button" (click)="remove(row)" [attr.aria-label]="('chart.grib.delete' | translate) + ' ' + row.grib.label">
+            {{ 'chart.grib.delete' | translate }}
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</section>

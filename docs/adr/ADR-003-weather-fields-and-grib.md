@@ -1,6 +1,6 @@
 # ADR-003: Weather is one field model fed by providers, GRIB included
 
-- Status: Accepted, to implement in M6
+- Status: Accepted; GRIB implemented in M6a
 - Date: 2026-12-07
 
 ## Context
