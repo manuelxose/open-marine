@@ -251,35 +251,79 @@ export const createMarineEnvironmentRouter = (
       res.status(400).json({ error: 'INVALID_POSITION', message: 'lat/lon must be valid WGS84 coordinates' });
       return;
     }
-    const halfSpan = 0.12;
-    const bbox: BoundingBox = [
-      Math.max(-180, longitude - halfSpan),
-      Math.max(-90, latitude - halfSpan),
-      Math.min(180, longitude + halfSpan),
-      Math.min(90, latitude + halfSpan),
-    ];
     const time = validTime(req.query['time']);
     const source = typeof req.query['source'] === 'string' ? req.query['source'] : 'auto';
-    const results = await Promise.allSettled(VARIABLES.map(async (variable) => {
-      const response = await engine.getField({
-        variable,
-        bbox,
-        time,
-        source,
-        currentConditions: isCurrentConditions(time),
+    res.json(await samplePoint(engine, latitude, longitude, time, source));
+  });
+
+  // Wind, waves and currents at each route point at its own time (the ETA there).
+  router.post('/route-weather', async (req, res) => {
+    const points = parseRoutePoints(req.body);
+    if (!points) {
+      res.status(400).json({
+        error: 'INVALID_ROUTE_POINTS',
+        message: `points must be 1–${MAX_ROUTE_POINTS} items of { latitude, longitude, time }`,
       });
-      return { sample: engine.sample(response.field, latitude, longitude), decision: response.decision };
-    }));
-    const body = Object.fromEntries(results.map((result, index) => [
-      VARIABLES[index],
-      result.status === 'fulfilled'
-        ? result.value
-        : { unavailable: true, message: result.reason instanceof Error ? result.reason.message : String(result.reason) },
-    ]));
-    res.json({ position: { latitude, longitude }, time, ...body });
+      return;
+    }
+    // Sequential: each point may hit an upstream model, and order keeps their caches warm.
+    const samples = [];
+    for (const point of points) samples.push(await samplePoint(engine, point.latitude, point.longitude, point.time, 'auto'));
+    res.json({ points: samples });
   });
 
   return router;
+};
+
+const MAX_ROUTE_POINTS = 40;
+
+export const parseRoutePoints = (body: unknown): Array<{ latitude: number; longitude: number; time: string }> | null => {
+  const points = (body as { points?: unknown } | null)?.points;
+  if (!Array.isArray(points) || points.length === 0 || points.length > MAX_ROUTE_POINTS) return null;
+  const parsed = points.map((point) => {
+    const { latitude, longitude, time } = (point ?? {}) as Record<string, unknown>;
+    const lat = Number(latitude);
+    const lon = Number(longitude);
+    const ms = typeof time === 'string' ? Date.parse(time) : Number.NaN;
+    return Number.isFinite(lat) && lat >= -90 && lat <= 90 && Number.isFinite(lon) && lon >= -180 && lon <= 180 && Number.isFinite(ms)
+      ? { latitude: lat, longitude: lon, time: new Date(ms).toISOString() }
+      : null;
+  });
+  return parsed.every((point) => point !== null) ? parsed as Array<{ latitude: number; longitude: number; time: string }> : null;
+};
+
+/** Every variable sampled at one position and time; a variable without data says why instead. */
+const samplePoint = async (
+  engine: MarineEnvironmentEngine,
+  latitude: number,
+  longitude: number,
+  time: string,
+  source: string,
+) => {
+  const halfSpan = 0.12;
+  const bbox: BoundingBox = [
+    Math.max(-180, longitude - halfSpan),
+    Math.max(-90, latitude - halfSpan),
+    Math.min(180, longitude + halfSpan),
+    Math.min(90, latitude + halfSpan),
+  ];
+  const results = await Promise.allSettled(VARIABLES.map(async (variable) => {
+    const response = await engine.getField({
+      variable,
+      bbox,
+      time,
+      source,
+      currentConditions: isCurrentConditions(time),
+    });
+    return { sample: engine.sample(response.field, latitude, longitude), decision: response.decision };
+  }));
+  const body = Object.fromEntries(results.map((result, index) => [
+    VARIABLES[index],
+    result.status === 'fulfilled'
+      ? result.value
+      : { unavailable: true, message: result.reason instanceof Error ? result.reason.message : String(result.reason) },
+  ]));
+  return { position: { latitude, longitude }, time, ...body };
 };
 
 const coordinateStep = (values: number[], fallbackSpan: number): number => {

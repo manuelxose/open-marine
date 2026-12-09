@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { PATHS } from '@omi/marine-data-contract';
-import { Observable, Subject, catchError, distinctUntilChanged, map, merge, of, shareReplay, startWith, switchMap, timer } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, catchError, combineLatest, distinctUntilChanged, map, merge, of, shareReplay, startWith, switchMap, timer } from 'rxjs';
 import { APP_ENVIRONMENT } from '../../core/config/app-environment.token';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
 import { isPositionValue } from '../../state/datapoints/datapoint.selectors';
@@ -34,6 +34,8 @@ export interface WeatherDay {
 export interface LiveWeather {
   location: string;
   usingGps: boolean;
+  /** Forecast for a point picked on the chart, not the boat. */
+  pinned: boolean;
   latitude: number;
   longitude: number;
   updatedAt: number;
@@ -97,6 +99,23 @@ export interface WeatherForecastResponse {
   data: OpenMeteoResponse;
 }
 
+/** One variable at a point from /api/marine/point or /route-weather; `unavailable` says why there is none. */
+export type MarineSample =
+  | { sample: { value: Record<string, number | null>; time: string; metadata: { provider: string; model: string } } }
+  | { unavailable: true; message: string };
+
+export interface MarinePoint {
+  position: { latitude: number; longitude: number };
+  time: string;
+  wind: MarineSample;
+  waves: MarineSample;
+  currents: MarineSample;
+}
+
+/** Value of one component, or null when the variable or component has no data. */
+export const marineValue = (sample: MarineSample | undefined, component: string): number | null =>
+  sample && 'sample' in sample ? sample.sample.value[component] ?? null : null;
+
 export interface WeatherResult {
   weather: LiveWeather | null;
   state: WeatherForecastState;
@@ -110,8 +129,10 @@ export class WeatherApiService {
   private readonly env = inject(APP_ENVIRONMENT);
   private readonly store = inject(DatapointStoreService);
   private readonly refreshRequests = new Subject<void>();
+  private readonly pinnedPoint = new BehaviorSubject<{ latitude: number; longitude: number } | null>(null);
+  readonly pinnedPoint$ = this.pinnedPoint.asObservable();
 
-  private readonly location$ = this.store.observe<unknown>(PATHS.navigation.position).pipe(
+  private readonly boatLocation$ = this.store.observe<unknown>(PATHS.navigation.position).pipe(
     map((point) => {
       if (point && isPositionValue(point.value)) {
         return {
@@ -124,11 +145,19 @@ export class WeatherApiService {
       return { ...VIGO, usingGps: false };
     }),
     startWith({ ...VIGO, usingGps: false }),
+  );
+
+  private readonly location$ = combineLatest([this.boatLocation$, this.pinnedPoint]).pipe(
+    map(([boat, pinned]) => pinned
+      ? { ...pinned, name: 'Selected point', usingGps: false, pinned: true }
+      : { ...boat, pinned: false }),
     distinctUntilChanged((a, b) =>
       a.usingGps === b.usingGps &&
+      a.pinned === b.pinned &&
       Math.abs(a.latitude - b.latitude) < 0.02 &&
       Math.abs(a.longitude - b.longitude) < 0.02,
     ),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
 
   readonly result$: Observable<WeatherResult> = this.location$.pipe(
@@ -148,7 +177,32 @@ export class WeatherApiService {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
+  /** Wind, waves and currents now at the same location, from the chart engine's marine fields. */
+  readonly marine$: Observable<MarinePoint | null> = this.location$.pipe(
+    switchMap((location) => timer(0, REFRESH_MS).pipe(
+      switchMap(() => this.http.get<MarinePoint>(`${this.baseUrl()}/api/marine/point`, {
+        params: new HttpParams().set('lat', location.latitude).set('lon', location.longitude),
+      }).pipe(catchError(() => of(null)))),
+    )),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
   readonly weather$ = this.result$.pipe(map((result) => result.weather));
+
+  /** Forecast for a chart point instead of the boat; null goes back to the boat. */
+  setPoint(point: { latitude: number; longitude: number } | null): void {
+    this.pinnedPoint.next(point);
+  }
+
+  /** Marine samples at several points, each at its own time (route ETAs). */
+  routeWeather(points: Array<{ latitude: number; longitude: number; time: string }>): Observable<MarinePoint[]> {
+    return this.http.post<{ points: MarinePoint[] }>(`${this.baseUrl()}/api/marine/route-weather`, { points })
+      .pipe(map((response) => response.points));
+  }
+
+  private baseUrl(): string {
+    return this.env.chartEngineApiUrl.replace(/\/$/, '');
+  }
   readonly state$ = this.result$.pipe(map((result) => result.state), distinctUntilChanged());
 
   refresh(): void {
@@ -156,7 +210,7 @@ export class WeatherApiService {
   }
 
   private fetchWeather(
-    location: { latitude: number; longitude: number; name: string; usingGps: boolean },
+    location: { latitude: number; longitude: number; name: string; usingGps: boolean; pinned: boolean },
     refresh: boolean,
   ): Observable<WeatherResult> {
     const params = new HttpParams()
@@ -192,6 +246,7 @@ export class WeatherApiService {
         const weather: LiveWeather = {
           location: location.name,
           usingGps: location.usingGps,
+          pinned: location.pinned,
           latitude: response.latitude,
           longitude: response.longitude,
           updatedAt: Date.parse(response.current.time),

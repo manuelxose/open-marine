@@ -93,6 +93,19 @@
                           }
                         }
                       </p>
+                      <div class="route-plan">
+                        <label>
+                          <span>{{ 'chart.route_plan.speed' | translate }}</span>
+                          <input type="number" min="0.5" max="60" step="0.5" inputmode="decimal"
+                            [value]="route.usingSog ? (route.speedKnots | number: '1.1-1') : route.speedKnots"
+                            [disabled]="route.usingSog" (change)="setPlanSpeed($event)" />
+                        </label>
+                        <label>
+                          <span>{{ 'chart.route_plan.departure' | translate }}</span>
+                          <input type="datetime-local" [value]="departureInput(route.departure)" (change)="setDeparture($event)" />
+                        </label>
+                        <small>{{ (route.usingSog ? 'chart.route_plan.using_sog' : 'chart.route_plan.using_plan') | translate }}</small>
+                      </div>
                     </header>
                     <div class="route-card__legs">
                       @for (leg of route.legs; track leg) {
@@ -103,6 +116,19 @@
                             <span>{{ leg.distanceNm | number: '1.1-2' }} NM</span>
                             <span>ETA {{ leg.eta }}</span>
                           </div>
+                          @if (leg.weather; as weather) {
+                            <div class="route-leg__weather">
+                              {{ 'chart.route_plan.wind' | translate }}
+                              @if (weather.windKnots !== null) {
+                                {{ weather.windKnots | number: '1.0-0' }} kn
+                                @if (weather.windFrom !== null) { {{ weather.windFrom | number: '1.0-0' }}&#176; }
+                                @if (weather.gustKnots !== null) { · {{ 'chart.route_plan.gust' | translate }} {{ weather.gustKnots | number: '1.0-0' }} }
+                              } @else { -- }
+                              · {{ 'chart.route_plan.waves' | translate }}
+                              {{ weather.waveHeightM !== null ? (weather.waveHeightM | number: '1.1-1') + ' m' : '--' }}
+                              <span class="route-leg__weather-time">{{ weather.time | date: 'HH:mm' : 'UTC' }} UTC</span>
+                            </div>
+                          }
                           @if (leg.encStatus) {
                             <div class="route-leg__check" [class.is-unsafe]="leg.encStatus === 'unsafe'">
                               @switch (leg.encStatus) {

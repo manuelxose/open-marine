@@ -2,16 +2,15 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EnvironmentApiService, type EnvironmentalLayerDescriptor, type VigoTideDay } from '../../../../data-access/chart/environment-api.service';
-import { APP_ENVIRONMENT } from '../../../../core/config/app-environment.token';
 import { boundsContain, ChartSettingsService, type EnvironmentalLayerId } from '../../../../state/chart/chart-settings.service';
-import { prefetchMarineResources } from '../../../../data-access/chart/marine-field-cache';
 import type { ChartSourceOptionVm } from '../../types/chart-vm';
 import { GribManagerComponent } from '../grib-manager/grib-manager.component';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-environment-panel',
   standalone: true,
-  imports: [CommonModule, GribManagerComponent],
+  imports: [CommonModule, GribManagerComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './environment-panel.component.html',
   styleUrl: './environment-panel.component.scss',
@@ -22,7 +21,6 @@ export class EnvironmentPanelComponent {
   @Output() readonly safetyDepthChange = new EventEmitter<number>();
   @Output() readonly requestAreaSelection = new EventEmitter<'viewport' | 'rectangle' | 'polygon'>();
   private readonly api = inject(EnvironmentApiService);
-  private readonly environment = inject(APP_ENVIRONMENT);
   private readonly destroyRef = inject(DestroyRef);
   readonly settings = inject(ChartSettingsService);
   readonly layers = signal<EnvironmentalLayerDescriptor[]>([]);
@@ -34,8 +32,6 @@ export class EnvironmentPanelComponent {
   readonly currentsActive = signal(this.settings.snapshot.showCurrents);
   readonly legendLayer = signal<EnvironmentalLayerId | null>(null);
   readonly safetyLegendOpen = signal(false);
-  readonly playing = signal(false);
-  private playbackTimer: ReturnType<typeof setInterval> | null = null;
   readonly selectedDescriptor = computed(() => {
     const selected = this.activeLayer() ?? (this.currentsActive() ? 'currents' : null);
     return this.layers().find((layer) => layer.id === selected) ?? null;
@@ -50,7 +46,6 @@ export class EnvironmentPanelComponent {
     this.api.loading$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((loading) => this.loading.set(loading));
     this.api.error$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((error) => this.error.set(error));
     this.refresh();
-    this.destroyRef.onDestroy(() => this.stopPlayback());
   }
 
   refresh(): void {
@@ -75,8 +70,6 @@ export class EnvironmentPanelComponent {
     this.settings.selectEnvironmentalLayer(layer);
     this.activeLayer.set(layer);
     this.currentsActive.set(this.settings.snapshot.showCurrents);
-    const selectedDescriptor = descriptor ?? null;
-    if (selectedDescriptor?.validTimes[0]) this.settings.setEnvironmentTime(selectedDescriptor.validTimes[0]);
   }
 
   toggleLegend(layer: EnvironmentalLayerId): void {
@@ -93,30 +86,8 @@ export class EnvironmentPanelComponent {
     return layer === 'currents' ? this.currentsActive() : this.activeLayer() === layer;
   }
 
-  setTime(event: Event): void {
-    this.settings.setEnvironmentTime((event.target as HTMLSelectElement).value);
-    this.prefetchAdjacent();
-  }
-
-  togglePlayback(): void {
-    if (this.playbackTimer) {
-      this.stopPlayback();
-      return;
-    }
-    const times = this.selectedDescriptor()?.validTimes ?? [];
-    if (times.length < 2) return;
-    this.playing.set(true);
-    this.playbackTimer = setInterval(() => this.stepForecast(1), 1100);
-    this.prefetchAdjacent();
-  }
-
-  stepForecast(delta: -1 | 1): void {
-    const times = this.selectedDescriptor()?.validTimes ?? [];
-    if (times.length === 0) return;
-    const current = Math.max(0, times.indexOf(this.settings.snapshot.environmentTime));
-    const next = (current + delta + times.length) % times.length;
-    this.settings.setEnvironmentTime(times[next]!);
-    this.prefetchAdjacent();
+  setFollowView(event: Event): void {
+    this.settings.setWeatherFollowView((event.target as HTMLInputElement).checked);
   }
 
   useVigoArea(): void {
@@ -145,7 +116,9 @@ export class EnvironmentPanelComponent {
 
   weatherBoundsLabel(): string {
     const [west, south, east, north] = this.settings.snapshot.weatherBounds;
-    return `${south.toFixed(2)}–${north.toFixed(2)}° N · ${Math.abs(west).toFixed(2)}–${Math.abs(east).toFixed(2)}° W`;
+    const lat = (value: number) => `${Math.abs(value).toFixed(2)}° ${value < 0 ? 'S' : 'N'}`;
+    const lon = (value: number) => `${Math.abs(value).toFixed(2)}° ${value < 0 ? 'W' : 'E'}`;
+    return `${lat(south)}–${lat(north)} · ${lon(west)}–${lon(east)}`;
   }
 
   setSafetyDepth(event: Event): void {
@@ -186,36 +159,6 @@ export class EnvironmentPanelComponent {
       next: (day) => this.tides.set(day),
       error: () => this.tideError.set('Official tide service unavailable and no cached prediction exists.'),
     });
-  }
-
-  private stopPlayback(): void {
-    if (this.playbackTimer) clearInterval(this.playbackTimer);
-    this.playbackTimer = null;
-    this.playing.set(false);
-  }
-
-  private prefetchAdjacent(): void {
-    const descriptor = this.selectedDescriptor();
-    if (!descriptor || !['wind', 'waves', 'currents'].includes(descriptor.id)) return;
-    const times = descriptor.validTimes;
-    const current = Math.max(0, times.indexOf(this.settings.snapshot.environmentTime));
-    const adjacent = [times[current - 1], times[current + 1]].filter((time): time is string => Boolean(time));
-    if (adjacent.length === 0) return;
-    const base = `${this.environment.chartEngineApiUrl.replace(/\/$/, '')}/api/marine`;
-    const [west, south, east, north] = this.settings.snapshot.weatherBounds;
-    const variable = descriptor.id === 'wind' ? 'wind' : descriptor.id;
-    const urls = adjacent.map((time) => {
-      const params = new URLSearchParams({
-        west: String(west),
-        south: String(south),
-        east: String(east),
-        north: String(north),
-        time,
-        source: 'auto',
-      });
-      return `${base}/${variable}?${params.toString()}`;
-    });
-    void prefetchMarineResources(urls);
   }
 
   private detectActiveLayer(): EnvironmentalLayerId | null {

@@ -15,6 +15,8 @@ import { CommonModule } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { EnvironmentApiService } from '../../data-access/chart/environment-api.service';
+import { WeatherApiService } from '../../data-access/weather/weather-api.service';
+import { EnvironmentTimelineComponent } from './components/environment-timeline/environment-timeline.component';
 import { Router } from '@angular/router';
 // Services
 import { ChartFacadeService } from './services/chart-facade.service';
@@ -35,6 +37,7 @@ import {
 import {
   ChartSettingsService,
   DEFAULT_VESSEL_TYPE_COLORS,
+  weatherAreaGeometry,
 } from '../../state/chart/chart-settings.service';
 
 // Components
@@ -118,6 +121,7 @@ const INITIAL_PLAYBACK_STATE: PlaybackState = {
     ChartTopBarComponent,
     AisTargetDetailsComponent,
     PlaybackBarComponent,
+    EnvironmentTimelineComponent,
     InstrumentsDrawerComponent,
     ChartLegendComponent,
     AppIconComponent,
@@ -186,6 +190,9 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   readonly areaSelectionMode = signal<Exclude<AreaSelectionMode, 'viewport'> | null>(null);
   readonly areaSelectionPurpose = signal<'package' | 'weather'>('package');
   readonly showWeather = signal(false);
+  /** Next chart tap picks the point for the quick forecast. */
+  readonly pickingForecastPoint = signal(false);
+  private readonly weatherApi = inject(WeatherApiService);
   readonly leftPanelOpen = signal(true);
   readonly leftPanelTab = signal<ChartLeftPanelTab>('ais');
   readonly aisSortBy = signal<AisSortBy>('distance');
@@ -341,13 +348,8 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   private readonly weatherBoundsSignal = toSignal(this.facade.weatherBounds$, {
     initialValue: [-9.05, 42.05, -8.4, 42.4] as [number, number, number, number],
   });
-  private readonly weatherGeometrySignal = computed(() => {
-    const settings = this.chartSettingsSignal();
-    return (
-      settings.weatherZones.find((zone) => zone.id === settings.activeWeatherZoneId)?.geometry ??
-      null
-    );
-  });
+  private readonly weatherGeometrySignal = computed(() => weatherAreaGeometry(this.chartSettingsSignal()));
+  private followViewTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly weatherOpacitySignal = toSignal(this.facade.weatherOpacity$, {
     initialValue: 0.6,
   });
@@ -519,6 +521,8 @@ export class ChartPage implements AfterViewInit, OnDestroy {
       this.handleOpenChartManager();
     }
 
+    // Click modes need the map position even over weather cells, which cover the whole map.
+    effect(() => this.engine.setRawClicks(this.pickingForecastPoint() || this.addWaypointMode() || this.measurementActive()));
     effect(() => {
       const state = this.encDepthAheadSignal();
       const response = state.response;
@@ -622,6 +626,12 @@ export class ChartPage implements AfterViewInit, OnDestroy {
 
     this.engine.setClickHandler((lngLat) =>
       this.zone.run(() => {
+        if (this.pickingForecastPoint()) {
+          this.weatherApi.setPoint({ latitude: lngLat[1], longitude: lngLat[0] });
+          this.pickingForecastPoint.set(false);
+          this.showWeather.set(true);
+          return;
+        }
         if (this.measurementActive()) {
           this.measurementService.addPoint(lngLat);
           return;
@@ -670,7 +680,13 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     this.engine.setZoomHandler((zoom, center) => {
       this.facade.setViewportZoom(zoom, center);
       const ring = this.engine.getViewportGeometry()?.coordinates[0];
-      this.viewBounds.set(ring ? [ring[0]![0]!, ring[0]![1]!, ring[2]![0]!, ring[2]![1]!] : null);
+      const bounds: [number, number, number, number] | null = ring
+        ? [ring[0]![0]!, ring[0]![1]!, ring[2]![0]!, ring[2]![1]!]
+        : null;
+      this.viewBounds.set(bounds);
+      // Weather area follows the view once panning settles, so layers are not refetched mid-gesture.
+      if (this.followViewTimer) clearTimeout(this.followViewTimer);
+      if (bounds) this.followViewTimer = setTimeout(() => this.chartSettings.followViewBounds(bounds), 700);
     });
 
     this.zone.runOutsideAngular(() => {
@@ -684,6 +700,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.followViewTimer) clearTimeout(this.followViewTimer);
     this.engine.destroy();
     this.mapInitialized = false;
   }
@@ -1045,6 +1062,16 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     this.chartManagerOpen.set(true);
     this.showWeather.set(false);
     this.facade.refreshChartCatalog();
+  }
+
+  startForecastPointPick(): void {
+    this.showWeather.set(false);
+    this.pickingForecastPoint.set(true);
+  }
+
+  cancelForecastPointPick(): void {
+    this.pickingForecastPoint.set(false);
+    this.showWeather.set(true);
   }
 
   toggleWeather(): void {

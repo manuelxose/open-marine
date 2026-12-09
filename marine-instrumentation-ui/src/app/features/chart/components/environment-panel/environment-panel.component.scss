@@ -17,6 +17,8 @@ section:not(.tides) { min-height: 0; overflow: auto; padding-right: var(--space-
 .weather-area small { color: var(--gb-text-muted); font-size: .64rem; }
 .weather-area__field { display: grid; gap: var(--space-0); color: var(--gb-text-muted); font-size: .64rem; }
 .weather-area__field select { margin-top: 0; }
+.weather-area__follow { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; font-size: .72rem; cursor: pointer; }
+.weather-area__follow input { width: 20px; height: 20px; accent-color: var(--gb-border-active); }
 .weather-area__edit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1); }
 .weather-area__edit input { min-width: 0; padding: var(--space-2); color: var(--gb-text-value); background: var(--gb-bg-face); border: 1px solid var(--gb-border-panel); border-radius: var(--radius-sm); }
 .weather-area__edit button { min-height: 44px; padding: 0 var(--space-2); color: var(--gb-data-stale); background: var(--gb-bg-face); border: 1px solid var(--gb-border-panel); border-radius: var(--radius-full); }
@@ -49,11 +51,7 @@ section:not(.tides) { min-height: 0; overflow: auto; padding-right: var(--space-
 .layer-legend p { margin: 0; }
 .layer-message { color: var(--gb-data-stale) !important; }
 .is-stale { color: var(--gb-data-stale) !important; }
-.timeline-label { display: block; margin-top: var(--space-2); font-size: .7rem; color: var(--gb-text-muted); }
 select { width: 100%; margin-top: var(--space-1); padding: var(--space-2); color: var(--gb-text-value); background: var(--gb-bg-face); border: 1px solid var(--gb-border-panel); border-radius: var(--radius-sm); }
-.timeline-controls { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: var(--space-1); margin-top: var(--space-1); }
-.timeline-controls button { min-height: 44px; color: var(--gb-text-value); background: var(--gb-bg-face); border: 1px solid var(--gb-border-panel); border-radius: var(--radius-full); cursor: pointer; }
-.timeline-controls button[aria-pressed="true"] { color: var(--gb-bg-canvas); background: var(--gb-tick-reference); border-color: var(--gb-border-active); }
 .depth-safety { display: grid; grid-template-columns: 1fr 70px auto 44px; align-items: center; gap: var(--space-1); margin-top: var(--space-2); font-size: .7rem; }
 .depth-safety input { width: 100%; padding: var(--space-1); color: var(--gb-text-value); background: var(--gb-bg-face); border: 1px solid var(--gb-border-panel); border-radius: var(--radius-sm); }
 .depth-safety input:disabled { opacity: .48; cursor: not-allowed; }

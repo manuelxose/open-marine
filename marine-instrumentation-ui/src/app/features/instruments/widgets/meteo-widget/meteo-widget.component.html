@@ -1,6 +1,12 @@
 <omi-gb-bezel class="marine-card" label="LIVE WEATHER" [quality]="weather() ? 'good' : loading() ? 'warn' : 'stale'">
   @if (weather(); as current) {
     <section class="weather" role="region" [attr.aria-label]="current.conditionLabel + ' in ' + current.location">
+      @if (current.pinned) {
+        <div class="weather__place">
+          <span>{{ 'meteo.point.title' | translate }} · {{ coordinates(current.latitude, current.longitude) }}</span>
+          <button type="button" class="weather-retry" (click)="useBoatPosition()">{{ 'meteo.point.back_to_boat' | translate }}</button>
+        </div>
+      }
       <header class="weather__hero">
         <div class="weather-icon" [attr.data-condition]="current.condition" [attr.data-day]="current.isDay" aria-hidden="true">
           <span class="weather-icon__sun"></span>
@@ -25,6 +31,35 @@
         <div class="metric"><span class="metric__label">Wind / gust</span><span class="metric__value">{{ current.windSpeed | number:'1.0-1' }}<small>/ {{ current.windGust | number:'1.0-1' }} kn</small></span></div>
         <div class="metric"><span class="metric__label">Clouds · wind</span><span class="metric__value">{{ current.cloudCover | number:'1.0-0' }}<small>% · {{ cardinal(current.windDirection) }}</small></span></div>
       </div>
+
+      @if (sea(); as sea) {
+        <div class="weather__metrics weather__sea" [attr.aria-label]="'meteo.sea.title' | translate">
+          <div class="metric">
+            <span class="metric__label">{{ 'meteo.sea.waves' | translate }}</span>
+            @if (sea.waveHeight !== null) {
+              <span class="metric__value">{{ sea.waveHeight | number:'1.1-1' }}<small>m · {{ sea.waveFrom !== null ? cardinal(sea.waveFrom) : '--' }}</small></span>
+            } @else {
+              <span class="metric__value metric__value--none">{{ 'meteo.sea.no_data' | translate }}</span>
+            }
+          </div>
+          <div class="metric">
+            <span class="metric__label">{{ 'meteo.sea.period' | translate }}</span>
+            <span class="metric__value">{{ sea.wavePeriod !== null ? (sea.wavePeriod | number:'1.0-0') : '--' }}<small>s</small></span>
+          </div>
+          <div class="metric">
+            <span class="metric__label">{{ 'meteo.sea.current' | translate }}</span>
+            @if (sea.currentKnots !== null) {
+              <span class="metric__value">{{ sea.currentKnots | number:'1.1-1' }}<small>kn → {{ sea.currentTo !== null ? cardinal(sea.currentTo) : '--' }}</small></span>
+            } @else {
+              <span class="metric__value metric__value--none">{{ 'meteo.sea.no_data' | translate }}</span>
+            }
+          </div>
+          <div class="metric">
+            <span class="metric__label">{{ 'meteo.sea.source' | translate }}</span>
+            <span class="metric__value metric__value--source">{{ sea.source ?? '--' }}</span>
+          </div>
+        </div>
+      }
 
       <nav class="day-selector scroll-strip" aria-label="Select forecast day">
         @for (day of dailyForecast(); track day.date; let index = $index) {
@@ -81,7 +116,7 @@
       </div>
 
       <footer class="weather__status">
-        <span>{{ current.location }} · {{ current.usingGps ? 'GPS' : 'fallback' }}</span>
+        <span>{{ current.location }} · {{ current.pinned ? coordinates(current.latitude, current.longitude) : current.usingGps ? 'GPS' : 'fallback' }}</span>
         <span class="live-dot" [class.live-dot--stale]="result()?.state === 'stale'"></span>
         <span>{{ result()?.state }} · {{ ageLabel() }}</span>
         <button type="button" class="weather-retry" (click)="retry()">Retry</button>

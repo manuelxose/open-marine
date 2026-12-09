@@ -119,6 +119,8 @@ export class MapLibreEngineService {
   private styleInitTimer: ReturnType<typeof setTimeout> | null = null;
   private baseSource: ChartSourceConfig | null = null;
   private clickHandler: ((lngLat: [number, number]) => void) | null = null;
+  /** Clicks go to the click handler even over features (picking a point under weather layers). */
+  private rawClicks = false;
   private featureClickHandler:
     | ((event: { featureId?: string; properties?: any; layerId: string }) => void)
     | null = null;
@@ -206,7 +208,7 @@ export class MapLibreEngineService {
       return;
     }
     // Check if we clicked an interactive feature first (waypoints / AIS).
-    if (this.map && this.featureClickHandler) {
+    if (!this.rawClicks && this.map && this.featureClickHandler) {
       const environmentLayerIds = this.environment
         .interactiveLayerIds()
         .filter((id) => Boolean(this.map?.getLayer(id)));
@@ -755,6 +757,10 @@ export class MapLibreEngineService {
       return;
     }
     this.markDirty('camera');
+  }
+
+  setRawClicks(on: boolean): void {
+    this.rawClicks = on;
   }
 
   setClickHandler(handler: ((lngLat: [number, number]) => void) | null): void {

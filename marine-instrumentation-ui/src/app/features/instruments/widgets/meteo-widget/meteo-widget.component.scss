@@ -146,7 +146,7 @@
 .empty-icon { color: var(--gb-data-warn); font-size: 2.5rem; }
 
 :host(.map-variant) { height: 100%; }
-:host(.map-variant) .weather { display: grid; grid-template-columns: minmax(180px, .8fr) minmax(0, 2.2fr); grid-template-areas: 'hero metrics' 'hero days' 'summary summary' 'hours hours' 'charts charts' 'status status'; align-content: start; }
+:host(.map-variant) .weather { display: grid; grid-template-columns: minmax(180px, .8fr) minmax(0, 2.2fr); grid-template-areas: 'place place' 'hero metrics' 'hero days' 'sea sea' 'summary summary' 'hours hours' 'charts charts' 'status status'; align-content: start; }
 :host(.map-variant) .weather__hero { grid-area: hero; }
 :host(.map-variant) .weather__metrics { grid-area: metrics; }
 :host(.map-variant) .day-selector { grid-area: days; }
@@ -154,6 +154,10 @@
 :host(.map-variant) .forecast-rail--hours { grid-area: hours; }
 :host(.map-variant) .weather__charts { grid-area: charts; }
 :host(.map-variant) .weather__status { grid-area: status; }
+// After .weather__metrics: the sea row reuses its tile layout but has its own area.
+:host(.map-variant) .weather__sea { grid-area: sea; }
+// Room for the panel's close button.
+:host(.map-variant) .weather__place { grid-area: place; padding-right: 52px; }
 
 @media (max-width: 560px) {
   .weather__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -161,3 +165,6 @@
   .day-selector { grid-template-columns: repeat(7, 72px); }
   :host(.map-variant) .weather { display: flex; }
 }
+.weather__place { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: .74rem; color: var(--gb-text-muted); }
+.metric__value--none { font-size: .72rem; color: var(--gb-text-muted); }
+.metric__value--source { font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -12,6 +12,16 @@ export interface MapRouteLeg {
 }
 
 const ORDER_STORAGE_KEY = 'omi-route-order';
+const PLAN_STORAGE_KEY = 'omi-route-plan';
+
+/** Planning inputs for ETAs when not under way: boat speed and an optional future departure. */
+export interface RoutePlan {
+  speedKn: number;
+  /** ISO time; null = leave now. */
+  departure: string | null;
+}
+
+const DEFAULT_PLAN: RoutePlan = { speedKn: 5, departure: null };
 
 const arraysEqual = (left: string[], right: string[]): boolean => {
   if (left.length !== right.length) {
@@ -30,6 +40,8 @@ export class RouteService {
   private waypointsCache: MapWaypoint[] = [];
 
   readonly order$ = this.orderSubject.asObservable();
+  private readonly planSubject = new BehaviorSubject<RoutePlan>(this.restorePlan());
+  readonly plan$ = this.planSubject.asObservable();
 
   readonly orderedWaypoints$ = combineLatest([this.waypointService.waypoints$, this.order$]).pipe(
     map(([waypoints, order]) => {
@@ -103,6 +115,27 @@ export class RouteService {
       },
       error: (err) => console.error('Failed to insert waypoint', err),
     });
+  }
+
+  setPlan(patch: Partial<RoutePlan>): void {
+    const next = { ...this.planSubject.value, ...patch };
+    if (!(next.speedKn > 0 && next.speedKn <= 60)) return;
+    if (next.departure !== null && !Number.isFinite(Date.parse(next.departure))) return;
+    this.planSubject.next(next);
+    if (this.storageEnabled) localStorage.setItem(PLAN_STORAGE_KEY, JSON.stringify(next));
+  }
+
+  private restorePlan(): RoutePlan {
+    if (!this.storageEnabled) return DEFAULT_PLAN;
+    try {
+      const saved = JSON.parse(localStorage.getItem(PLAN_STORAGE_KEY) ?? 'null') as Partial<RoutePlan> | null;
+      return {
+        speedKn: typeof saved?.speedKn === 'number' && saved.speedKn > 0 && saved.speedKn <= 60 ? saved.speedKn : DEFAULT_PLAN.speedKn,
+        departure: typeof saved?.departure === 'string' && Number.isFinite(Date.parse(saved.departure)) ? saved.departure : null,
+      };
+    } catch {
+      return DEFAULT_PLAN;
+    }
   }
 
   private restoreOrder(): string[] {

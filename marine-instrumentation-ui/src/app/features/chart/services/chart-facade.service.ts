@@ -48,6 +48,8 @@ import { ChartSettingsService, type EncLayerConfig } from '../../../state/chart/
 import { WaypointService } from './waypoint.service';
 import { RouteService } from './route.service';
 import type { MapWaypoint } from './waypoint.service';
+import { legWeather, planRouteLegs, routeWeatherKey, type LegWeather } from './route-plan';
+import { WeatherApiService } from '../../../data-access/weather/weather-api.service';
 import { ChartEngineApiService, type EncRouteCheckResponse } from '../../../data-access/chart/chart-engine-api.service';
 import { VesselProfileService } from '../../../state/vessel/vessel-profile.service';
 import { encDisplaySettings, encOverzoom, type EncDisplaySettings } from '../../../data-access/chart/enc-style';
@@ -298,6 +300,7 @@ export class ChartFacadeService {
   private readonly qualityService = inject(DataQualityService);
   private readonly waypointService = inject(WaypointService);
   private readonly routeService = inject(RouteService);
+  private readonly weatherApi = inject(WeatherApiService);
   private readonly engineApi = inject(ChartEngineApiService);
   private readonly vesselProfile = inject(VesselProfileService);
   private readonly autopilotStore = inject(AutopilotStoreService);
@@ -1496,61 +1499,71 @@ export class ChartFacadeService {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
+  private readonly sogKnots$ = this.sog$.pipe(
+    map((sog) => {
+      const value = coerceNumber(sog?.value);
+      return value !== null ? metersPerSecondToKnots(value) : null;
+    }),
+  );
+
+  /** Wind and waves at the middle of each leg, at the time it is sailed. */
+  private readonly routeWeather$ = combineLatest([
+    this.tick$,
+    this.routeService.orderedWaypoints$,
+    this.sogKnots$,
+    this.routeService.plan$,
+  ]).pipe(
+    map(([, waypoints, sogKnots, plan]) => {
+      const legs = planRouteLegs(waypoints, sogKnots, plan, Date.now()).legs;
+      return { waypoints, legs, key: routeWeatherKey(waypoints, legs) };
+    }),
+    distinctUntilChanged((a, b) => a.key === b.key),
+    debounceTime(800),
+    switchMap(({ waypoints, legs }) => {
+      // shortcut: the engine samples at most 40 points per request; legs past 40 show no weather.
+      const points = legs.slice(0, 40).map((leg) => ({ latitude: leg.mid.lat, longitude: leg.mid.lon, time: new Date(leg.midMs).toISOString() }));
+      return points.length === 0
+        ? of(null)
+        : this.weatherApi.routeWeather(points).pipe(
+            map((samples) => ({ key: routeKey(waypoints), weather: samples.map(legWeather) as Array<LegWeather | undefined> })),
+            catchError(() => of(null)),
+          );
+    }),
+    startWith(null),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
   readonly routesPanelVm$ = combineLatest({
     tick: this.tick$,
     waypoints: this.routeService.orderedWaypoints$,
     activeId: this.waypointService.activeId$,
-    sog: this.sog$,
+    sogKnots: this.sogKnots$,
+    plan: this.routeService.plan$,
     safety: this.routeSafety$,
+    weather: this.routeWeather$,
   }).pipe(
-    map(({ waypoints, activeId, sog, safety }) => {
+    map(({ waypoints, activeId, sogKnots, plan, safety, weather }) => {
       const checks = legChecks(waypoints, safety);
       if (waypoints.length < 2) {
         return { routes: [] } satisfies ChartRoutesPanelVm;
       }
 
-      const sogValue = coerceNumber(sog?.value);
-      const sogKnots = sogValue !== null ? metersPerSecondToKnots(sogValue) : null;
-      let totalDistanceNm = 0;
-      let cumulativeHours = 0;
-      const now = new Date();
-
-      const legs = waypoints
-        .slice(0, -1)
-        .map((fromWaypoint, index) => {
-          const toWaypoint = waypoints[index + 1];
-          if (!toWaypoint) {
-            return null;
-          }
-          const nav = bearingDistanceNm(
-            { lat: fromWaypoint.lat, lon: fromWaypoint.lon },
-            { lat: toWaypoint.lat, lon: toWaypoint.lon },
-          );
-          totalDistanceNm += nav.distanceNm;
-
-          const legHours =
-            sogKnots !== null && sogKnots > MIN_SPEED_FOR_ETA_KTS
-              ? nav.distanceNm / sogKnots
-              : null;
-          if (legHours !== null) {
-            cumulativeHours += legHours;
-          }
-
-          const etaDate =
-            legHours !== null ? new Date(now.getTime() + cumulativeHours * 3600_000) : null;
-
-          const check = checks?.[index];
-          return {
-            from: fromWaypoint.name,
-            to: toWaypoint.name,
-            bearingDeg: nav.bearingDeg,
-            distanceNm: nav.distanceNm,
-            eta: etaDate ? formatUtcClock(etaDate).replace(' UTC', '') : '--',
-            encStatus: !check ? null : check.unsafe ? 'unsafe' : check.truncated ? 'incomplete' : 'safe',
-            minDepthM: check?.minDepthM ?? null,
-          } as const;
-        })
-        .filter((leg): leg is NonNullable<typeof leg> => !!leg);
+      const planned = planRouteLegs(waypoints, sogKnots, plan, Date.now());
+      const legWeathers = weather?.key === routeKey(waypoints) ? weather.weather : null;
+      const totalDistanceNm = planned.legs.reduce((sum, leg) => sum + leg.distanceNm, 0);
+      const legs = planned.legs.map((leg, index) => {
+        const check = checks?.[index];
+        return {
+          from: waypoints[index]!.name,
+          to: waypoints[index + 1]!.name,
+          bearingDeg: leg.bearingDeg,
+          distanceNm: leg.distanceNm,
+          eta: formatUtcClock(new Date(leg.etaMs)).replace(' UTC', ''),
+          encStatus: !check ? null : check.unsafe ? 'unsafe' : check.truncated ? 'incomplete' : 'safe',
+          minDepthM: check?.minDepthM ?? null,
+          weather: legWeathers?.[index] ?? null,
+        } as const;
+      });
 
       const route: ChartRoutesPanelVm['routes'][number] = {
         id: 'current-route',
@@ -1558,9 +1571,10 @@ export class ChartFacadeService {
         waypointCount: waypoints.length,
         totalDistanceNm,
         isActive: activeId !== null,
-        estimatedDuration: formatTtg(
-          sogKnots !== null && sogKnots > MIN_SPEED_FOR_ETA_KTS ? totalDistanceNm / sogKnots : null,
-        ),
+        estimatedDuration: formatTtg(totalDistanceNm / planned.speedKnots),
+        speedKnots: planned.speedKnots,
+        usingSog: planned.usingSog,
+        departure: plan.departure,
         encCheck: safety?.key !== routeKey(waypoints)
           ? 'pending'
           : safety.response?.coverage === 'available' ? 'done' : 'unavailable',

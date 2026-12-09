@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { PLATFORM_ID } from '@angular/core';
-import { ChartSettingsService } from './chart-settings.service';
+import { ChartSettingsService, clampViewToWeatherBounds, weatherAreaGeometry } from './chart-settings.service';
 
 describe('ChartSettingsService', () => {
   beforeEach(() => {
@@ -11,6 +11,25 @@ describe('ChartSettingsService', () => {
         { provide: PLATFORM_ID, useValue: 'browser' },
       ],
     });
+  });
+
+  it('follows the chart view for weather, clamped to 12°, until a zone is chosen', () => {
+    const service = TestBed.inject(ChartSettingsService);
+    expect(service.snapshot.weatherFollowView).toBe(true);
+
+    service.followViewBounds([-10, 40, 10, 45]);
+    expect(service.snapshot.weatherBounds).toEqual([-6, 40, 6, 45]);
+    expect(weatherAreaGeometry(service.snapshot)?.coordinates[0]?.[0]).toEqual([-6, 40]);
+
+    service.setWeatherFollowView(false);
+    const zoneBounds = service.snapshot.weatherBounds;
+    service.followViewBounds([0, 0, 1, 1]);
+    expect(service.snapshot.weatherBounds).toEqual(zoneBounds);
+  });
+
+  it('clamps a view about its centre and to the globe', () => {
+    expect(clampViewToWeatherBounds([-8.9, 42.1, -8.6, 42.3])).toEqual([-8.9, 42.1, -8.6, 42.3]);
+    expect(clampViewToWeatherBounds([170, 80, 190, 100])).toEqual([174, 84, 180, 90]);
   });
 
   it('keeps shallow <= safety <= deep whichever contour moves', () => {

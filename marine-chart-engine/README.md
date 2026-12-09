@@ -71,6 +71,7 @@ journalctl -u omi-charts -f
 - `POST /grib/download` — `{ model: 'gfs' | 'gfswave', bbox: [w,s,e,n], hours }` from NOAA NOMADS → 202 job
 - `GET /grib/jobs/:id` — download progress and result
 - `DELETE /grib/:id`
+- `POST /api/marine/route-weather` — `{ points: [{ latitude, longitude, time }] }` (1–40) → wind, waves and currents sampled at each point at its own time (route ETAs); a variable without data says why
 - `DELETE /charts/:chartId`
 - `GET /charts/:chartId/raster/{z}/{x}/{y}.png`
 - `GET /charts/:chartId/vector/{z}/{x}/{y}.pbf`
