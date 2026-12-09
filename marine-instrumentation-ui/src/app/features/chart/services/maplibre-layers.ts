@@ -13,6 +13,9 @@ import {
   LAYLINES_LAYER_ID,
   WAYPOINT_SOURCE_ID,
   WAYPOINT_LAYER_ID,
+  TIDE_STATIONS_SOURCE_ID,
+  TIDE_STATIONS_LAYER_ID,
+  TIDE_STATIONS_LABEL_LAYER_ID,
   ROUTE_SOURCE_ID,
   ROUTE_LAYER_ID,
   ROUTE_HANDLE_LAYER_ID,
@@ -468,6 +471,47 @@ export function ensureTrueWindLayer(map: maplibregl.Map): void {
         'icon-rotation-alignment': 'map',
         'icon-rotate': ['get', 'direction'],
         visibility: 'none',
+      },
+    });
+  }
+}
+
+/** Tide stations: S-52 magenta ring, filled when it is the station shown in Weather & sea. */
+export function ensureTideStationLayers(map: maplibregl.Map): void {
+  if (!map.getSource(TIDE_STATIONS_SOURCE_ID)) {
+    map.addSource(TIDE_STATIONS_SOURCE_ID, { type: 'geojson', data: EMPTY_POINTS });
+  }
+  if (!map.getLayer(TIDE_STATIONS_LAYER_ID)) {
+    map.addLayer({
+      id: TIDE_STATIONS_LAYER_ID,
+      type: 'circle',
+      source: TIDE_STATIONS_SOURCE_ID,
+      paint: {
+        'circle-radius': 6,
+        'circle-color': ['case', ['boolean', ['get', 'selected'], false], S52_COLOURS.day.CHMGD, S52_COLOURS.day.CHWHT],
+        'circle-stroke-color': S52_COLOURS.day.CHMGD,
+        'circle-stroke-width': 2,
+      },
+    });
+  }
+  if (!map.getLayer(TIDE_STATIONS_LABEL_LAYER_ID)) {
+    map.addLayer({
+      id: TIDE_STATIONS_LABEL_LAYER_ID,
+      type: 'symbol',
+      source: TIDE_STATIONS_SOURCE_ID,
+      minzoom: 8,
+      layout: {
+        'text-field': ['get', 'name'],
+        'text-size': 11,
+        'text-font': ['Noto Sans Regular'],
+        'text-offset': [0, 1.2],
+        'text-anchor': 'top',
+        'text-optional': true,
+      },
+      paint: {
+        'text-color': S52_COLOURS.day.CHMGD,
+        'text-halo-color': S52_COLOURS.day.CHWHT,
+        'text-halo-width': 1.5,
       },
     });
   }

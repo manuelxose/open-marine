@@ -109,3 +109,6 @@ export const EMPTY_LINE: FeatureCollection<LineString> = {
   type: 'FeatureCollection',
   features: [],
 };
+export const TIDE_STATIONS_SOURCE_ID = 'chart-tide-stations-source';
+export const TIDE_STATIONS_LAYER_ID = 'chart-tide-stations-layer';
+export const TIDE_STATIONS_LABEL_LAYER_ID = 'chart-tide-stations-label';

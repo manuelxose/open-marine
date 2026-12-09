@@ -28,21 +28,31 @@ export interface EnvironmentalLayerDescriptor {
   message?: string;
 }
 
-export interface TideEvent {
-  time: string;
+export interface TideStation {
+  id: string;
+  source: 'ihm' | 'noaa';
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface TideExtreme {
+  /** ISO time, UTC. */
+  at: string;
   heightMeters: number;
   type: 'high' | 'low';
 }
 
-export interface VigoTideDay {
-  portId: 29;
-  port: 'Vigo';
-  date: string;
-  timezone: 'Europe/Madrid';
+/** Tide predictions for one station over a time window (chart engine `/tides/stations/:id`). */
+export interface TideWindow {
+  station: TideStation;
+  datum: string;
+  from: string;
+  to: string;
+  extremes: TideExtreme[];
+  curve: Array<{ at: string; heightMeters: number }>;
   state: 'forecast' | 'cached' | 'stale';
   fetchedAt: string;
-  ageSeconds: number;
-  events: TideEvent[];
   attribution: string;
 }
 
@@ -73,9 +83,15 @@ export class EnvironmentApiService {
     );
   }
 
-  getVigoTides(date: string) {
-    return this.http.get<VigoTideDay>(`${this.baseUrl}/tides/vigo`, {
-      params: new HttpParams().set('date', date),
+  getTideStations(bbox: readonly number[]) {
+    return this.http.get<{ stations: TideStation[]; errors: string[] }>(`${this.baseUrl}/tides/stations`, {
+      params: new HttpParams().set('bbox', bbox.map((value) => value.toFixed(4)).join(',')),
+    });
+  }
+
+  getTideWindow(stationId: string, from: Date, hours: number) {
+    return this.http.get<TideWindow>(`${this.baseUrl}/tides/stations/${encodeURIComponent(stationId)}`, {
+      params: new HttpParams().set('from', from.toISOString()).set('hours', hours),
     });
   }
 

@@ -34,22 +34,32 @@ export interface EnvironmentalLayerDescriptor {
   message?: string;
 }
 
-export interface TideEvent {
-  time: string;
+export interface TideStation {
+  /** `ihm:<port id>` or `noaa:<station id>`. */
+  id: string;
+  source: 'ihm' | 'noaa';
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface TideExtreme {
+  /** ISO time, UTC. */
+  at: string;
   heightMeters: number;
   type: 'high' | 'low';
 }
 
-export interface TideDay {
-  portId: 29;
-  port: 'Vigo';
-  latitude: number;
-  longitude: number;
-  date: string;
-  timezone: 'Europe/Madrid';
-  state: Exclude<EnvironmentalDataState, 'forecast' | 'unavailable'> | 'forecast';
+export interface TideWindow {
+  station: TideStation;
+  /** Heights are above this datum. */
+  datum: string;
+  from: string;
+  to: string;
+  extremes: TideExtreme[];
+  /** Interpolated between extremes, every 10 minutes. */
+  curve: Array<{ at: string; heightMeters: number }>;
+  state: 'forecast' | 'cached' | 'stale';
   fetchedAt: string;
-  ageSeconds: number;
-  events: TideEvent[];
   attribution: string;
 }

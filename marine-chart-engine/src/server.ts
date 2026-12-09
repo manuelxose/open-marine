@@ -24,7 +24,7 @@ import { TileCacheService } from './services/tile-cache.service.js';
 import { XyzProxyService } from './services/xyz-proxy.service.js';
 import { WmsProxyService } from './services/wms-proxy.service.js';
 import { EnvironmentCatalogService } from './services/environment-catalog.service.js';
-import { TideService } from './services/tide.service.js';
+import { TideService, VIGO_STATION_ID } from './services/tide.service.js';
 import { EnvironmentSyncService } from './services/environment-sync.service.js';
 import { WeatherForecastService } from './services/weather-forecast.service.js';
 import { WindFieldService } from './marine-environment/infrastructure/wind-field.service.js';
@@ -164,14 +164,9 @@ const marineGeometry = new MarineGeometryService(
   registry,
   path.join(process.cwd(), 'resources', 'ria-vigo-marine-mask.geojson'),
 );
-const vigoDate = (offsetDays: number): string => {
-  const instant = new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000);
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(instant);
-};
+// Keep Vigo's next two days cached for passages offline.
 const refreshVigoTides = (): void => {
-  void Promise.allSettled([tides.getVigo(vigoDate(0)), tides.getVigo(vigoDate(1))]);
+  void tides.window(VIGO_STATION_ID, Date.now(), 48).catch(() => undefined);
 };
 const tideRefreshTimer = setInterval(refreshVigoTides, 6 * 60 * 60 * 1000);
 tideRefreshTimer.unref();
