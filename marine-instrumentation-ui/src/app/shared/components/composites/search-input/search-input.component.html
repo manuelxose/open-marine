@@ -5,6 +5,7 @@
     <input
       type="text"
       [placeholder]="placeholder"
+      [attr.aria-label]="placeholder"
       [disabled]="disabled"
       [value]="query()"
       (input)="onInput($event)"

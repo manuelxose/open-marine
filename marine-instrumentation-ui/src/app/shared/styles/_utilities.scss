@@ -99,7 +99,7 @@ button, a {
 
 // Focus-visible indicator for keyboard navigation
 :focus-visible {
-  outline: 2px solid var(--gb-accent, #4a90d9);
+  outline: 2px solid var(--gb-tick-reference);
   outline-offset: 2px;
   border-radius: inherit;
 }

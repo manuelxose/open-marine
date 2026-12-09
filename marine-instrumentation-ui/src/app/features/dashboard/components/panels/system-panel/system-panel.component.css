@@ -32,8 +32,8 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: linear-gradient(145deg, rgba(0,0,0,0.06), rgba(0,0,0,0.1));
-  border: 1px solid var(--glass-border);
+  background: var(--gb-bg-well);
+  border: 1px solid var(--gb-border-panel);
   border-radius: var(--glass-card-radius-sm);
   position: relative;
 }
@@ -58,13 +58,13 @@
 }
 
 .status-led.online {
-  background: var(--success);
+  background: var(--gb-data-good);
   box-shadow: 0 0 12px rgba(var(--gb-data-good-rgb), 0.65);
   animation: led-pulse 2s ease-in-out infinite;
 }
 
 .status-led.offline {
-  background: var(--danger);
+  background: var(--gb-data-stale);
   box-shadow: 0 0 10px rgba(var(--gb-data-stale-rgb), 0.5);
 }
 
@@ -83,7 +83,7 @@
   font-family: var(--font-family);
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--gb-text-value);
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
@@ -91,7 +91,7 @@
 .status-detail {
   font-family: var(--font-mono);
   font-size: 0.65rem;
-  color: var(--text-muted);
+  color: var(--gb-text-muted);
   letter-spacing: 0.03em;
 }
 
@@ -103,13 +103,13 @@
   gap: var(--space-1);
   overflow-y: auto;
   padding: var(--space-3);
-  background: linear-gradient(180deg, rgba(0,0,0,0.08), rgba(0,0,0,0.12));
-  border: 1px solid var(--glass-border);
+  background: var(--gb-bg-well);
+  border: 1px solid var(--gb-border-panel);
   border-radius: var(--radius-lg);
   font-family: var(--font-mono);
   font-size: 0.7rem;
   scrollbar-width: thin;
-  scrollbar-color: var(--border-default) transparent;
+  scrollbar-color: var(--gb-border-panel) transparent;
   position: relative;
 }
 
@@ -125,7 +125,7 @@
 }
 
 .log-entry {
-  color: var(--text-secondary);
+  color: var(--gb-text-unit);
   line-height: 1.5;
   padding: 2px var(--space-1);
   border-radius: var(--radius-sm);
@@ -137,23 +137,23 @@
 
 .log-entry::before {
   content: '\203A';
-  color: var(--text-muted);
+  color: var(--gb-text-muted);
   font-weight: 700;
   flex-shrink: 0;
 }
 
 .log-entry:hover {
-  background: rgba(0, 0, 0, 0.04);
+  background: var(--gb-bg-glass-active);
 }
 
 .log-entry.log-ok {
-  color: var(--success);
+  color: var(--gb-data-good);
 }
 
 .log-entry.log-warn {
-  color: var(--warn);
+  color: var(--gb-data-warn);
 }
 
 .log-entry.log-error {
-  color: var(--danger);
+  color: var(--gb-data-stale);
 }

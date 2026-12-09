@@ -25,14 +25,14 @@
 
 /* Glass tiles for critical strip cards */
 :host ::ng-deep app-instrument-card.strip-card .card {
-  background: var(--glass-bg);
+  background: var(--gb-bg-panel);
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--gb-border-panel);
   border-radius: var(--glass-card-radius-sm);
   box-shadow:
-    var(--glass-highlight),
-    var(--glass-inner-shadow),
+    var(--gb-glass-shine),
+    var(--gb-glass-shine),
     var(--glass-depth-shadow);
   padding: var(--space-3) var(--space-4);
   display: flex;
@@ -55,8 +55,8 @@
 }
 
 :host ::ng-deep app-instrument-card.strip-card .card:hover {
-  box-shadow: var(--glass-highlight), var(--glass-hover-glow), var(--shadow-lg);
-  border-color: color-mix(in srgb, var(--glass-border) 70%, var(--primary) 30%);
+  box-shadow: var(--gb-glass-shine), var(--gb-shadow-active), var(--shadow-lg);
+  border-color: color-mix(in srgb, var(--gb-border-panel) 70%, var(--gb-tick-reference) 30%);
   transform: translateY(-1px);
 }
 
@@ -64,10 +64,9 @@
   font-family: var(--font-mono);
   font-size: 1.5rem;
   font-weight: 500;
-  color: var(--text-primary);
+  color: var(--gb-text-value);
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
 }
 
 :host ::ng-deep app-instrument-card.strip-card .label {
@@ -76,7 +75,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: var(--text-tertiary);
+  color: var(--gb-text-muted);
 }
 
 /* Loading skeleton */
@@ -89,10 +88,10 @@
   width: 140px;
   height: 84px;
   border-radius: var(--glass-card-radius-sm);
-  background: linear-gradient(110deg, rgba(255,255,255,0.04), rgba(255,255,255,0.12), rgba(255,255,255,0.04));
+  background: linear-gradient(110deg, var(--gb-bg-glass), var(--gb-bg-glass-active), var(--gb-bg-glass));
   background-size: 200% 100%;
   animation: shimmer 1.4s ease infinite;
-  border: 1px solid var(--glass-border);
+  border: 1px solid var(--gb-border-panel);
   flex: 0 0 auto;
 }
 

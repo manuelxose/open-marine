@@ -41,6 +41,7 @@
   --gb-glass-blur: blur(18px) saturate(140%);
   --gb-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --gb-border-active: rgba(82, 152, 220, 0.6);
+  --gb-bg-well: rgba(0, 0, 0, 0.28); // recessed tracks and wells
 
   // --- TYPOGRAPHY & DATA ---
   --gb-text-value: #ffffff;
@@ -118,6 +119,7 @@
   --gb-glass-blur: blur(16px) saturate(160%);
   --gb-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --gb-border-active: rgba(2, 132, 199, 0.7);
+  --gb-bg-well: rgba(9, 14, 19, 0.06); // recessed tracks and wells
 
   // --- TYPOGRAPHY & DATA ---
   --gb-text-value: #090e13;
@@ -194,6 +196,7 @@
   --gb-glass-blur: blur(18px) saturate(140%);
   --gb-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --gb-border-active: rgba(96, 165, 230, 0.65);
+  --gb-bg-well: rgba(0, 0, 0, 0.24); // recessed tracks and wells
 
   // --- TYPOGRAPHY & DATA ---
   --gb-text-value: #f1f5f9;
@@ -256,6 +259,9 @@
 // must consume these (never literal colors).
 // ----------------------------------------------------------------------------
 :root {
+  // Highlight on coloured fills (bars, meters): the same in every theme.
+  --gb-sheen: rgba(255, 255, 255, 0.25);
+
   // --- Reusable widget shell structure ---
   --widget-bg: var(--gb-bg-panel);
   --widget-border: var(--gb-border-panel);
