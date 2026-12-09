@@ -243,7 +243,8 @@ test.beforeEach(async ({ page }, testInfo) => {
 });
 
 test('map popover, weather widget and rapid style changes remain stable', async ({ page }, testInfo) => {
-  test.setTimeout(75_000);
+  // Long scenario; on a cold CI `ng serve` the first test also pays for compiling the chart page.
+  test.setTimeout(150_000);
   const runtimeErrors: string[] = [];
   page.on('pageerror', (error) => runtimeErrors.push(error.message));
   page.on('console', (message) => {

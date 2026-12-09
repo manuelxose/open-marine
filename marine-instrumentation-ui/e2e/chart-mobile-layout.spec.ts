@@ -17,12 +17,7 @@ test.beforeEach(async ({ page }) => {
 test('keeps chart controls and instruments inside a phone viewport', async ({ page }) => {
   await page.goto('/chart');
   await expect(page.locator('.chart-page')).toBeVisible();
-  // Panels slide in: measure once they have settled, not mid-animation.
-  await page.waitForFunction(() => document.getAnimations()
-    .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
-    .every((animation) => animation.playState !== 'running'));
-
-  const layout = await page.evaluate(() => {
+  const measure = () => page.evaluate(() => {
     const rect = (selector: string) =>
       document.querySelector<HTMLElement>(selector)?.getBoundingClientRect().toJSON();
     const controls = document.querySelector<HTMLElement>('app-map-controls .map-controls');
@@ -36,6 +31,10 @@ test('keeps chart controls and instruments inside a phone viewport', async ({ pa
       topBarOverflow: topBar ? topBar.scrollWidth - topBar.clientWidth : null,
     };
   });
+  // Panels slide in: wait until they have arrived instead of measuring mid-animation (live data keeps
+  // short transitions running, so "no animations" never happens on the bench).
+  await expect.poll(async () => (await measure()).controls?.left ?? -1).toBeGreaterThanOrEqual(0);
+  const layout = await measure();
 
   expect(layout.controlsDirection).toBe('row');
   expect(layout.page?.height).toBeCloseTo(layout.viewport.height, 0);
