@@ -92,16 +92,17 @@ export class WmsProxyService {
     const cacheId = layersOverride ? `${providerCacheId}__${layersOverride}` : providerCacheId;
 
     // Check cache first
-    const cached = await this.cache.get(cacheId, z, x, y);
-    if (cached) {
-      if (isValidTileImage(cached.contentType, cached.data)) {
-        return { data: cached.data, contentType: cached.contentType };
-      }
+    let cached = await this.cache.get(cacheId, z, x, y);
+    if (cached && !isValidTileImage(cached.contentType, cached.data)) {
       await this.cache.delete(cacheId, z, x, y);
+      cached = null;
     }
+    if (cached && !cached.stale) return { data: cached.data, contentType: cached.contentType };
+    const stale = cached ? { data: cached.data, contentType: cached.contentType } : null;
 
     const circuitOpenUntil = Date.parse(this.providerState.get(providerId)?.circuitOpenUntil ?? '');
     if (Number.isFinite(circuitOpenUntil) && circuitOpenUntil > Date.now()) {
+      if (stale) return stale;
       throw new RemoteWmsTileError(`Remote WMS circuit is temporarily open for ${providerId}`, 503);
     }
 
@@ -109,6 +110,8 @@ export class WmsProxyService {
     const pending = this.inflight.get(requestKey);
     if (pending) return pending;
     const request = this.fetchRemoteTile(providerId, provider, cacheId, z, x, y, layersOverride)
+      // An expired tile beats no tile when the remote cannot be reached.
+      .catch((error: unknown) => { if (stale) return stale; throw error; })
       .finally(() => this.inflight.delete(requestKey));
     this.inflight.set(requestKey, request);
     return request;

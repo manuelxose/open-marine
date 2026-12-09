@@ -3479,6 +3479,68 @@
     },
     {
       "type": "library",
+      "bom-ref": "node_modules/@fontsource/jetbrains-mono",
+      "name": "@fontsource/jetbrains-mono",
+      "version": "5.3.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "OFL-1.1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "npm:lockfile:path",
+          "value": "node_modules/@fontsource/jetbrains-mono"
+        },
+        {
+          "name": "npm:resolved",
+          "value": "https://registry.npmjs.org/@fontsource/jetbrains-mono/-/jetbrains-mono-5.3.1.tgz"
+        },
+        {
+          "name": "npm:integrity",
+          "value": "sha512-3OfoLKmS/+uhTMWUhJRlrzkw/1L0fFQ76nMa6KEa4XooF2vI1h8kFIf2G7LOt9GMiYnXWHBfFKwDjrpjqy/5bQ=="
+        },
+        {
+          "name": "npm:workspace-link",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@fontsource/space-grotesk",
+      "name": "@fontsource/space-grotesk",
+      "version": "5.3.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "OFL-1.1"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "npm:lockfile:path",
+          "value": "node_modules/@fontsource/space-grotesk"
+        },
+        {
+          "name": "npm:resolved",
+          "value": "https://registry.npmjs.org/@fontsource/space-grotesk/-/space-grotesk-5.3.1.tgz"
+        },
+        {
+          "name": "npm:integrity",
+          "value": "sha512-z5zh+8Ik923J2wJy51NxiDVcGEV5PAkYCXKJ4PMle6m6A6p4nIYKdTcN+MWxxRvsQG25/8Cg3FzY7gn0V9Xsnw=="
+        },
+        {
+          "name": "npm:workspace-link",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "node_modules/@gar/promise-retry",
       "name": "@gar/promise-retry",
       "version": "1.0.3",

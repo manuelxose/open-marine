@@ -1,5 +1,6 @@
 import type { StyleSpecification } from 'maplibre-gl';
 import { buildEncCellsStyle, type EncCell, type EncDisplaySettings } from './enc-style';
+import { OSM_TILES } from './chart-engine-urls';
 import type { EngineChartSource } from './chart-engine-api.service';
 import type { PackageManifest } from './chart-remote-catalog.service';
 
@@ -32,7 +33,7 @@ const OSM_RASTER_STYLE: StyleSpecification = {
   sources: {
     'osm-raster': {
       type: 'raster',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tiles: [OSM_TILES],
       tileSize: 256,
       maxzoom: 19,
       attribution: '(c) OpenStreetMap contributors',
@@ -52,7 +53,7 @@ export const NAUTICAL_RASTER_STYLE: StyleSpecification = {
   sources: {
     'osm-base': {
       type: 'raster',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tiles: [OSM_TILES],
       tileSize: 256,
       maxzoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -286,7 +287,7 @@ export const buildEngineChartStyle = (
       sources: {
         'osm-base': {
           type: 'raster',
-          tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+          tiles: [OSM_TILES],
           tileSize: 256,
           maxzoom: 19,
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -345,7 +346,7 @@ export const buildChartPackageStyle = (
     sources: {
       'package-osm-base': {
         type: 'raster',
-        tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+        tiles: [OSM_TILES],
         tileSize: 256,
         maxzoom: 19,
         attribution: '&copy; OpenStreetMap contributors',

@@ -13,6 +13,8 @@ export interface CachedTile {
   data: Buffer;
   contentType: string;
   hit: boolean;
+  /** Older than the TTL: refresh it, but serve it when the remote cannot be reached (offline at sea). */
+  stale: boolean;
 }
 
 /**
@@ -28,7 +30,8 @@ export class TileCacheService {
   }
 
   /**
-   * Try to read a tile from cache. Returns null if not found or expired.
+   * Try to read a tile from cache. Returns null if not found; an expired tile comes back `stale` and is kept
+   * (the storage quota prunes the disk).
    */
   async get(providerId: string, z: number, x: number, y: number, ttlMsOverride?: number): Promise<CachedTile | null> {
     const filePath = this.resolveExistingTilePath(providerId, z, x, y);
@@ -46,14 +49,9 @@ export class TileCacheService {
 
     const ageMs = Date.now() - stat.mtimeMs;
     const ttlMs = ttlMsOverride ?? this.config.ttlDays * 24 * 60 * 60 * 1000;
-    if (ageMs > ttlMs) {
-      await fs.rm(filePath, { force: true }).catch(() => {});
-      return null;
-    }
-
     const data = await fs.readFile(filePath);
     const contentType = this.inferContentType(filePath);
-    return { data, contentType, hit: true };
+    return { data, contentType, hit: true, stale: ageMs > ttlMs };
   }
 
   /**

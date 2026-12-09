@@ -7,7 +7,7 @@ Open Marine is designed to run the main runtime on the Raspberry Pi. Phones, tab
 | Service | systemd unit | Port | Notes |
 |---|---|---:|---|
 | Signal K | `signalk` | 3000 | Docker Compose runtime in `signalk-runtime/` |
-| UI | `omi-ui` | deployment-specific | Serves the Angular UI |
+| UI | `omi-ui` | 4200 | Production build served by `scripts/serve-ui.mjs` (static, gzip, no compiler on the Pi) |
 | GPS | `omi-gps` | n/a | Sensor publisher |
 | IMU | `omi-imu` | n/a | Sensor publisher |
 | Wind | `omi-wind` | n/a | Sensor publisher |
@@ -56,6 +56,27 @@ CHART_ENGINE_REGISTRY_FILE=/var/lib/open-marine/charts/registry.local.json
 CHART_ENGINE_UPLOAD_MAX_MB=2048
 ```
 
+## UI Service
+
+`npm run init` builds every workspace, the UI included (`marine-instrumentation-ui/dist/marine-instrumentation-ui/browser`). `omi-ui` serves that build with `node scripts/serve-ui.mjs` (`npm run start:ui:prod`): client routes get the app shell, hashed bundles are cached for a year, `index.html` is never cached, and text files go out gzipped. After pulling a new version, rebuild and restart:
+
+```bash
+npm run build:ui && sudo systemctl restart omi-ui
+```
+
+`npm run start:ui` (`ng serve`) is for development only: it compiles on every start and uses several times the memory.
+
+## Offline at Sea
+
+Everything the chart needs to draw comes from the Pi, so the UI works with no internet on board:
+
+- Fonts are bundled in the build (Space Grotesk, JetBrains Mono, SIL OFL).
+- Map label and sounding glyphs (Noto Sans) are served by the chart engine from `chart-cache/glyphs`; it fetches the Latin ranges at start whenever it is online.
+- OpenStreetMap, OpenSeaMap and the WMS layers go through the chart engine's tile cache: an area seen online stays available. Past `CHART_ENGINE_TILE_CACHE_TTL_DAYS` (30 by default) a tile is refreshed when online and served stale when not; the storage quota prunes the disk.
+- Imported ENC, MBTiles and raster charts, GRIB files, tide predictions and the bathymetry used by weather routing are local files.
+
+Before leaving, open the chart over the passage area at the zoom levels you will use (or download a chart package) and refresh the GRIB and tides while online. Live sources (Open-Meteo, Copernicus, HF radar) need a connection; the UI shows their age.
+
 ## Browser Access
 
 Open the UI from another device using the Raspberry host, for example:
@@ -64,7 +85,11 @@ Open the UI from another device using the Raspberry host, for example:
 http://<raspberry-host>:4200
 ```
 
-The UI derives `APP_ENVIRONMENT.chartEngineApiUrl` from the same host and port `8088`, so a tablet uses `http://<raspberry-host>:8088`, not its own `localhost`.
+The UI derives `APP_ENVIRONMENT.chartEngineApiUrl` from the same host and port `8088`, so a tablet uses `http://<raspberry-host>:8088`, not its own `localhost`. Styles that name `http://localhost:8088` (tiles, glyphs) are rebound to that host in MapLibre's `transformRequest`.
+
+## Performance
+
+Measured on the production build with Chrome throttling the CPU 4× and 6× (roughly a Raspberry Pi 4/5) and software WebGL, so frame rates are a floor: the chart canvas appears in 6.2 s / 9.9 s and pans at 15 / 12 fps. A CPU profile of the pan puts about 80 % of the time in rendering and about 3 % in application code (Angular change detection about 0.5 %), so the Pi's GPU, not the app, sets the frame rate. MapLibre already caps the pixel ratio at 1.5, disables fades and keeps a small tile cache; the wind particle layer stays under its 16.7 ms CPU budget in `e2e/chart-environment.spec.ts`. Use a 1080p display (pixel ratio 1) and a USB SSD for the chart cache.
 
 ## Diagnostics
 

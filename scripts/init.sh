@@ -1108,7 +1108,7 @@ print_summary() {
   fi
   echo -e "  ${BLUE}UDP AIS:${NC}   puerto 10110"
   echo ""
-  echo -e "  ${YELLOW}UI:${NC}         npm run start:ui"
+  echo -e "  ${YELLOW}UI:${NC}         npm run start:ui:prod  (build servida; desarrollo: npm run start:ui)"
   if [[ -n "$lan_ip" ]]; then
     echo -e "  ${YELLOW}UI en red:${NC}   http://${lan_ip}:4200"
   fi

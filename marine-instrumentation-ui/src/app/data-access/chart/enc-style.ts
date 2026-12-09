@@ -1,3 +1,4 @@
+import { GLYPHS_URL, OSM_TILES } from './chart-engine-urls';
 import type {
   ExpressionSpecification,
   FilterSpecification,
@@ -14,7 +15,6 @@ import { S52_COLOURS, type S52Palette } from './s52-presentation';
  * finer cell paints an opaque mask over its M_COVR coverage before its own content.
  */
 
-const GLYPHS_URL = 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf';
 const FONT = ['Noto Sans Regular'];
 const FONT_BOLD = ['Noto Sans Bold'];
 /** Scale denominator at zoom 0 for 256 px tiles (OGC 0.28 mm pixel); MapLibre zooms use 512 px. */
@@ -320,7 +320,7 @@ export function buildEncCellsStyle(
   if (osmBase) {
     style.sources['enc-osm-base'] = {
       type: 'raster',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tiles: [OSM_TILES],
       tileSize: 256,
       maxzoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',

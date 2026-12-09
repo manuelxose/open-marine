@@ -1,4 +1,5 @@
 import * as maplibregl from 'maplibre-gl';
+import { GLYPHS_URL } from '../../../data-access/chart/chart-engine-urls';
 import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import type { IhmFeatureInfoFeature } from '../../../data-access/chart/chart-engine-api.service';
 import { s52SymbolImage, s52SymbolSpec } from '../../../data-access/chart/s52-presentation';
@@ -43,7 +44,15 @@ export interface MapLibreInitView {
   zoom: number;
   bearing?: number;
   pitch?: number;
+  /** Chart engine base URL; styles name it `http://localhost:8088`, which is wrong on a tablet. */
+  chartEngineApiUrl?: string;
 }
+
+const LOCAL_CHART_ENGINE = 'http://localhost:8088';
+
+/** Raster base maps carry no glyphs, but tide, waypoint and measurement labels need them. */
+const withGlyphs = (style: string | maplibregl.StyleSpecification): string | maplibregl.StyleSpecification =>
+  typeof style === 'string' || style.glyphs ? style : { ...style, glyphs: GLYPHS_URL };
 
 export interface ChartSourceConfig {
   id: string;
@@ -451,10 +460,15 @@ export class MapLibreEngineService {
       return;
     }
 
-    const style = this.baseSource?.style ?? DEFAULT_STYLE;
+    const style = withGlyphs(this.baseSource?.style ?? DEFAULT_STYLE);
 
     maplibregl.setWorkerUrl(new URL('assets/maplibre-gl-worker.mjs', document.baseURI).href);
+    const engineUrl = initialView.chartEngineApiUrl?.replace(/\/$/, '');
     this.map = new maplibregl.Map({
+      // One choke point for every tile, glyph and sprite request, whichever style it came from.
+      transformRequest: (url) => ({
+        url: engineUrl && url.startsWith(LOCAL_CHART_ENGINE) ? engineUrl + url.slice(LOCAL_CHART_ENGINE.length) : url,
+      }),
       container: containerEl,
       style,
       center: initialView.center,
@@ -521,7 +535,7 @@ export class MapLibreEngineService {
       return;
     }
     this.beginStyleChange();
-    this.map.setStyle(chartSourceConfig.style);
+    this.map.setStyle(withGlyphs(chartSourceConfig.style));
   }
 
   flyTo(center: [number, number], zoom?: number): void {

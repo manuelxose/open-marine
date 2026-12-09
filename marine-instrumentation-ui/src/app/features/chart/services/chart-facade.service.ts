@@ -1,3 +1,4 @@
+import { OSM_TILES } from '../../../data-access/chart/chart-engine-urls';
 import { Injectable, NgZone, inject } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import {
@@ -185,7 +186,7 @@ const DEFAULT_BASE_SOURCE: ChartSourceConfig = {
     sources: {
       'osm-raster': {
         type: 'raster',
-        tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+        tiles: [OSM_TILES],
         tileSize: 256,
         maxzoom: 19,
         attribution:
