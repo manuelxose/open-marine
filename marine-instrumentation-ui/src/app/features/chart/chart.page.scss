@@ -374,7 +374,6 @@
   transform: translateX(-50%);
   z-index: calc(var(--z-chart-panels) + 3);
   width: min(1040px, calc(100% - (var(--chart-edge-gap) * 2)));
-  height: min(420px, calc(100% - var(--chart-top-bar-height) - (var(--chart-edge-gap) * 2)));
   max-height: calc(100% - var(--chart-top-bar-height) - (var(--chart-edge-gap) * 2));
   overflow: auto;
   border: 1px solid var(--chart-overlay-border);
@@ -509,3 +508,16 @@
     max-height: calc(100% - var(--chart-top-bar-height) - var(--space-2));
   }
 }
+
+.weather-panel__pick {
+  min-height: 44px;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-3);
+  color: var(--gb-text-value);
+  background: var(--gb-bg-glass);
+  border: 1px solid var(--gb-border-panel);
+  border-radius: var(--radius-full);
+  font: inherit;
+  cursor: pointer;
+}
+.weather-panel__pick:hover { background: var(--gb-bg-glass-active); border-color: var(--gb-border-active); }

@@ -15,19 +15,7 @@
     @else if (error()) { <p class="status status--error">{{ error() }}</p> }
     @if (selectedDescriptor(); as selected) {
       @if (selected.validTimes.length > 0) {
-        <label class="timeline-label" for="environment-time">Forecast time (UTC)</label>
-        <select id="environment-time" [value]="settings.snapshot.environmentTime" (change)="setTime($event)">
-          @for (time of selected.validTimes; track time) {
-            <option [value]="time">{{ time | date: 'EEE d, HH:mm' : 'UTC' }}</option>
-          }
-        </select>
-        <div class="timeline-controls" aria-label="Forecast playback">
-          <button type="button" (click)="stepForecast(-1)" aria-label="Previous forecast frame">−1</button>
-          <button type="button" (click)="togglePlayback()" [attr.aria-pressed]="playing()">
-            {{ playing() ? 'Pause' : 'Play' }}
-          </button>
-          <button type="button" (click)="stepForecast(1)" aria-label="Next forecast frame">+1</button>
-        </div>
+        <p class="muted">{{ 'chart.timeline.panel_hint' | translate }}</p>
       }
       <p class="attribution">{{ selected.attribution }}</p>
     }
@@ -36,6 +24,10 @@
         <strong>Weather area</strong>
         <small>{{ weatherBoundsLabel() }} · adaptive grid</small>
       </div>
+      <label class="weather-area__follow">
+        <input type="checkbox" [checked]="settings.snapshot.weatherFollowView" (change)="setFollowView($event)">
+        <span>{{ 'chart.weather_area.follow_view' | translate }}</span>
+      </label>
       <label class="weather-area__field">
         <span>Saved zone</span>
         <select [value]="settings.snapshot.activeWeatherZoneId" (change)="activateZone($event)">

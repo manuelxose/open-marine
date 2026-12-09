@@ -2,14 +2,15 @@ import { ChangeDetectionStrategy, Component, ElementRef, HostBinding, Input, Vie
 import { CommonModule } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { HistoryPoint } from '../../../../core/models/datapoint.models';
-import { WeatherApiService, type WeatherDay, type WeatherHour } from '../../../../data-access/weather/weather-api.service';
+import { WeatherApiService, marineValue, type WeatherDay, type WeatherHour } from '../../../../data-access/weather/weather-api.service';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 import { GbInstrumentBezelComponent } from '../../../../shared/components/gb-instrument-bezel/gb-instrument-bezel.component';
 import { SparklineComponent } from '../../../../shared/components/sparkline/sparkline.component';
 
 @Component({
   selector: 'app-meteo-widget',
   standalone: true,
-  imports: [CommonModule, GbInstrumentBezelComponent, SparklineComponent],
+  imports: [CommonModule, GbInstrumentBezelComponent, SparklineComponent, TranslatePipe],
   templateUrl: './meteo-widget.component.html',
   styleUrls: ['./meteo-widget.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,6 +28,21 @@ export class MeteoWidgetComponent {
   readonly weather = computed(() => this.result()?.weather);
   readonly loading = computed(() => this.result() === undefined);
   readonly unavailable = computed(() => this.result()?.state === 'unavailable');
+  private readonly marine = toSignal(this.weatherApi.marine$, { initialValue: null });
+  /** Sea state and current now at the same place; null fields mean no model covers it. */
+  readonly sea = computed(() => {
+    const point = this.marine();
+    if (!point) return null;
+    const speed = marineValue(point.currents, 'speed');
+    return {
+      waveHeight: marineValue(point.waves, 'significantHeight'),
+      waveFrom: marineValue(point.waves, 'directionFrom'),
+      wavePeriod: marineValue(point.waves, 'meanPeriod'),
+      currentKnots: speed === null ? null : speed * 1.943844,
+      currentTo: marineValue(point.currents, 'directionTo'),
+      source: 'sample' in point.waves ? point.waves.sample.metadata.model : null,
+    };
+  });
 
   readonly temperatureHistory = computed<HistoryPoint[]>(() =>
     this.forecast().map((hour) => ({
@@ -104,6 +120,14 @@ export class MeteoWidgetComponent {
     if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
     event.preventDefault();
     strip.scrollLeft += event.deltaY;
+  }
+
+  useBoatPosition(): void {
+    this.weatherApi.setPoint(null);
+  }
+
+  coordinates(latitude: number, longitude: number): string {
+    return `${Math.abs(latitude).toFixed(2)}° ${latitude < 0 ? 'S' : 'N'} · ${Math.abs(longitude).toFixed(2)}° ${longitude < 0 ? 'W' : 'E'}`;
   }
 
   retry(): void {

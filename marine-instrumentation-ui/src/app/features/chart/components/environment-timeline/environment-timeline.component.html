@@ -1,0 +1,32 @@
+@if (times().length > 0) {
+  <div class="timeline" role="group" [attr.aria-label]="'chart.timeline.label' | translate">
+    <button type="button" class="timeline__now" [attr.aria-pressed]="selected() === null" (click)="now()">
+      {{ 'chart.timeline.now' | translate }}
+    </button>
+    <button type="button" (click)="step(-1)" [attr.aria-label]="'chart.timeline.previous' | translate">‹</button>
+    <button type="button" (click)="togglePlayback()" [attr.aria-pressed]="playing()"
+      [attr.aria-label]="(playing() ? 'chart.timeline.pause' : 'chart.timeline.play') | translate">
+      {{ playing() ? '❚❚' : '▶' }}
+    </button>
+    <button type="button" (click)="step(1)" [attr.aria-label]="'chart.timeline.next' | translate">›</button>
+    <input
+      type="range"
+      min="0"
+      [max]="times().length - 1"
+      step="1"
+      [value]="index() < 0 ? 0 : index()"
+      (input)="seek($event)"
+      [attr.aria-label]="'chart.timeline.label' | translate"
+      [attr.aria-valuetext]="selected() ? (selected() | date: 'EEE d HH:mm' : 'UTC') + ' UTC' : ('chart.timeline.now' | translate)"
+    />
+    <output class="timeline__time" aria-live="polite">
+      @if (selected(); as time) {
+        <strong>{{ time | date: 'EEE d HH:mm' : 'UTC' }} UTC</strong>
+        <small>{{ time | date: 'HH:mm' }} {{ 'chart.timeline.local' | translate }}</small>
+      } @else {
+        <strong>{{ 'chart.timeline.now' | translate }}</strong>
+        <small>{{ times().length }} {{ 'chart.timeline.frames' | translate }}</small>
+      }
+    </output>
+  </div>
+}

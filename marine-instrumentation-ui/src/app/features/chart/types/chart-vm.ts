@@ -161,6 +161,8 @@ export interface ChartRouteLegVm {
   /** ENC check of this leg's corridor; null until checked or without ENC coverage. */
   encStatus: 'safe' | 'unsafe' | 'incomplete' | null;
   minDepthM: number | null;
+  /** Forecast at the middle of the leg when it is sailed; null while loading or without data. */
+  weather: import('../services/route-plan').LegWeather | null;
 }
 
 export interface ChartRouteListItemVm {
@@ -172,6 +174,11 @@ export interface ChartRouteListItemVm {
   estimatedDuration: string;
   encCheck: 'pending' | 'unavailable' | 'done';
   safetyDepthM: number | null;
+  /** Speed the ETAs use, and whether it is the live SOG or the planned speed. */
+  speedKnots: number;
+  usingSog: boolean;
+  /** Planned departure (ISO), null = now. */
+  departure: string | null;
   legs: ChartRouteLegVm[];
 }
 

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { RouteService } from '../../services/route.service';
 import { CommonModule } from '@angular/common';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
@@ -54,6 +55,24 @@ export class LeftPanelComponent {
     { id: 'waypoints', label: 'Waypoints', icon: 'waypoint' },
     { id: 'routes', label: 'Routes', icon: 'route' },
   ];
+
+  private readonly routeService = inject(RouteService);
+
+  setPlanSpeed(event: Event): void {
+    this.routeService.setPlan({ speedKn: Number((event.target as HTMLInputElement).value) });
+  }
+
+  /** datetime-local works in local time without a zone; empty = leave now. */
+  setDeparture(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.routeService.setPlan({ departure: value ? new Date(value).toISOString() : null });
+  }
+
+  departureInput(iso: string | null): string {
+    if (!iso) return '';
+    const date = new Date(iso);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  }
 
   hasUnsafeLeg(route: ChartRoutesPanelVm['routes'][number]): boolean {
     return route.legs.some((leg) => leg.encStatus === 'unsafe');

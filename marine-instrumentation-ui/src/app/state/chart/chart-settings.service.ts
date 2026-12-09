@@ -109,6 +109,8 @@ export interface ChartSettings {
   weatherOpacity: number;
   environmentTime: string;
   weatherBounds: WeatherBounds;
+  /** Weather area = the chart view (up to 12° per axis) instead of the active saved zone. */
+  weatherFollowView: boolean;
   weatherZones: WeatherZone[];
   activeWeatherZoneId: string;
   showMarineSourceGrid: boolean;
@@ -118,6 +120,28 @@ export interface ChartSettings {
 }
 
 export const VIGO_ENVIRONMENT_BOUNDS: WeatherBounds = [-9.05, 42.05, -8.4, 42.4];
+const MAX_WEATHER_SPAN = 12;
+
+/** The view, shrunk about its centre to at most 12° per axis (the engine's field limit). */
+export const clampViewToWeatherBounds = ([west, south, east, north]: readonly number[]): WeatherBounds => {
+  const half = (low: number, high: number) => Math.min(high - low, MAX_WEATHER_SPAN) / 2;
+  const cx = (west! + east!) / 2;
+  const cy = (south! + north!) / 2;
+  const hx = half(west!, east!);
+  const hy = half(south!, north!);
+  return [
+    Math.max(-180, cx - hx),
+    Math.max(-90, cy - hy),
+    Math.min(180, cx + hx),
+    Math.min(90, cy + hy),
+  ].map((value) => Number(value.toFixed(4))) as WeatherBounds;
+};
+
+/** Area the weather layers are fetched for: the view when following it, else the active zone. */
+export const weatherAreaGeometry = (settings: Pick<ChartSettings, 'weatherFollowView' | 'weatherBounds' | 'weatherZones' | 'activeWeatherZoneId'>): WeatherAreaGeometry | null =>
+  settings.weatherFollowView
+    ? polygonFromBounds(settings.weatherBounds)
+    : settings.weatherZones.find((zone) => zone.id === settings.activeWeatherZoneId)?.geometry ?? null;
 export const boundsContain = (coverage: readonly number[], area: readonly number[]): boolean =>
   coverage.length === 4 &&
   area.length === 4 &&
@@ -206,6 +230,7 @@ const DEFAULT_SETTINGS: ChartSettings = {
   weatherOpacity: 0.75,
   environmentTime: 'latest',
   weatherBounds: [...VIGO_BOUNDS],
+  weatherFollowView: true,
   weatherZones: [DEFAULT_VIGO_ZONE],
   activeWeatherZoneId: DEFAULT_VIGO_ZONE.id,
   showMarineSourceGrid: false,
@@ -568,6 +593,23 @@ export class ChartSettingsService {
     this.update({ environmentTime: time || 'latest' });
   }
 
+  /** Chart view changed: the weather area follows it when that mode is on. Saved zones are untouched. */
+  followViewBounds(view: readonly number[]): void {
+    if (!this.settingsSubject.value.weatherFollowView) return;
+    const bounds = clampViewToWeatherBounds(view);
+    if (!this.validWeatherBounds(bounds)) return;
+    if (bounds.every((value, index) => value === this.settingsSubject.value.weatherBounds[index])) return;
+    this.update({ weatherBounds: bounds });
+  }
+
+  setWeatherFollowView(follow: boolean): void {
+    const current = this.settingsSubject.value;
+    const zone = current.weatherZones.find((candidate) => candidate.id === current.activeWeatherZoneId);
+    this.update(follow || !zone
+      ? { weatherFollowView: follow }
+      : { weatherFollowView: false, weatherBounds: zone.bounds });
+  }
+
   setWeatherBounds(bounds: WeatherBounds): void {
     if (!this.validWeatherBounds(bounds)) return;
     const normalized = this.normalizeWeatherBounds(bounds);
@@ -603,6 +645,7 @@ export class ChartSettingsService {
     };
     this.update({
       weatherBounds: zone.bounds,
+      weatherFollowView: false,
       weatherZones: [...this.settingsSubject.value.weatherZones, zone],
       activeWeatherZoneId: id,
     });
@@ -616,6 +659,7 @@ export class ChartSettingsService {
     this.update({
       activeWeatherZoneId: id,
       weatherBounds: selected.bounds,
+      weatherFollowView: false,
       weatherZones: current.weatherZones.map((zone) =>
         zone.id === id ? { ...zone, lastUsedAt: now } : zone,
       ),
@@ -640,6 +684,7 @@ export class ChartSettingsService {
       weatherZones: [...this.settingsSubject.value.weatherZones, zone],
       activeWeatherZoneId: zone.id,
       weatherBounds: zone.bounds,
+      weatherFollowView: false,
     });
   }
 
@@ -664,7 +709,9 @@ export class ChartSettingsService {
           )
         : weatherZones.find((zone) => zone.id === current.activeWeatherZoneId);
     if (!active) return;
-    this.update({ weatherZones, activeWeatherZoneId: active.id, weatherBounds: active.bounds });
+    this.update(current.weatherFollowView
+      ? { weatherZones, activeWeatherZoneId: active.id }
+      : { weatherZones, activeWeatherZoneId: active.id, weatherBounds: active.bounds });
   }
 
   setWeatherOpacity(opacity: number): void {
@@ -733,9 +780,15 @@ export class ChartSettingsService {
     )
       ? saved.activeWeatherZoneId!
       : normalized.weatherZones[0]!.id;
-    normalized.weatherBounds = normalized.weatherZones.find(
-      (zone) => zone.id === normalized.activeWeatherZoneId,
-    )!.bounds;
+    normalized.weatherFollowView = typeof saved.weatherFollowView === 'boolean'
+      ? saved.weatherFollowView
+      : DEFAULT_SETTINGS.weatherFollowView;
+    // Following the view keeps the last view until the map reports a new one.
+    if (!normalized.weatherFollowView) {
+      normalized.weatherBounds = normalized.weatherZones.find(
+        (zone) => zone.id === normalized.activeWeatherZoneId,
+      )!.bounds;
+    }
     normalized.ownVesselIconScale = this.clampNumber(
       saved.ownVesselIconScale,
       DEFAULT_SETTINGS.ownVesselIconScale,
