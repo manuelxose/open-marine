@@ -21,7 +21,7 @@
   &__divider {
     height: 1px;
     margin: 0 var(--space-1);
-    background: color-mix(in srgb, var(--border-default) 35%, transparent);
+    background: color-mix(in srgb, var(--gb-border-panel) 35%, transparent);
   }
 }
 
@@ -39,7 +39,7 @@
   transition: all var(--duration-fast) var(--ease-out);
 
   &:hover {
-    background: color-mix(in srgb, var(--bg-surface-secondary) 70%, transparent);
+    background: color-mix(in srgb, var(--gb-bg-glass-active) 70%, transparent);
     color: var(--gb-text-value);
   }
 

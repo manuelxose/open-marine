@@ -230,7 +230,7 @@ interface GlobalTopBarVm {
       min-width: 14px;
       height: 14px;
       background: var(--gb-data-stale);
-      color: white;
+      color: var(--gb-text-on-fill);
       font-size: 0.55rem;
       font-weight: 700;
       border-radius: 7px;

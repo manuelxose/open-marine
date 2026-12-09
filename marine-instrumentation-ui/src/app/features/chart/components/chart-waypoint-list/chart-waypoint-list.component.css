@@ -26,7 +26,7 @@
 }
 
 .panel-header:hover {
-  background: color-mix(in srgb, var(--bg-surface-secondary) 50%, transparent);
+  background: color-mix(in srgb, var(--gb-bg-glass-active) 50%, transparent);
 }
 
 .panel-title-group {
@@ -45,7 +45,7 @@
 }
 
 .panel-count {
-  background: color-mix(in srgb, var(--bg-surface-secondary) 70%, transparent);
+  background: color-mix(in srgb, var(--gb-bg-glass-active) 70%, transparent);
   color: var(--gb-text-value);
   font-size: 0.65rem;
   font-weight: 700;
@@ -78,7 +78,7 @@
 
 /* Content Area */
 .panel-content {
-  border-top: 1px solid color-mix(in srgb, var(--border-default) 40%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--gb-border-panel) 40%, transparent);
   animation: slideDown var(--duration-fast) var(--ease-out);
 }
 
@@ -101,7 +101,7 @@
 }
 
 .waypoint-list::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
+  background: var(--gb-border-active);
   border-radius: var(--radius-sm);
 }
 
@@ -113,15 +113,15 @@
   gap: var(--space-2);
   padding: var(--space-2);
   border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, var(--border-default) 40%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gb-border-panel) 40%, transparent);
   background: transparent;
   transition: border-color var(--duration-fast) var(--ease-out),
               background var(--duration-fast) var(--ease-out);
 }
 
 .waypoint-item:hover {
-  border-color: color-mix(in srgb, var(--border-default) 70%, transparent);
-  background: color-mix(in srgb, var(--bg-surface-secondary) 30%, transparent);
+  border-color: color-mix(in srgb, var(--gb-border-panel) 70%, transparent);
+  background: color-mix(in srgb, var(--gb-bg-glass-active) 30%, transparent);
 }
 
 .waypoint-item.active {
@@ -158,7 +158,7 @@
 .waypoint-select:hover,
 .waypoint-navigate:hover,
 .waypoint-delete:hover {
-  background: color-mix(in srgb, var(--bg-surface-secondary) 70%, transparent);
+  background: color-mix(in srgb, var(--gb-bg-glass-active) 70%, transparent);
   color: var(--gb-text-value);
 }
 
@@ -168,8 +168,8 @@
 }
 
 .waypoint-delete:hover {
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--gb-data-stale);
+  background: color-mix(in srgb, var(--gb-data-stale) 10%, transparent);
 }
 
 .waypoint-select.selected {
@@ -206,12 +206,11 @@
 }
 
 .waypoint-name:hover {
-  background: color-mix(in srgb, var(--bg-surface-secondary) 60%, transparent);
+  background: color-mix(in srgb, var(--gb-bg-glass-active) 60%, transparent);
 }
 
 .waypoint-name:focus {
-  outline: none;
-  background: color-mix(in srgb, var(--bg-surface-secondary) 60%, transparent);
+  background: color-mix(in srgb, var(--gb-bg-glass-active) 60%, transparent);
   border-color: var(--gb-needle-secondary);
 }
 
@@ -225,7 +224,7 @@
 /* Footer */
 .panel-footer {
   padding: var(--space-3);
-  border-top: 1px solid color-mix(in srgb, var(--border-default) 40%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--gb-border-panel) 40%, transparent);
 }
 
 .waypoint-clear {
@@ -237,7 +236,7 @@
   letter-spacing: 0.06em;
   color: var(--gb-text-muted);
   background: transparent;
-  border: 1px dashed color-mix(in srgb, var(--border-default) 60%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--gb-border-panel) 60%, transparent);
   border-radius: var(--radius-md);
   cursor: pointer;
   transition: all var(--duration-fast) var(--ease-out);
@@ -246,6 +245,6 @@
 .waypoint-clear:hover {
   border-color: var(--gb-text-muted);
   color: var(--gb-text-value);
-  background: color-mix(in srgb, var(--bg-surface-secondary) 50%, transparent);
+  background: color-mix(in srgb, var(--gb-bg-glass-active) 50%, transparent);
 }
 

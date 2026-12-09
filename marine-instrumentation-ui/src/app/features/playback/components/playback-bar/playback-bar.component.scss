@@ -3,14 +3,14 @@
   gap: 0.75rem;
   padding: 0.75rem 1rem;
   background: var(--gb-bg-bezel);
-  border: 1px solid var(--border);
+  border: 1px solid var(--gb-border-panel);
   border-radius: 12px;
   box-shadow: var(--shadow);
 }
 
 .playback-bar.playback--active {
-  border-color: color-mix(in srgb, var(--primary-500) 40%, var(--border));
-  box-shadow: 0 6px 16px rgba(var(--primary-500-rgb), 0.15);
+  border-color: color-mix(in srgb, var(--gb-tick-reference) 40%, var(--gb-border-panel));
+  box-shadow: 0 6px 16px rgba(var(--gb-needle-secondary-rgb), 0.15);
 }
 
 .playback-timeline {
@@ -36,7 +36,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   height: 100%;
-  background: var(--primary-500);
+  background: var(--gb-tick-reference);
   border-radius: 999px;
 }
 
@@ -56,20 +56,20 @@
   height: 8px;
   border-radius: 50%;
   transform: translateX(-50%);
-  background: var(--info-500);
+  background: var(--gb-needle-secondary);
   border: 2px solid var(--gb-bg-bezel);
 }
 
 .marker--alarm {
-  background: var(--danger);
+  background: var(--gb-data-stale);
 }
 
 .marker--waypoint {
-  background: var(--success);
+  background: var(--gb-data-good);
 }
 
 .marker--note {
-  background: var(--warn);
+  background: var(--gb-data-warn);
 }
 
 .timeline-labels {
@@ -100,7 +100,7 @@
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--gb-border-panel);
   background: var(--gb-bg-panel);
   color: var(--gb-text-value);
   cursor: pointer;
@@ -120,14 +120,14 @@
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background: var(--primary-500);
-  border-color: var(--primary-600);
-  color: #fff;
+  background: var(--gb-tick-reference);
+  border-color: var(--gb-tick-reference);
+  color: var(--gb-text-on-fill);
 }
 
 .play-btn:disabled {
   background: var(--gb-bg-panel);
-  border-color: var(--border);
+  border-color: var(--gb-border-panel);
   color: var(--gb-text-muted);
 }
 
@@ -136,7 +136,7 @@
   height: 36px;
   padding: 0 0.5rem;
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--gb-border-panel);
   background: var(--gb-bg-bezel);
   color: var(--gb-text-value);
   font-family: var(--font-mono);

@@ -19,7 +19,7 @@
 }
 
 .ais-item.dangerous {
-  border-left: 3px solid var(--danger);
+  border-left: 3px solid var(--gb-data-stale);
 }
 
 .ais-icon-col {
@@ -52,8 +52,8 @@
 .ais-badge {
   font-size: 0.65rem;
   font-weight: bold;
-  background-color: var(--danger);
-  color: white;
+  background-color: var(--gb-data-stale);
+  color: var(--gb-text-on-fill);
   padding: 0.1rem 0.3rem;
   border-radius: 4px;
 }
@@ -75,7 +75,7 @@
 }
 
 .text-danger {
-  color: var(--danger);
+  color: var(--gb-data-stale);
 }
 .text-primary {
   color: var(--gb-text-value);

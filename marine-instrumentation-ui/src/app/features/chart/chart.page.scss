@@ -184,7 +184,7 @@
   position: absolute;
   inset: 0;
   z-index: var(--z-chart-modals);
-  background: color-mix(in srgb, #000 28%, transparent);
+  background: color-mix(in srgb, var(--gb-bg-canvas) 40%, transparent);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
   pointer-events: auto;
@@ -272,8 +272,8 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 1px solid var(--chart-overlay-border, rgba(255, 255, 255, 0.12));
-  background: var(--chart-overlay-bg, rgba(46, 52, 64, 0.85));
+  border: 1px solid var(--chart-overlay-border);
+  background: var(--chart-overlay-bg);
   backdrop-filter: var(--chart-overlay-blur, blur(12px));
   color: var(--gb-text-value);
   font-size: 1.1rem;
@@ -282,7 +282,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--chart-overlay-shadow, 0 2px 8px rgba(0, 0, 0, 0.3));
+  box-shadow: var(--chart-overlay-shadow);
   transition: all 0.2s ease;
   pointer-events: auto;
   animation: chart-zone-enter-bottom 0.5s var(--ease-out) both;
@@ -291,11 +291,11 @@
   &:hover {
     background: color-mix(
       in srgb,
-      var(--chart-overlay-bg, rgba(46, 52, 64, 0.85)) 80%,
+      var(--chart-overlay-bg) 80%,
       white
     );
     transform: scale(1.1);
-    border-color: rgba(74, 144, 217, 0.5);
+    border-color: var(--gb-border-active);
   }
 }
 
@@ -478,7 +478,8 @@
     top: auto;
     left: var(--chart-edge-gap);
     right: var(--chart-edge-gap);
-    bottom: calc(var(--chart-edge-gap) + 88px);
+    // Above the legend/weather/fullscreen row (64px up, 44px tall).
+    bottom: calc(var(--chart-edge-gap) * 2 + 108px);
   }
 
   .chart-zone--bottom-center {

@@ -15,7 +15,7 @@
 
 .instrument-divider {
   width: 1px;
-  background: color-mix(in srgb, var(--border-default) 35%, transparent);
+  background: color-mix(in srgb, var(--gb-border-panel) 35%, transparent);
 }
 
 .instrument {
@@ -29,23 +29,23 @@
   transition: all var(--duration-fast) var(--ease-out);
 
   &:hover {
-    background: color-mix(in srgb, var(--bg-surface-secondary) 40%, transparent);
+    background: color-mix(in srgb, var(--gb-bg-glass-active) 40%, transparent);
   }
 
   &.stale {
     opacity: 0.35;
     .instrument__value {
-      color: var(--text-muted);
+      color: var(--gb-text-muted);
     }
   }
 
   &.warning {
-    background: color-mix(in srgb, var(--danger) 8%, transparent);
+    background: color-mix(in srgb, var(--gb-data-stale) 8%, transparent);
     .instrument__value {
-      color: var(--danger);
+      color: var(--gb-data-stale);
     }
     .instrument__label {
-      color: var(--danger);
+      color: var(--gb-data-stale);
       opacity: 0.7;
     }
   }
@@ -55,7 +55,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    color: var(--text-muted);
+    color: var(--gb-text-muted);
     margin-bottom: 1px;
   }
 
@@ -77,13 +77,13 @@
   &__unit {
     font-size: 0.48rem;
     font-weight: 600;
-    color: var(--text-muted);
+    color: var(--gb-text-muted);
   }
 
   &__bar {
     width: 100%;
     height: 2px;
-    background: color-mix(in srgb, var(--border-default) 30%, transparent);
+    background: color-mix(in srgb, var(--gb-border-panel) 30%, transparent);
     border-radius: 1px;
     margin-top: 2px;
     overflow: hidden;
@@ -96,9 +96,9 @@
     transition: width 0.8s var(--ease-out);
 
     &--depth {
-      background: var(--fix-color);
+      background: var(--gb-data-good);
       &.shallow {
-        background: var(--danger);
+        background: var(--gb-data-stale);
       }
     }
   }
@@ -119,18 +119,18 @@
   align-items: center;
   justify-content: center;
   width: 24px;
-  background: color-mix(in srgb, var(--bg-surface-secondary) 60%, transparent);
+  background: color-mix(in srgb, var(--gb-bg-glass-active) 60%, transparent);
   border: none;
-  border-left: 1px solid color-mix(in srgb, var(--border-default) 35%, transparent);
-  color: var(--text-muted);
+  border-left: 1px solid color-mix(in srgb, var(--gb-border-panel) 35%, transparent);
+  color: var(--gb-text-muted);
   cursor: pointer;
   transition: all var(--duration-fast) var(--ease-out);
 
   &:hover {
     background: var(--gb-needle-secondary);
-    color: white;
+    color: var(--gb-text-on-fill);
     .expand-handle__dots span {
-      background: white;
+      background: var(--gb-text-on-fill);
     }
   }
 
@@ -142,7 +142,7 @@
       width: 3px;
       height: 3px;
       border-radius: 50%;
-      background: var(--text-muted);
+      background: var(--gb-text-muted);
       transition: background var(--duration-fast);
     }
   }
@@ -166,8 +166,8 @@
   }
 
   .expand-handle {
-    flex: 0 0 32px;
-    min-width: 32px;
+    flex: 0 0 44px;
+    min-width: 44px;
     min-height: 48px;
   }
 }

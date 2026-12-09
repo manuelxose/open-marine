@@ -43,6 +43,7 @@
   border: 1px solid var(--gb-border-panel);
   color: var(--gb-text-muted);
   padding: 5px 28px 5px 10px;
+  min-height: 44px;
   border-radius: 8px;
   font-family: 'Space Grotesk', sans-serif;
   font-size: 0.75rem;
@@ -56,7 +57,6 @@
 
 .ais-filter-select:focus,
 .ais-sort-select:focus {
-  outline: none;
   border-color: var(--gb-border-active);
 }
 
@@ -65,8 +65,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.5rem 1rem;
-  background: rgba(74, 144, 217, 0.08);
-  border-bottom: 1px solid rgba(74, 144, 217, 0.2);
+  background: color-mix(in srgb, var(--gb-tick-reference) 8%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--gb-tick-reference) 20%, transparent);
 }
 
 .ais-follow-label {
@@ -90,7 +90,7 @@
   letter-spacing: 0.03em;
   border: 1px solid var(--gb-needle-secondary);
   border-radius: 8px;
-  background: rgba(74, 144, 217, 0.12);
+  background: color-mix(in srgb, var(--gb-tick-reference) 12%, transparent);
   color: var(--gb-needle-secondary);
   cursor: pointer;
   transition: background 150ms ease;
@@ -98,7 +98,7 @@
 }
 
 .ais-follow-btn:hover {
-  background: rgba(74, 144, 217, 0.25);
+  background: color-mix(in srgb, var(--gb-tick-reference) 25%, transparent);
 }
 
 .ais-list-scroll {
