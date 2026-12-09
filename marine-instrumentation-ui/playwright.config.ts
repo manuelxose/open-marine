@@ -21,6 +21,7 @@ export default defineConfig({
     command: 'npm start -- --host 127.0.0.1 --port 4300',
     url: 'http://127.0.0.1:4300',
     reuseExistingServer: true,
-    timeout: 120_000,
+    // A cold `ng serve` on a CI runner takes longer than on a dev machine.
+    timeout: 240_000,
   },
 });

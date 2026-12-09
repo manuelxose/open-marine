@@ -78,6 +78,16 @@ also drive the autopilot engine started with `AP_MOTOR_BACKEND=sim AP_SENSOR_BAC
 same `AP_API_TOKEN`. `npm run bench` starts the whole bench; data scenarios (`full-sensor`, `motor-cruise`, `low-battery`)
 run without the autopilot, whose sim publishes its own boat. See [WIND_GPS_DEMO.md](WIND_GPS_DEMO.md).
 
+The diagnostics page lists only the scenarios the bench serves. Without the bench it says so; it has
+no local scenario catalogue and writes nothing to the datapoint store. The same goes for the
+autopilot: when :3990 is unreachable or refuses a command, the UI shows the error.
+
+Two Playwright tests run against the real bench (CI job `e2e-bench`):
+`e2e/bench-instruments.spec.ts` checks that every Instruments tile shows a value under
+`full-sensor`, and `e2e/bench-autopilot.spec.ts` engages and releases the sim autopilot (and checks
+that a command without the token is refused). Locally they skip unless the bench is up;
+`OMI_E2E_REQUIRE_BENCH=1` makes a missing bench fail instead.
+
 ## Rules
 
 1. Workspaces depend only on `@omi/marine-data-contract`; never import another workspace by relative
@@ -156,10 +166,10 @@ Angular conventions: standalone components, `inject()`, signals for new code. Ex
 
 ## Known deviations (scheduled in [ROADMAP.md](ROADMAP.md))
 
-- The diagnostics page still has a mock scenario catalogue (`MOCK_SCENARIOS`) and injects samples
-  straight into the datapoint store (`injectToStore`), bypassing Signal K. Removed in M3.
-- When :3990 is unreachable the UI fakes autopilot commands locally. Removed in M3/M4.
 - 781 legacy colour literals in 69 UI files (frozen by the ratchet). Migrated in M4.
+- `e2e/chart-environment.spec.ts` › "map popover, weather widget and rapid style changes remain
+  stable" fails on the current code: the waves layer never reaches the expected state. It predates
+  M3 and stays out of CI until the weather work (M6) fixes it.
 
 ## Decisions
 

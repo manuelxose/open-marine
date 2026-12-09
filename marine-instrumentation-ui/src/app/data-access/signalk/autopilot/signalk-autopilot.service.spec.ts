@@ -12,7 +12,9 @@ describe('SignalKAutopilotService command token', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     TestBed.inject(EnvironmentStateService).updateEnv({
       signalKBaseUrl: 'http://boat:3000/signalk/v1/api',
       signalKWsUrl: 'ws://boat:3000/signalk/v1/stream',
@@ -50,5 +52,28 @@ describe('SignalKAutopilotService command token', () => {
       .expectOne(ENGAGE_URL.replace('engage', 'clearFault'))
       .flush({ error: 'autopilot token required' }, { status: 401, statusText: 'Unauthorized' });
     expect(error).toBe('autopilot token required');
+  });
+
+  it('fails an engage when the autopilot is unreachable, with status 0 and no local fake', () => {
+    let error: (Error & { status?: number }) | undefined;
+    let completed = false;
+    service
+      .engage('auto')
+      .subscribe({ error: (e) => (error = e), complete: () => (completed = true) });
+    http
+      .expectOne(ENGAGE_URL.replace('engage', 'mode'))
+      .error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+    http.expectNone(ENGAGE_URL);
+    expect(completed).toBe(false);
+    expect((error as { status?: number }).status).toBe(0);
+  });
+
+  it('keeps the HTTP status on a refused command', () => {
+    let status: number | undefined;
+    service.clearFault().subscribe({ error: (e: { status?: number }) => (status = e.status) });
+    http
+      .expectOne(ENGAGE_URL.replace('engage', 'clearFault'))
+      .flush({ error: 'autopilot token required' }, { status: 401, statusText: 'Unauthorized' });
+    expect(status).toBe(401);
   });
 });

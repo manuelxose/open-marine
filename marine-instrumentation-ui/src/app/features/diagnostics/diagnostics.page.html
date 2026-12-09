@@ -22,14 +22,6 @@
     </div>
   </header>
 
-  @if (facade.isOffline()) {
-    <div class="notice notice--info">
-      <span
-        >Modo offline: Simulación local sin servidor. Los datos se generan en el navegador.</span
-      >
-    </div>
-  }
-
   @if (facade.error()) {
     <div class="notice notice--warning">
       <span>{{ facade.error() }}</span>
