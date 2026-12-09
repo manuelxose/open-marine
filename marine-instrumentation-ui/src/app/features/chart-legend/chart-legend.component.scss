@@ -35,6 +35,7 @@
 
 .search-input {
   width: 100%;
+  min-height: 44px;
   padding: 0.5rem 2rem 0.5rem 2.25rem;
   border-radius: 6px;
   border: 1px solid var(--gb-border-panel);
@@ -44,9 +45,8 @@
   font-family: 'Space Grotesk', sans-serif;
 
   &:focus {
-    outline: none;
-    border-color: #4a90d9;
-    box-shadow: 0 0 0 2px rgba(74, 144, 217, 0.2);
+    border-color: var(--gb-tick-reference);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--gb-tick-reference) 20%, transparent);
   }
 
   &::placeholder {
@@ -100,13 +100,13 @@
   transition: all 0.15s ease;
 
   &:hover {
-    background: var(--gb-bg-glass-active, rgba(255, 255, 255, 0.04));
+    background: var(--gb-bg-glass-active);
     color: var(--gb-text-value);
   }
 
   &.active {
-    background: rgba(74, 144, 217, 0.12);
-    color: #4a90d9;
+    background: color-mix(in srgb, var(--gb-tick-reference) 12%, transparent);
+    color: var(--gb-tick-reference);
   }
 }
 
@@ -195,7 +195,7 @@
   font-size: 0.65rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #4a90d9;
+  color: var(--gb-tick-reference);
   margin-bottom: 0.15rem;
   font-family: 'Space Grotesk', sans-serif;
 }

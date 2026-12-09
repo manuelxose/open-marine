@@ -11,13 +11,13 @@
   font-family: 'Space Grotesk', sans-serif;
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--gb-text-value, #eceff4);
+  color: var(--gb-text-value);
   margin-bottom: 0.5rem;
 }
 
 .step-desc {
   font-size: 0.875rem;
-  color: var(--gb-text-muted, #7b88a0);
+  color: var(--gb-text-muted);
   line-height: 1.5;
   margin-bottom: 1.5rem;
 }
@@ -36,8 +36,8 @@
   gap: 0.75rem;
   padding: 0.5rem 0;
   font-size: 0.85rem;
-  color: var(--gb-text-value, #eceff4);
-  border-bottom: 1px solid var(--gb-border-panel, rgba(255, 255, 255, 0.06));
+  color: var(--gb-text-value);
+  border-bottom: 1px solid var(--gb-border-panel);
 }
 
 .tour-preview-list li:last-child {
@@ -50,12 +50,12 @@
 }
 
 .tour-preview-list strong {
-  color: var(--gb-accent, #4a90d9);
+  color: var(--gb-tick-reference);
 }
 
 .tour-time {
   font-size: 0.8rem;
-  color: var(--gb-text-muted, #7b88a0);
+  color: var(--gb-text-muted);
   margin-bottom: 1rem;
 }
 
@@ -64,7 +64,7 @@
 }
 
 .btn-primary {
-  background: var(--gb-accent, #4a90d9);
+  background: var(--gb-tick-reference);
   color: white;
   border: none;
   padding: 0.75rem 2rem;
@@ -86,7 +86,7 @@
   margin-top: 1rem;
   background: none;
   border: none;
-  color: var(--gb-text-muted, #7b88a0);
+  color: var(--gb-text-muted);
   font-size: 0.8rem;
   cursor: pointer;
   opacity: 0.6;

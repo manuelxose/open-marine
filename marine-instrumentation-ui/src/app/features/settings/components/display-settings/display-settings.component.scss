@@ -59,11 +59,11 @@
 }
 
 .theme-btn:hover {
-  background: var(--gb-bg-glass-active, rgba(255, 255, 255, 0.04));
+  background: var(--gb-bg-glass-active);
   color: var(--gb-text-value);
 }
 
 .theme-btn.active {
-  background: rgba(74, 144, 217, 0.15);
-  color: #4a90d9;
+  background: color-mix(in srgb, var(--gb-tick-reference) 15%, transparent);
+  color: var(--gb-tick-reference);
 }

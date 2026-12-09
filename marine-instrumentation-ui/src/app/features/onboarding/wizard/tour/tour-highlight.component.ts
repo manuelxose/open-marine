@@ -55,7 +55,7 @@ interface TooltipPos {
             class="tour-overlay-bg"
             width="100%"
             height="100%"
-            fill="rgba(0,0,0,0.7)"
+            style="fill: color-mix(in srgb, var(--gb-bg-canvas) 70%, transparent)"
             mask="url(#tour-spotlight-mask)"
           />
         </svg>

@@ -41,7 +41,7 @@
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--gb-text-value);
-  background: var(--gb-bg-glass, rgba(255, 255, 255, 0.03));
+  background: var(--gb-bg-glass);
   border: 1px solid var(--gb-border-panel);
   border-radius: 8px;
   cursor: pointer;
@@ -49,15 +49,15 @@
 }
 
 .action-btn:hover {
-  background: var(--gb-bg-glass-active, rgba(255, 255, 255, 0.06));
-  border-color: var(--gb-border-active, rgba(82, 152, 220, 0.6));
+  background: var(--gb-bg-glass-active);
+  border-color: var(--gb-border-active);
 }
 
 .action-btn--danger {
-  color: var(--gb-data-stale, #ff1744);
-  border-color: var(--gb-data-stale, #ff1744);
+  color: var(--gb-data-stale);
+  border-color: var(--gb-data-stale);
 }
 
 .action-btn--danger:hover {
-  background: rgba(255, 23, 68, 0.1);
+  background: color-mix(in srgb, var(--gb-data-stale) 10%, transparent);
 }

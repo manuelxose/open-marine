@@ -70,7 +70,7 @@
 }
 
 .alarms-toolbar__btn:hover {
-  background: var(--gb-bg-glass-active, rgba(255, 255, 255, 0.04));
+  background: var(--gb-bg-glass-active);
   color: var(--gb-text-value);
 }
 
@@ -195,7 +195,7 @@
 }
 
 .alarm-row__ack-btn:hover {
-  background: var(--gb-bg-glass-active, rgba(255, 255, 255, 0.06));
+  background: var(--gb-bg-glass-active);
 }
 
 /* ── Empty state ──────────────────────────────── */
@@ -261,7 +261,7 @@
 }
 
 .settings-preset-btn:hover {
-  border-color: var(--gb-border-active, rgba(82, 152, 220, 0.6));
+  border-color: var(--gb-border-active);
   background: var(--gb-bg-bezel);
 }
 

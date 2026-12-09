@@ -108,6 +108,7 @@ interface SectionMeta {
       background: transparent;
       text-align: left;
       white-space: nowrap;
+      min-height: 44px;
     }
 
     .settings-nav-item svg,
@@ -118,13 +119,13 @@ interface SectionMeta {
     }
 
     .settings-nav-item:hover {
-      background: var(--gb-bg-glass-active, rgba(255,255,255,0.04));
+      background: var(--gb-bg-glass-active);
       color: var(--gb-text-value);
     }
 
     .settings-nav-item.active {
-      background: rgba(74, 144, 217, 0.12);
-      color: #4a90d9;
+      background: var(--gb-alarm-info-bg);
+      color: var(--gb-tick-reference);
     }
 
     /* ── Content panel ────────────────────────────── */
@@ -201,6 +202,7 @@ interface SectionMeta {
       background: var(--gb-bg-bezel);
       border: 1px solid var(--gb-border-panel);
       color: var(--gb-text-value);
+      min-height: 44px;
       padding: 6px 28px 6px 12px;
       border-radius: 8px;
       font-family: 'Space Grotesk', sans-serif;
@@ -216,8 +218,7 @@ interface SectionMeta {
 
     .settings-select:focus,
     .settings-select:hover {
-      outline: none;
-      border-color: var(--gb-accent, #4a90d9);
+      border-color: var(--gb-tick-reference);
     }
 
     /* ── Toggle switch ────────────────────────────── */
@@ -238,8 +239,8 @@ interface SectionMeta {
     .toggle-btn:hover { border-color: var(--gb-text-muted); }
 
     .toggle-btn.active {
-      background: var(--gb-accent, #4a90d9);
-      border-color: var(--gb-accent, #4a90d9);
+      background: var(--gb-tick-reference);
+      border-color: var(--gb-tick-reference);
     }
 
     .toggle-slider {
@@ -275,9 +276,9 @@ interface SectionMeta {
     }
 
     .reset-btn:hover {
-      background: rgba(240, 99, 82, 0.06);
-      color: #f06352;
-      border-color: #f06352;
+      background: color-mix(in srgb, var(--gb-data-stale) 6%, transparent);
+      color: var(--gb-data-stale);
+      border-color: var(--gb-data-stale);
     }
 
     /* ── Mobile: stack sidebar horizontally ────────── */
@@ -300,6 +301,7 @@ interface SectionMeta {
       .settings-sidebar__section-label { display: none; }
 
       .settings-nav-item {
+        flex-shrink: 0;
         font-size: 0.7rem;
         padding: 6px 10px;
       }

@@ -262,20 +262,8 @@ export class OscilloscopeComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private drawBackground(ctx: CanvasRenderingContext2D, w: number, h: number): void {
-    // Deep CRT background — slightly green-tinted dark
-    const bgGrad = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.7);
-    bgGrad.addColorStop(0, '#0a1a10');
-    bgGrad.addColorStop(0.5, '#051008');
-    bgGrad.addColorStop(1, '#020804');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, w, h);
-
-    // Subtle scanline effect
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.03)';
-    const scanlineH = 2;
-    for (let y = 0; y < h; y += scanlineH * 2) {
-      ctx.fillRect(0, y, w, scanlineH);
-    }
+    // Transparent: the glass panel behind is the background in every theme.
+    ctx.clearRect(0, 0, w, h);
   }
 
   private drawGraticule(ctx: CanvasRenderingContext2D, w: number, h: number): void {
@@ -289,7 +277,7 @@ export class OscilloscopeComponent implements OnInit, OnChanges, OnDestroy {
     const rows = this.vertDivisions;
 
     // Draw minor grid (quarter-squares)
-    ctx.strokeStyle = 'rgba(0, 255, 65, 0.06)';
+    ctx.strokeStyle = this.resolveColor('var(--gb-tick-minor)');
     ctx.lineWidth = 0.5;
     const minorCols = cols * 5; // 5 minor ticks per major
     const minorRows = rows * 5;
@@ -308,10 +296,8 @@ export class OscilloscopeComponent implements OnInit, OnChanges, OnDestroy {
     ctx.stroke();
 
     // Draw major grid with brighter glow
-    ctx.strokeStyle = 'rgba(0, 255, 65, 0.18)';
+    ctx.strokeStyle = this.resolveColor('var(--gb-tick-major)');
     ctx.lineWidth = 1;
-    ctx.shadowColor = 'rgba(0, 255, 65, 0.25)';
-    ctx.shadowBlur = 3;
 
     ctx.beginPath();
     for (let i = 0; i <= cols; i++) {
@@ -327,9 +313,8 @@ export class OscilloscopeComponent implements OnInit, OnChanges, OnDestroy {
     ctx.stroke();
 
     // Center crosshair — slightly brighter
-    ctx.shadowBlur = 5;
-    ctx.shadowColor = 'rgba(0, 255, 65, 0.4)';
-    ctx.strokeStyle = 'rgba(0, 255, 65, 0.3)';
+    ctx.strokeStyle = this.resolveColor('var(--gb-tick-reference)');
+    ctx.globalAlpha = 0.6;
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 8]);
     const cx = marginX + plotW / 2;
@@ -342,17 +327,10 @@ export class OscilloscopeComponent implements OnInit, OnChanges, OnDestroy {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Reset shadow
-    ctx.shadowBlur = 0;
-    ctx.shadowColor = 'transparent';
-
-    // Frame border with glow
-    ctx.strokeStyle = 'rgba(0, 255, 65, 0.3)';
+    // Frame border
     ctx.lineWidth = 1.5;
-    ctx.shadowColor = 'rgba(0, 255, 65, 0.4)';
-    ctx.shadowBlur = 6;
     ctx.strokeRect(marginX, marginY, plotW, plotH);
-    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
   }
 
   private drawTraces(ctx: CanvasRenderingContext2D, w: number, h: number): void {
@@ -539,18 +517,11 @@ export class OscilloscopeComponent implements OnInit, OnChanges, OnDestroy {
    */
   private resolveColor(raw: string): string {
     if (!raw.startsWith('var(')) return raw;
-
-    try {
-      const el = this.canvasRef?.nativeElement;
-      if (el) {
-        const varName = raw.slice(4, -1).trim();
-        const resolved = getComputedStyle(el).getPropertyValue(varName).trim();
-        if (resolved) return resolved;
-      }
-    } catch {
-      // fall through to fallback
-    }
-    return '#00ff41'; // fallback phosphor green
+    const el = this.canvasRef?.nativeElement;
+    if (!el) return 'transparent';
+    const style = getComputedStyle(el);
+    // An undefined token falls back to the theme's text colour, never a fixed hue.
+    return style.getPropertyValue(raw.slice(4, -1).trim()).trim() || style.color;
   }
 
   private hexToRgba(hex: string, alpha: number): string {
@@ -559,7 +530,7 @@ export class OscilloscopeComponent implements OnInit, OnChanges, OnDestroy {
 
     // Parse hex
     const match = resolved.match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
-    if (!match) return `rgba(0, 255, 65, ${alpha})`;
+    if (!match) return resolved; // rgb()/named colours: alpha comes from globalAlpha
 
     const r = parseInt(match[1]!, 16);
     const g = parseInt(match[2]!, 16);

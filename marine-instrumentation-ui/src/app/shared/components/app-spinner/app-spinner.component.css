@@ -33,9 +33,9 @@
 .size-xl { width: 5rem; height: 5rem; }     /* 80px */
 
 /* Colors */
-.color-primary { color: var(--primary-500); }
+.color-primary { color: var(--gb-tick-reference); }
 .color-secondary { color: var(--gb-tick-reference); }
-.color-white { color: #ffffff; }
+.color-white { color: var(--gb-text-on-fill); }
 .color-current { color: currentColor; }
 
 @keyframes spinner-spin {

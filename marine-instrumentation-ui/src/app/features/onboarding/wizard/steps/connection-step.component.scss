@@ -10,7 +10,7 @@
   font-family: 'Space Grotesk', sans-serif;
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--gb-text-value, #eceff4);
+  color: var(--gb-text-value);
   margin-bottom: 1.5rem;
 }
 
@@ -24,7 +24,7 @@
   font-family: 'Space Grotesk', sans-serif;
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--gb-text-muted, #7b88a0);
+  color: var(--gb-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   margin-bottom: 0.5rem;
@@ -32,9 +32,9 @@
 
 .conn-input {
   width: 100%;
-  background: var(--gb-bg-bezel, #1e2231);
-  border: 1px solid var(--gb-border-panel, rgba(255, 255, 255, 0.08));
-  color: var(--gb-text-value, #eceff4);
+  background: var(--gb-bg-bezel);
+  border: 1px solid var(--gb-border-panel);
+  color: var(--gb-text-value);
   padding: 0.6rem 1rem;
   border-radius: 10px;
   font-family: 'JetBrains Mono', monospace;
@@ -44,14 +44,13 @@
 }
 
 .conn-input:focus {
-  outline: none;
-  border-color: var(--gb-accent, #4a90d9);
+  border-color: var(--gb-tick-reference);
 }
 
 .conn-status {
   width: 100%;
-  background: var(--gb-bg-panel, #1e2231);
-  border: 1px solid var(--gb-border-panel, rgba(255, 255, 255, 0.08));
+  background: var(--gb-bg-panel);
+  border: 1px solid var(--gb-border-panel);
   border-radius: 12px;
   padding: 1rem;
   margin-bottom: 1rem;
@@ -69,27 +68,27 @@
   gap: 0.5rem;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.8rem;
-  color: #f06352;
+  color: var(--gb-data-stale);
 }
 
 .status-indicator.connected {
-  color: #22c55e;
+  color: var(--gb-data-good);
 }
 
 .status-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #f06352;
+  background: var(--gb-data-stale);
 }
 
 .status-indicator.connected .status-dot {
-  background: #22c55e;
+  background: var(--gb-data-good);
 }
 
 .conn-hint {
   font-size: 0.8rem;
-  color: var(--gb-text-muted, #7b88a0);
+  color: var(--gb-text-muted);
   text-align: center;
   line-height: 1.4;
   margin-bottom: 1rem;
@@ -102,7 +101,7 @@
 }
 
 .btn-primary {
-  background: var(--gb-accent, #4a90d9);
+  background: var(--gb-tick-reference);
   color: white;
   border: none;
   padding: 0.75rem 2rem;
@@ -122,8 +121,8 @@
 
 .btn-secondary {
   background: transparent;
-  color: var(--gb-text-muted, #7b88a0);
-  border: 1px solid var(--gb-border-panel, rgba(255, 255, 255, 0.08));
+  color: var(--gb-text-muted);
+  border: 1px solid var(--gb-border-panel);
   padding: 0.75rem 1.5rem;
   border-radius: 12px;
   font-family: 'Space Grotesk', sans-serif;
@@ -133,6 +132,6 @@
 }
 
 .btn-secondary:hover {
-  border-color: var(--gb-text-muted, #7b88a0);
-  color: var(--gb-text-value, #eceff4);
+  border-color: var(--gb-text-muted);
+  color: var(--gb-text-value);
 }

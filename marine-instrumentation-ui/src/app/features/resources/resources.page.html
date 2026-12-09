@@ -2,7 +2,7 @@
   <header class="page-header">
     <h1>{{ 'nav.resources' | translate }}</h1>
     <div class="header-actions">
-      <app-button variant="ghost" (click)="showGuide = !showGuide" title="Info">
+      <app-button variant="ghost" (click)="showGuide = !showGuide" title="Info" ariaLabel="Info">
         <app-icon name="info" size="18"></app-icon>
       </app-button>
       @if (viewMode === 'list') {
@@ -94,14 +94,14 @@
                       <app-button
                         variant="ghost"
                         (click)="facade.navigateToWaypoint(wp.id)"
-                        title="Navigate"
+                        title="Navigate" ariaLabel="Navigate to waypoint"
                       >
                         <app-icon name="compass" size="16"></app-icon>
                       </app-button>
                       <app-button
                         variant="ghost"
                         (click)="facade.deleteWaypoint(wp.id)"
-                        title="Delete"
+                        title="Delete" ariaLabel="Delete waypoint"
                       >
                         <app-icon name="trash" size="16"></app-icon>
                       </app-button>
@@ -158,17 +158,17 @@
                       <app-button
                         variant="ghost"
                         (click)="facade.navigateToRoute(route.id)"
-                        title="Navigate"
+                        title="Navigate" ariaLabel="Navigate to route"
                       >
                         <app-icon name="compass" size="16"></app-icon>
                       </app-button>
-                      <app-button variant="ghost" (click)="startEditRoute(route)" title="Edit">
+                      <app-button variant="ghost" (click)="startEditRoute(route)" title="Edit" ariaLabel="Edit route">
                         <app-icon name="edit" size="16"></app-icon>
                       </app-button>
                       <app-button
                         variant="ghost"
                         (click)="facade.deleteRoute(route.id)"
-                        title="Delete"
+                        title="Delete" ariaLabel="Delete route"
                       >
                         <app-icon name="trash" size="16"></app-icon>
                       </app-button>
@@ -307,7 +307,7 @@
                     <app-button
                       variant="ghost"
                       (click)="facade.deleteTrack(track.id)"
-                      title="Delete"
+                      title="Delete" ariaLabel="Delete track"
                     >
                       <app-icon name="trash" size="16"></app-icon>
                     </app-button>

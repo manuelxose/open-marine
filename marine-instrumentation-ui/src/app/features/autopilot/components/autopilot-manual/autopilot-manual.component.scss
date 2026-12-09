@@ -6,7 +6,7 @@
   align-items: stretch;
   justify-content: center;
   padding: var(--space-3);
-  background: var(--overlay-backdrop, rgba(0, 0, 0, 0.6));
+  background: var(--overlay-backdrop);
   backdrop-filter: blur(3px);
 }
 .man__box {

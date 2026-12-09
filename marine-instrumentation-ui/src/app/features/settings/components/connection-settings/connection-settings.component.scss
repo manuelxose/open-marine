@@ -39,9 +39,9 @@
   padding: 1px 4px;
   font-size: 0.7rem;
   font-family: 'JetBrains Mono', monospace;
-  background: var(--gb-bg-glass, rgba(255, 255, 255, 0.03));
+  background: var(--gb-bg-glass);
   border-radius: 3px;
-  color: var(--gb-needle-secondary, #4a90d9);
+  color: var(--gb-needle-secondary);
 }
 
 .input-action-group {
@@ -57,7 +57,6 @@
   background: var(--gb-bg-bezel);
   border: 1px solid var(--gb-border-panel);
   border-radius: 8px;
-  outline: none;
   font-family: 'JetBrains Mono', monospace;
   transition: border-color 150ms ease;
 }
@@ -67,7 +66,7 @@
 }
 
 .setting-input:focus {
-  border-color: var(--gb-border-active, rgba(82, 152, 220, 0.6));
+  border-color: var(--gb-border-active);
 }
 
 .action-btn {
@@ -77,7 +76,7 @@
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--gb-text-value);
-  background: var(--gb-bg-glass, rgba(255, 255, 255, 0.03));
+  background: var(--gb-bg-glass);
   border: 1px solid var(--gb-border-panel);
   border-radius: 8px;
   cursor: pointer;
@@ -86,8 +85,8 @@
 }
 
 .action-btn:hover {
-  background: var(--gb-bg-glass-active, rgba(255, 255, 255, 0.06));
-  border-color: var(--gb-border-active, rgba(82, 152, 220, 0.6));
+  background: var(--gb-bg-glass-active);
+  border-color: var(--gb-border-active);
 }
 
 .action-btn:disabled {

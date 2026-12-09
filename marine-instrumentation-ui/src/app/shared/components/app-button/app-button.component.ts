@@ -18,6 +18,7 @@ export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
       [class.btn-loading]="loading"
       [class.btn-full-width]="fullWidth"
       [disabled]="disabled || loading"
+      [attr.aria-label]="ariaLabel || null"
       (click)="onClick($event)"
     >
       @if (loading) {
@@ -50,6 +51,8 @@ export class AppButtonComponent {
   @Input() iconLeft?: IconName;
   @Input() iconRight?: IconName;
   @Input() label?: string;
+  /** Accessible name for icon-only buttons. */
+  @Input() ariaLabel?: string;
   @Input() loadingLabel?: string;
 
   @Output() action = new EventEmitter<Event>();

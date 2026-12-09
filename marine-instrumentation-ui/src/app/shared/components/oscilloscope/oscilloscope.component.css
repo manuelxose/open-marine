@@ -16,10 +16,10 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--gb-bg-bezel, #0b1116);
-  border: 1px solid var(--gb-border-panel, rgba(82, 102, 122, 0.35));
+  background: var(--gb-bg-bezel);
+  border: 1px solid var(--gb-border-panel);
   border-radius: var(--radius-lg, 12px);
-  box-shadow: var(--gb-shadow-instrument, inset 0 2px 8px rgba(0, 0, 0, 0.6));
+  box-shadow: var(--gb-shadow-instrument);
   overflow: hidden;
   position: relative;
 }
@@ -32,7 +32,7 @@
   left: 10%;
   right: 10%;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+  background: linear-gradient(90deg, transparent, var(--gb-bg-glass-active), transparent);
   z-index: 2;
   pointer-events: none;
 }
@@ -43,13 +43,13 @@
   align-items: center;
   justify-content: space-between;
   padding: 6px 14px;
-  background: var(--gb-bg-glass, rgba(255, 255, 255, 0.03));
-  border-bottom: 1px solid var(--gb-border-panel, rgba(82, 102, 122, 0.2));
+  background: var(--gb-bg-glass);
+  border-bottom: 1px solid var(--gb-border-panel);
   z-index: 1;
 }
 
 .scope-label {
-  color: var(--gb-text-muted, #687d97);
+  color: var(--gb-text-muted);
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 0.6rem;
   font-weight: 700;
@@ -65,7 +65,7 @@
   font-size: 0.55rem;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: var(--gb-text-muted, #687d97);
+  color: var(--gb-text-muted);
 }
 
 .scope-status-dot {
@@ -76,20 +76,20 @@
 }
 
 .scope-status--live {
-  color: var(--gb-data-good, #00e676);
+  color: var(--gb-data-good);
 }
 
 .scope-status--live .scope-status-dot {
   animation: scope-pulse 1.5s ease-in-out infinite;
-  box-shadow: 0 0 6px var(--gb-data-good, #00e676);
+  box-shadow: 0 0 6px var(--gb-data-good);
 }
 
 .scope-status--frozen {
-  color: var(--gb-data-warn, #ffea00);
+  color: var(--gb-data-warn);
 }
 
 .scope-status--frozen .scope-status-dot {
-  box-shadow: 0 0 4px var(--gb-data-warn, #ffea00);
+  box-shadow: 0 0 4px var(--gb-data-warn);
 }
 
 @keyframes scope-pulse {
@@ -107,9 +107,9 @@
   flex: 1;
   position: relative;
   min-height: 0;
-  background: #020804;
+  background: var(--gb-bg-well);
   /* Inner shadow — sunken display */
-  box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--shadow-inner);
   overflow: hidden;
 }
 
@@ -138,8 +138,8 @@
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  background: rgba(0, 0, 0, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--gb-bg-canvas) 70%, transparent);
+  border: 1px solid var(--gb-bg-glass-active);
   border-radius: 4px;
   backdrop-filter: blur(4px);
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
@@ -154,19 +154,19 @@
 }
 
 .scope-legend-label {
-  color: var(--gb-text-muted, #687d97);
+  color: var(--gb-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
 .scope-legend-value {
-  color: var(--gb-text-value, #fff);
+  color: var(--gb-text-value);
   font-weight: 600;
   margin-left: 2px;
 }
 
 .scope-legend-value small {
-  color: var(--gb-text-unit, #8ba4bc);
+  color: var(--gb-text-unit);
   font-weight: 400;
   margin-left: 2px;
   font-size: 0.55rem;
@@ -178,24 +178,24 @@
   align-items: center;
   justify-content: space-between;
   padding: 4px 14px;
-  background: var(--gb-bg-glass, rgba(255, 255, 255, 0.03));
-  border-top: 1px solid var(--gb-border-panel, rgba(82, 102, 122, 0.2));
+  background: var(--gb-bg-glass);
+  border-top: 1px solid var(--gb-border-panel);
   font-family: var(--font-mono, 'JetBrains Mono', monospace);
   font-size: 0.55rem;
-  color: var(--gb-text-muted, #687d97);
+  color: var(--gb-text-muted);
   letter-spacing: 0.06em;
 }
 
 .scope-timebase {
-  color: var(--gb-text-unit, #8ba4bc);
+  color: var(--gb-text-unit);
 }
 
 .scope-divisions {
-  color: var(--gb-text-muted, #687d97);
+  color: var(--gb-text-muted);
 }
 
 .scope-samplerate {
-  color: var(--gb-text-muted, #687d97);
+  color: var(--gb-text-muted);
 }
 
 /* ── Paused state overlay ── */
@@ -208,8 +208,8 @@
   font-size: 0.55rem;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: var(--gb-data-warn, #ffea00);
+  color: var(--gb-data-warn);
   pointer-events: none;
   z-index: 2;
-  text-shadow: 0 0 8px rgba(255, 234, 0, 0.5);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--gb-data-warn) 50%, transparent);
 }

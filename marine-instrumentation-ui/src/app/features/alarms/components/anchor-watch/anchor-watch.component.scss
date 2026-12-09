@@ -4,8 +4,8 @@
 }
 
 .anchor-watch-card {
-  background: var(--panel-bg, var(--gb-bg-bezel));
-  border: 1px solid var(--panel-border, var(--border));
+  background: var(--gb-bg-panel, var(--gb-bg-bezel));
+  border: 1px solid var(--gb-border-panel, var(--gb-border-panel));
   border-radius: var(--radius, 12px);
   padding: 16px;
   display: flex;
@@ -40,13 +40,13 @@
   text-transform: uppercase;
 
   &.active {
-    background: color-mix(in srgb, var(--success) 20%, transparent);
-    color: var(--success);
+    background: color-mix(in srgb, var(--gb-data-good) 20%, transparent);
+    color: var(--gb-data-good);
   }
 
   &.alert {
-    background: color-mix(in srgb, var(--danger) 22%, transparent);
-    color: var(--danger);
+    background: color-mix(in srgb, var(--gb-data-stale) 22%, transparent);
+    color: var(--gb-data-stale);
     animation: pulse-red 1s infinite;
   }
 }
@@ -61,7 +61,7 @@
   width: 120px;
   height: 120px;
   border-radius: 50%;
-  border: 2px dashed color-mix(in srgb, var(--panel-border) 60%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--gb-border-panel) 60%, transparent);
   position: relative;
   display: flex;
   align-items: center;
@@ -69,8 +69,8 @@
   background: color-mix(in srgb, var(--gb-bg-panel) 70%, transparent);
 
   &.active {
-    border-color: color-mix(in srgb, var(--success) 60%, var(--panel-border));
-    background: radial-gradient(circle, color-mix(in srgb, var(--success) 14%, transparent) 0%, transparent 70%);
+    border-color: color-mix(in srgb, var(--gb-data-good) 60%, var(--gb-border-panel));
+    background: radial-gradient(circle, color-mix(in srgb, var(--gb-data-good) 14%, transparent) 0%, transparent 70%);
   }
 
   .anchor-center {
@@ -96,7 +96,7 @@
     padding: 12px;
     border-radius: 10px;
     text-align: center;
-    border: 1px solid var(--panel-border);
+    border: 1px solid var(--gb-border-panel);
 
     label {
       font-size: 0.65rem;
@@ -122,7 +122,7 @@
 }
 
 @keyframes pulse-red {
-  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
-  70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--gb-data-stale) 35%, transparent); }
+  70% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--gb-data-stale) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--gb-data-stale) 0%, transparent); }
 }

@@ -172,9 +172,11 @@ Angular conventions: standalone components, `inject()`, signals for new code. Ex
 
 ## Known deviations (scheduled in [ROADMAP.md](ROADMAP.md))
 
-- 666 legacy colour literals in 50 UI files (frozen by the ratchet). Migrated in M4d–M4e; the shell,
-  dashboard, instruments (M4b) and chart overlays (M4c) have none. MapLibre paint and canvas colours
-  (`features/chart/services/`, `enc-style.ts`) are the documented exception until M5.
+- 397 colour literals left in 14 UI files (frozen by the ratchet), none in stylesheets since M4d. They
+  are MapLibre paint and the legend swatches (`features/chart/services/`, `enc-style.ts`,
+  `chart-legend-data.ts`, `chart-vessel-types.ts`), replaced by S-52 palettes in M5, plus three
+  user-data defaults (waypoint/resource colour, vessel safety colour) that a colour input needs as hex.
+  Canvas code (sparkline, oscilloscope, uPlot) reads `--gb-*` at draw time.
 - `e2e/chart-environment.spec.ts` › "map popover, weather widget and rapid style changes remain
   stable" fails on the current code: the waves layer never reaches the expected state. It predates
   M3 and stays out of CI until the weather work (M6) fixes it.

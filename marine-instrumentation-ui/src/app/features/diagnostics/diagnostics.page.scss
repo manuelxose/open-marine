@@ -164,7 +164,7 @@ button {
 }
 
 .notice button {
-  min-height: 32px;
+  min-height: 44px;
   border: 1px solid currentColor;
   color: inherit;
   background: transparent;
@@ -387,7 +387,7 @@ button {
 .parameter-grid input,
 .parameter-grid select {
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 var(--space-2);
   color: var(--gb-text-value);
   background: var(--gb-bg-face);
@@ -935,7 +935,7 @@ button {
 .view-mode-toggle button.active {
   background: var(--gb-tick-reference);
   color: var(--gb-bg-canvas);
-  box-shadow: 0 0 10px rgba(74, 144, 217, 0.3);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--gb-tick-reference) 30%, transparent);
 }
 
 /* ── Scope panel (oscilloscope container) ── */
@@ -1009,7 +1009,6 @@ button {
 }
 
 .data-toolbar input:focus {
-  outline: none;
   border-color: var(--gb-border-active);
 }
 

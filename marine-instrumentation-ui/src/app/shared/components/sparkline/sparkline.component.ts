@@ -262,23 +262,18 @@ export class SparklineComponent implements OnChanges, OnInit, OnDestroy {
 
   // ── Color utilities ──
 
-  private resolveColor(color: string): string {
-    if (!color.startsWith('var(')) return color;
-    try {
-      const el = this.scopeCanvasRef?.nativeElement;
-      if (el) {
-        const resolved = getComputedStyle(el).getPropertyValue(color.slice(4, -1).trim()).trim();
-        if (resolved) return resolved;
-      }
-    } catch {
-      /* ignore */
-    }
-    return '#4a90d9'; // fallback blue
+  private resolveColor(raw: string): string {
+    if (!raw.startsWith('var(')) return raw;
+    const el = this.scopeCanvasRef?.nativeElement;
+    if (!el) return 'transparent';
+    const style = getComputedStyle(el);
+    // An undefined token falls back to the theme's text colour, never a fixed hue.
+    return style.getPropertyValue(raw.slice(4, -1).trim()).trim() || style.color;
   }
 
   private hexToRgba(hex: string, alpha: number): string {
     const match = hex.match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
-    if (!match) return `rgba(74, 144, 217, ${alpha})`;
+    if (!match) return hex;
     return `rgba(${parseInt(match[1]!, 16)}, ${parseInt(match[2]!, 16)}, ${parseInt(match[3]!, 16)}, ${alpha})`;
   }
 }

@@ -263,6 +263,8 @@
   --gb-sheen: rgba(255, 255, 255, 0.25);
   // Text on saturated fills (primary buttons, alarm surfaces): white in every theme.
   --gb-text-on-fill: #ffffff;
+  // Text on amber/yellow fills: dark in every theme (white on day amber is ~2.9:1).
+  --gb-text-on-warn: #11161c;
   // Man overboard: full-screen red in every theme, night included (red keeps dark adaptation).
   --gb-mob: #c80000;
   --gb-mob-bright: #dc0000;
