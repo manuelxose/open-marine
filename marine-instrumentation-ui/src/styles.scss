@@ -51,7 +51,8 @@
     border: 1px solid var(--chart-overlay-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--chart-overlay-shadow);
-    backdrop-filter: blur(var(--chart-overlay-blur));
+    backdrop-filter: var(--chart-overlay-blur);
+    -webkit-backdrop-filter: var(--chart-overlay-blur);
   }
 
   .maplibregl-popup-close-button {

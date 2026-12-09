@@ -161,9 +161,23 @@
   opacity: 0.3;
 }
 
-/* ── Compact overrides ──────────────────────── */
+/* ── Compact: readout inside an instrument card (the card owns title + glass) ── */
+.instrument-tile--compact {
+  justify-content: center;
+  height: 100%;
+}
+
+.instrument-tile--compact .instrument-tile__value-group {
+  align-self: center;
+}
+
 .instrument-tile--compact .instrument-tile__value {
-  font-size: 1rem;
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  font-weight: 600;
+}
+
+.instrument-tile--compact .instrument-tile__unit {
+  font-size: 0.75rem;
 }
 
 .instrument-tile--compact .instrument-tile__label {

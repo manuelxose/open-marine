@@ -32,14 +32,14 @@ Every npm script below was executed on this workstation while consolidating the 
 
 | Command | What it does | Status |
 |---|---|---|
-| `npm run build` | Builds all 7 workspaces (contract, gateway, simulation, UI, autopilot, charts, tile server) | PASS, exit 0 |
-| `npm test` | Runs `scripts/run-tests.mjs`: every workspace that has tests, honest 0/1 exit | PASS, exit 0 (7/7 workspaces) |
+| `npm run build` | Builds all 6 workspaces (contract, gateway, simulation, UI, autopilot, charts) | PASS, exit 0 |
+| `npm test` | Runs `scripts/run-tests.mjs`: every workspace that has tests, honest 0/1 exit | PASS, exit 0 (5 workspaces with tests + gateway declared `test:no-tests`) |
 | `npm run test:all` | Same harness, used by `npm test` | PASS, exit 0 |
 | `npm run test:contract` | `@omi/marine-data-contract` vitest suite | PASS, exit 0 (3 tests) |
-| `npm run test:gateway` | `marine-sensor-gateway` IMU/GPS Signal K tests | PASS, exit 0 (7 tests) |
+| `npm run test:gateway` | `marine-sensor-gateway` (AIS forwarder; declares no TS test suite yet) | PASS, exit 0 (0 tests) |
 | `npm run test:simulation` | `marine-simulation-platform` unit + integration | PASS, exit 0 (12 tests) |
-| `npm run test:ui` | `marine-instrumentation-ui` headless vitest run | PASS, exit 0 (66 passed, 2 skipped) |
-| `npm run test:autopilot` | `marine-autopilot-engine` PID, safety, HIL, serial tests | PASS, exit 0 (54 tests) |
+| `npm run test:ui` | `marine-instrumentation-ui` headless vitest run | PASS, exit 0 (96 passed, 2 skipped) |
+| `npm run test:autopilot` | `marine-autopilot-engine` PID, safety, HIL, serial tests | PASS, exit 0 (56 tests) |
 | `npm run test:charts` | `marine-chart-engine` build + `node --test` | PASS, exit 0 (70 tests) |
 | `npm run lint` | `lint:workspaces` + `lint:scripts` | PASS, exit 0 |
 | `npm run lint:workspaces` | ESLint per workspace, `tsc --noEmit` for charts | PASS, exit 0 |

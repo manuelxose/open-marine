@@ -53,10 +53,10 @@ export const INSTRUMENT_CATEGORIES: InstrumentCategoryMeta[] = [
   { id: 'autopilot', label: 'Autopilot', icon: 'compass' },
 ];
 
-// ── Full catalog (54 instruments) ─────────────────────────────────────
+// ── Full catalog ─────────────────────────────────────
 
 export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
-  // ── NAVIGATION (10) ──────────────────────────────────────────────
+  // ── NAVIGATION (9) ──────────────────────────────────────────────
   {
     id: 'sog',
     label: 'Speed Over Ground',
@@ -122,19 +122,10 @@ export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
     decimals: 1,
   },
   {
-    id: 'cmg',
-    label: 'Course Made Good',
-    unit: '°',
-    path: null,
-    category: 'navigation',
-    displayType: 'digital',
-    decimals: 0,
-  },
-  {
     id: 'xte',
     label: 'Cross Track Error',
     unit: 'NM',
-    path: null,
+    path: PATHS.navigation.courseGreatCircle.crossTrackError,
     category: 'navigation',
     displayType: 'digital',
     decimals: 2,
@@ -143,7 +134,7 @@ export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
     id: 'dtw',
     label: 'Distance to Waypoint',
     unit: 'NM',
-    path: null,
+    path: PATHS.navigation.courseGreatCircle.nextPoint.distance,
     category: 'navigation',
     displayType: 'digital',
     decimals: 1,
@@ -152,13 +143,15 @@ export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
     id: 'btw',
     label: 'Bearing to Waypoint',
     unit: '°',
-    path: null,
+    path: PATHS.navigation.courseGreatCircle.nextPoint.bearingTrue,
     category: 'navigation',
     displayType: 'analog-circular',
+    minValue: 0,
+    maxValue: 360,
     decimals: 0,
   },
 
-  // ── WIND (8) ─────────────────────────────────────────────────────
+  // ── WIND (5) ─────────────────────────────────────────────────────
   {
     id: 'aws',
     label: 'Apparent Wind Speed',
@@ -214,35 +207,8 @@ export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
     maxValue: 360,
     decimals: 0,
   },
-  {
-    id: 'gust',
-    label: 'Wind Gust',
-    unit: 'kts',
-    path: null,
-    category: 'wind',
-    displayType: 'digital',
-    decimals: 1,
-  },
-  {
-    id: 'gws',
-    label: 'Ground Wind Speed',
-    unit: 'kts',
-    path: null,
-    category: 'wind',
-    displayType: 'digital',
-    decimals: 1,
-  },
-  {
-    id: 'gwd',
-    label: 'Ground Wind Direction',
-    unit: '°',
-    path: null,
-    category: 'wind',
-    displayType: 'analog-circular',
-    decimals: 0,
-  },
 
-  // ── DEPTH (4) ────────────────────────────────────────────────────
+  // ── DEPTH (3) ────────────────────────────────────────────────────
   {
     id: 'depth_keel',
     label: 'Depth Under Keel',
@@ -277,17 +243,8 @@ export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
     minValue: 0,
     decimals: 1,
   },
-  {
-    id: 'depth_trend',
-    label: 'Depth Trend',
-    unit: 'm/min',
-    path: null,
-    category: 'depth',
-    displayType: 'analog-linear',
-    decimals: 2,
-  },
 
-  // ── ENVIRONMENT (6) ──────────────────────────────────────────────
+  // ── ENVIRONMENT (4) ──────────────────────────────────────────────
   {
     id: 'water_temp',
     label: 'Water Temperature',
@@ -318,15 +275,6 @@ export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
     decimals: 1,
   },
   {
-    id: 'pressure_trend',
-    label: 'Pressure Trend',
-    unit: 'hPa/h',
-    path: null,
-    category: 'environment',
-    displayType: 'analog-linear',
-    decimals: 1,
-  },
-  {
     id: 'humidity',
     label: 'Humidity',
     unit: '%',
@@ -337,17 +285,8 @@ export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
     maxValue: 100,
     decimals: 0,
   },
-  {
-    id: 'dew_point',
-    label: 'Dew Point',
-    unit: '°C',
-    path: null,
-    category: 'environment',
-    displayType: 'digital',
-    decimals: 1,
-  },
 
-  // ── ELECTRICAL (7) ───────────────────────────────────────────────
+  // ── ELECTRICAL (6) ───────────────────────────────────────────────
   {
     id: 'battery_v',
     label: 'Battery Voltage',
@@ -406,15 +345,6 @@ export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
     label: 'Alternator',
     unit: 'A',
     path: PATHS.electrical.batteries.alternator.current,
-    category: 'electrical',
-    displayType: 'digital',
-    decimals: 1,
-  },
-  {
-    id: 'consumption',
-    label: 'Consumption',
-    unit: 'A',
-    path: null,
     category: 'electrical',
     displayType: 'digital',
     decimals: 1,
@@ -497,7 +427,7 @@ export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
     decimals: 0,
   },
 
-  // ── PERFORMANCE (8) ──────────────────────────────────────────────
+  // ── PERFORMANCE (6) ──────────────────────────────────────────────
   {
     id: 'polar_speed',
     label: 'Polar Speed',
@@ -523,24 +453,6 @@ export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
     label: 'Target TWA',
     unit: '°',
     path: PATHS.performance.targetTwa,
-    category: 'performance',
-    displayType: 'digital',
-    decimals: 0,
-  },
-  {
-    id: 'layline_port',
-    label: 'Layline Port',
-    unit: '°',
-    path: null,
-    category: 'performance',
-    displayType: 'digital',
-    decimals: 0,
-  },
-  {
-    id: 'layline_stbd',
-    label: 'Layline Starboard',
-    unit: '°',
-    path: null,
     category: 'performance',
     displayType: 'digital',
     decimals: 0,
@@ -579,22 +491,32 @@ export const INSTRUMENT_CATALOG: InstrumentDefinition[] = [
     decimals: 0,
   },
 
-  // ── AUTOPILOT (1) ────────────────────────────────────────────────
+  // ── AUTOPILOT (2) ────────────────────────────────────────────────
   {
     id: 'ap_heading',
-    label: 'Autopilot Heading',
+    label: 'Autopilot Target',
     unit: '°T',
-    path: PATHS.navigation.headingTrue,
+    path: PATHS.steering.autopilot.target.headingTrue,
     category: 'autopilot',
     displayType: 'analog-circular',
     minValue: 0,
     maxValue: 360,
     decimals: 0,
   },
+  {
+    id: 'rudder',
+    label: 'Rudder Angle',
+    unit: '°',
+    path: PATHS.steering.rudderAngle,
+    category: 'autopilot',
+    displayType: 'analog-linear',
+    minValue: -45,
+    maxValue: 45,
+    decimals: 0,
+  },
 ];
 
-// Total: 50 instruments defined via catalog
-// (The doc targets 54 — extra calculated values like combined displays can be added later)
+// Every entry has a live Signal K source: no placeholder instruments that can never show data.
 
 /**
  * Get instruments by category.

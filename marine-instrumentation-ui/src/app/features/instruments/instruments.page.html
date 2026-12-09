@@ -43,65 +43,11 @@
     <!-- Instruments grid -->
     <div class="instruments-grid">
       @for (instrument of filteredInstruments(); track instrument.id) {
-        <app-instrument-container
-          [title]="instrument.label"
-          [instrumentId]="instrument.id"
+        <app-dashboard-instrument-tile
+          [instrument]="instrument"
           size="sm"
-          [defaultView]="hasVisual(instrument.id) ? 'both' : 'numeric'"
-          [attr.data-category]="instrument.category"
-        >
-          <!-- ══ Numeric slot ══ -->
-          <omi-instrument-widget numeric [config]="instrument" [compact]="true" />
-
-          <!-- ══ Visual slot ══ -->
-          @switch (getVisualType(instrument.id)) {
-            @case ('compass') {
-              <app-compass-widget visual />
-            }
-            @case ('speedometer') {
-              <app-speedometer-widget visual />
-            }
-            @case ('depth-gauge') {
-              <app-depth-gauge-widget visual unit="m" />
-            }
-            @case ('depth') {
-              <app-depth-widget visual />
-            }
-            @case ('wind') {
-              <app-wind-widget visual />
-            }
-            @case ('rudder') {
-              <app-rudder-widget visual />
-            }
-            @case ('engine-rpm') {
-              <app-engine-rpm-widget visual />
-            }
-            @case ('tank') {
-              <app-tank-widget visual />
-            }
-            @case ('battery') {
-              <app-battery-widget visual />
-            }
-            @case ('meteo') {
-              <app-meteo-widget visual />
-            }
-            @case ('cog') {
-              <app-cog-instrument visual />
-            }
-            @case ('position') {
-              <app-position-instrument visual />
-            }
-            @case ('gps-status') {
-              <app-gps-status-instrument visual />
-            }
-            @case ('autopilot-compass') {
-              <app-autopilot-compass visual />
-            }
-            @default {
-              <omi-instrument-widget visual [config]="instrument" />
-            }
-          }
-        </app-instrument-container>
+          [class.instruments-grid__item--visual]="hasVisual(instrument.id)"
+        />
       }
     </div>
 

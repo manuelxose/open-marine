@@ -13,6 +13,7 @@ import { migratePreferences } from './migrations';
 
 const STORAGE_KEY = 'omi-preferences-v2';
 const LEGACY_STORAGE_KEY = 'omi-preferences';
+const LEGACY_THEME_KEY = 'omi-theme';
 
 @Injectable({
   providedIn: 'root',
@@ -117,10 +118,17 @@ export class PreferencesService {
   private load(): void {
     if (!isPlatformBrowser(this.platformId)) return;
 
+    // Single owner of the theme: apply it even when nothing is saved yet.
+    this.applyTheme(this.snapshot.theme);
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
-      if (!saved && !legacyRaw) return;
+      const legacyTheme = localStorage.getItem(LEGACY_THEME_KEY);
+      if (!saved && !legacyRaw) {
+        if (legacyTheme === 'day' || legacyTheme === 'night') this.setTheme(legacyTheme);
+        localStorage.removeItem(LEGACY_THEME_KEY);
+        return;
+      }
 
       const legacy = legacyRaw ? migratePreferences(JSON.parse(legacyRaw)) : null;
       let prefs = saved ? migratePreferences(JSON.parse(saved)) : legacy!;

@@ -26,12 +26,19 @@
 :root {
   // --- BACKGROUNDS & SURFACES ---
   --gb-bg-canvas: #030507;
-  --gb-bg-bezel: #0b1116;
-  --gb-bg-face: radial-gradient(circle at 50% 50%, #182029 0%, #0b1116 100%);
-  --gb-bg-panel: rgba(11, 17, 22, 0.92);
-  --gb-bg-glass: rgba(255, 255, 255, 0.03);
-  --gb-bg-glass-active: rgba(255, 255, 255, 0.06);
-  --gb-border-panel: rgba(82, 102, 122, 0.35);
+  // Ambient backdrop behind the glass: dim deep-water glows (low luminance keeps night vision).
+  --gb-bg-ambient:
+    radial-gradient(60% 50% at 15% 10%, rgba(30, 80, 130, 0.22) 0%, transparent 70%),
+    radial-gradient(50% 45% at 90% 85%, rgba(0, 120, 120, 0.16) 0%, transparent 70%),
+    #030507;
+  --gb-bg-bezel: rgba(11, 17, 22, 0.6);
+  --gb-bg-face: radial-gradient(circle at 50% 50%, rgba(24, 32, 41, 0.75) 0%, rgba(11, 17, 22, 0.75) 100%);
+  --gb-bg-panel: rgba(14, 22, 30, 0.55);
+  --gb-bg-glass: rgba(255, 255, 255, 0.04);
+  --gb-bg-glass-active: rgba(255, 255, 255, 0.08);
+  --gb-border-panel: rgba(140, 170, 200, 0.18);
+  --gb-glass-blur: blur(18px) saturate(140%);
+  --gb-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --gb-border-active: rgba(82, 152, 220, 0.6);
 
   // --- TYPOGRAPHY & DATA ---
@@ -82,13 +89,13 @@
   --gb-alarm-info-border: #4a90d9;
 
   // --- CHART OVERLAY (overrides legacy _tokens) ---
-  --chart-overlay-bg: rgba(11, 17, 22, 0.92);
-  --chart-overlay-border: rgba(82, 102, 122, 0.35);
-  --chart-overlay-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-  --chart-overlay-blur: blur(12px);
+  --chart-overlay-bg: rgba(11, 17, 22, 0.62);
+  --chart-overlay-border: rgba(140, 170, 200, 0.2);
+  --chart-overlay-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --chart-overlay-blur: blur(18px) saturate(140%);
   --bg-app: #030507;
   --text-muted: #687d97;
-  --border-default: rgba(82, 102, 122, 0.35);
+  --border-default: rgba(140, 170, 200, 0.18);
   --stale-color: #ff1744;
   --success: #00e676;
   --warn: #ffea00;
@@ -103,12 +110,19 @@
 [data-theme='day'] {
   // --- BACKGROUNDS & SURFACES ---
   --gb-bg-canvas: #e2e8ec;
-  --gb-bg-bezel: #cfd9e0;
-  --gb-bg-face: radial-gradient(circle at 50% 50%, #ffffff 0%, #eef2f5 100%);
-  --gb-bg-panel: rgba(245, 248, 250, 0.96);
-  --gb-bg-glass: rgba(255, 255, 255, 0.4);
-  --gb-bg-glass-active: rgba(255, 255, 255, 0.7);
-  --gb-border-panel: rgba(161, 179, 194, 0.6);
+  --gb-bg-ambient:
+    radial-gradient(60% 50% at 15% 10%, rgba(2, 132, 199, 0.18) 0%, transparent 70%),
+    radial-gradient(50% 45% at 90% 85%, rgba(13, 148, 136, 0.14) 0%, transparent 70%),
+    #e2e8ec;
+  --gb-bg-bezel: rgba(255, 255, 255, 0.55);
+  --gb-bg-face: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.85) 0%, rgba(238, 242, 245, 0.8) 100%);
+  // Day keeps glass more opaque: sunlight readability beats translucency.
+  --gb-bg-panel: rgba(250, 252, 253, 0.72);
+  --gb-bg-glass: rgba(255, 255, 255, 0.45);
+  --gb-bg-glass-active: rgba(255, 255, 255, 0.75);
+  --gb-border-panel: rgba(255, 255, 255, 0.8);
+  --gb-glass-blur: blur(16px) saturate(160%);
+  --gb-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --gb-border-active: rgba(2, 132, 199, 0.7);
 
   // --- TYPOGRAPHY & DATA ---
@@ -159,10 +173,10 @@
   --gb-alarm-info-border: #0369a1;
 
   // --- CHART OVERLAY (overrides legacy _tokens) ---
-  --chart-overlay-bg: rgba(245, 248, 250, 0.96);
-  --chart-overlay-border: rgba(161, 179, 194, 0.6);
-  --chart-overlay-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-  --chart-overlay-blur: blur(12px);
+  --chart-overlay-bg: rgba(250, 252, 253, 0.78);
+  --chart-overlay-border: rgba(255, 255, 255, 0.85);
+  --chart-overlay-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --chart-overlay-blur: blur(16px) saturate(160%);
   --bg-app: #e2e8ec;
   --text-muted: #4a5b6c;
   --border-default: rgba(161, 179, 194, 0.6);
@@ -186,7 +200,8 @@
   --widget-radius: var(--radius-lg, 16px);
   --widget-pad: var(--space-3, 12px);
   --widget-gap: var(--space-2, 8px);
-  --widget-shadow: var(--gb-shadow-instrument);
+  --widget-shadow: var(--gb-shadow-instrument), var(--gb-glass-shine);
+  --widget-blur: var(--gb-glass-blur);
   --widget-shadow-active: var(--gb-shadow-active);
   --widget-label: var(--gb-text-muted);
   --widget-label-size: 0.62rem;

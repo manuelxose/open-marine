@@ -1,17 +1,20 @@
 :host {
   display: block;
+  height: 100%;
 }
 
 /* ── Container frame ───────────────────────────── */
 .instrument-container {
   background: var(--widget-bg);
-  backdrop-filter: blur(var(--glass-blur, 16px));
-  -webkit-backdrop-filter: blur(var(--glass-blur, 16px));
+  backdrop-filter: var(--widget-blur);
+  -webkit-backdrop-filter: var(--widget-blur);
+  box-shadow: var(--widget-shadow);
   border: 1px solid var(--widget-border);
   border-radius: var(--widget-radius);
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  height: 100%;
   transition:
     border-color var(--gb-anim-theme) var(--gb-ease-data),
     box-shadow var(--gb-anim-theme) var(--gb-ease-data),
@@ -50,6 +53,7 @@
 }
 
 .instrument-title {
+  margin: 0;
   font-family: var(--font-family);
   font-size: var(--widget-label-size);
   font-weight: 700;
@@ -90,15 +94,23 @@
   outline-offset: 2px;
 }
 
-.view-toggle__icon {
-  font-family: var(--font-family);
-  font-size: 0.65rem;
-  font-weight: 700;
+.view-toggle {
+  min-width: 44px;
+  min-height: 44px;
   color: var(--widget-label);
-  line-height: 1;
 }
 
-.view-toggle:hover .view-toggle__icon {
+.view-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+.view-toggle:hover,
+.view-toggle[aria-pressed='true'] {
   color: var(--widget-accent);
 }
 
@@ -118,22 +130,10 @@
   overflow: hidden;
 }
 
-/* Single views take full space */
-.mode-numeric .numeric-view,
-.mode-visual .visual-view {
+.numeric-view,
+.visual-view {
   flex: 1;
   padding: var(--space-3, 12px);
-}
-
-/* Both mode: numeric compact on top, visual takes more space */
-.mode-both .numeric-view {
-  padding: var(--space-2, 8px) var(--space-3, 12px) 0;
-  flex-shrink: 0;
-}
-
-.mode-both .visual-view {
-  flex: 1;
-  padding: var(--space-2, 8px) var(--space-3, 12px) var(--space-3, 12px);
 }
 
 /* ── Content projections fill their container ──── */
@@ -162,51 +162,43 @@
   min-height: 280px;
 }
 
-/* ── Compact styling for "both" inner elements ── */
-.compact ::ng-deep .instrument-tile {
+/* ── Numeric readout: the card is the glass, so the inner tile drops its own frame ── */
+.numeric-view ::ng-deep .instrument-tile {
   aspect-ratio: unset;
-  padding: var(--space-1, 4px) var(--space-2, 8px);
+  padding: 0;
   border: none;
   background: transparent;
   box-shadow: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  gap: var(--space-1, 4px);
+  gap: var(--space-2, 8px);
 }
 
-.compact ::ng-deep .instrument-tile::before {
+.numeric-view ::ng-deep .instrument-tile::before {
   display: none;
 }
 
-.compact ::ng-deep .instrument-tile:hover {
+.numeric-view ::ng-deep .instrument-tile:hover {
   transform: none;
   box-shadow: none;
   border-color: transparent;
-}
-
-.compact ::ng-deep .instrument-tile__value {
-  font-size: 1.1rem;
-}
-
-.compact ::ng-deep .instrument-tile__gauge {
-  display: none;
-}
-
-/* ── Mode-specific: visual full, no extra padding ── */
-.mode-visual .visual-view ::ng-deep omi-gb-bezel,
-.mode-visual .visual-view ::ng-deep app-compass-widget,
-.mode-visual .visual-view ::ng-deep app-speedometer-widget,
-.mode-visual .visual-view ::ng-deep app-depth-gauge-widget,
-.mode-visual .visual-view ::ng-deep app-wind-widget,
-.mode-visual .visual-view ::ng-deep app-battery-widget,
-.mode-visual .visual-view ::ng-deep app-meteo-widget {
-  width: 100%;
 }
 
 /* ── Fade transition ──────────────────────────── */
 .numeric-view,
 .visual-view {
   animation: fadeIn 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .numeric-view,
+  .visual-view {
+    animation: none;
+  }
+
+  .instrument-container:hover {
+    transform: none;
+  }
 }
 
 @keyframes fadeIn {

@@ -201,8 +201,15 @@
 .instruments-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-auto-rows: minmax(140px, auto); // 140px = .size-sm card; gauges grow their rows
+  grid-auto-flow: row dense;
   gap: var(--space-3, 12px);
   padding: var(--space-4, 16px) var(--space-5, 24px);
+}
+
+// Gauge cards are two rows tall; `dense` lets numeric cards fill the gaps beside them.
+.instruments-grid__item--visual {
+  grid-row: span 2;
 }
 
 /* ── Empty state ──────────────────────────────── */

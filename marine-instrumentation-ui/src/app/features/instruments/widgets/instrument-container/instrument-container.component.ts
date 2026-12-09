@@ -1,56 +1,54 @@
 import { Component, ChangeDetectionStrategy, input, signal, effect, OnInit } from '@angular/core';
 
-export type InstrumentViewMode = 'numeric' | 'visual' | 'both';
+export type InstrumentViewMode = 'numeric' | 'visual';
 
-const VIEW_MODES: readonly InstrumentViewMode[] = ['numeric', 'visual', 'both'] as const;
+const VIEW_MODES: readonly InstrumentViewMode[] = ['numeric', 'visual'] as const;
 
-const VIEW_MODE_ICONS: Record<InstrumentViewMode, { icon: string; label: string }> = {
-  numeric: { icon: 'Aa', label: 'Numeric' },
-  visual: { icon: '◎', label: 'Visual' },
-  both: { icon: '▤', label: 'Both' },
-};
-
+/**
+ * Glass card around one instrument. Shows the title once; the body is either the
+ * numeric readout or the gauge (never both, the gauge already prints the value).
+ */
 @Component({
   selector: 'app-instrument-container',
   standalone: true,
   imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div
+    <section
       class="instrument-container"
       [class]="'size-' + size()"
       [class.mode-numeric]="viewMode() === 'numeric'"
       [class.mode-visual]="viewMode() === 'visual'"
-      [class.mode-both]="viewMode() === 'both'"
+      [attr.aria-label]="title()"
     >
-      <!-- Header -->
-      <div class="instrument-header">
-        <span class="instrument-title">{{ title() }}</span>
-        <button
-          class="view-toggle"
-          (click)="cycleView()"
-          [title]="'View: ' + viewModeLabel()"
-          [attr.aria-label]="'Toggle instrument view, current ' + viewModeLabel()"
-          type="button"
-        >
-          <span class="view-toggle__icon">{{ viewModeIcon() }}</span>
-        </button>
-      </div>
+      <header class="instrument-header">
+        <h3 class="instrument-title">{{ title() }}</h3>
+        @if (hasVisual()) {
+          <button
+            class="view-toggle"
+            (click)="toggleView()"
+            [attr.aria-pressed]="viewMode() === 'visual'"
+            [attr.aria-label]="viewMode() === 'visual' ? 'Show numeric readout' : 'Show gauge'"
+            [title]="viewMode() === 'visual' ? 'Numeric' : 'Gauge'"
+            type="button"
+          >
+            @if (viewMode() === 'visual') {
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7" /></svg>
+            } @else {
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 1 1 16 0" /><path d="M12 16l4-5" /></svg>
+            }
+          </button>
+        }
+      </header>
 
-      <!-- Body -->
       <div class="instrument-body">
-        @if (viewMode() === 'numeric' || viewMode() === 'both') {
-          <div class="numeric-view" [class.compact]="viewMode() === 'both'">
-            <ng-content select="[numeric]"></ng-content>
-          </div>
-        }
-        @if (viewMode() === 'visual' || viewMode() === 'both') {
-          <div class="visual-view" [class.compact]="viewMode() === 'both'">
-            <ng-content select="[visual]"></ng-content>
-          </div>
+        @if (viewMode() === 'numeric') {
+          <div class="numeric-view"><ng-content select="[numeric]"></ng-content></div>
+        } @else {
+          <div class="visual-view"><ng-content select="[visual]"></ng-content></div>
         }
       </div>
-    </div>
+    </section>
   `,
   styleUrl: './instrument-container.component.scss',
 })
@@ -58,54 +56,43 @@ export class InstrumentContainerComponent implements OnInit {
   readonly title = input.required<string>();
   readonly instrumentId = input.required<string>();
   readonly size = input<'sm' | 'md' | 'lg'>('md');
-  readonly defaultView = input<InstrumentViewMode>('both');
+  readonly defaultView = input<InstrumentViewMode>('numeric');
+  readonly hasVisual = input(false);
 
-  readonly viewMode = signal<InstrumentViewMode>('both');
+  readonly viewMode = signal<InstrumentViewMode>('numeric');
 
   private readonly storageKeyPrefix = 'omi-instrument-view-';
+  private restored = false;
 
   constructor() {
-    // Persist viewMode changes to localStorage
     effect(() => {
       const id = this.instrumentId();
       const mode = this.viewMode();
+      if (!this.restored) return;
       try {
-        if (typeof window !== 'undefined' && 'localStorage' in window) {
-          localStorage.setItem(this.storageKeyPrefix + id, mode);
-        }
+        localStorage.setItem(this.storageKeyPrefix + id, mode);
       } catch {
-        // ignore storage errors
+        // ignore storage errors (private mode, SSR)
       }
     });
   }
 
   ngOnInit(): void {
-    // Restore viewMode from localStorage
+    let stored: string | null = null;
     try {
-      if (typeof window !== 'undefined' && 'localStorage' in window) {
-        const stored = localStorage.getItem(this.storageKeyPrefix + this.instrumentId());
-        if (stored && VIEW_MODES.includes(stored as InstrumentViewMode)) {
-          this.viewMode.set(stored as InstrumentViewMode);
-        } else {
-          this.viewMode.set(this.defaultView());
-        }
-      }
+      stored = localStorage.getItem(this.storageKeyPrefix + this.instrumentId());
     } catch {
-      this.viewMode.set(this.defaultView());
+      // ignore storage errors
     }
+    const mode =
+      this.hasVisual() && VIEW_MODES.includes(stored as InstrumentViewMode)
+        ? (stored as InstrumentViewMode)
+        : this.defaultView();
+    this.viewMode.set(this.hasVisual() ? mode : 'numeric');
+    this.restored = true;
   }
 
-  cycleView(): void {
-    const currentIndex = VIEW_MODES.indexOf(this.viewMode());
-    const nextIndex = (currentIndex + 1) % VIEW_MODES.length;
-    this.viewMode.set(VIEW_MODES[nextIndex] ?? 'both');
-  }
-
-  viewModeIcon(): string {
-    return VIEW_MODE_ICONS[this.viewMode()].icon;
-  }
-
-  viewModeLabel(): string {
-    return VIEW_MODE_ICONS[this.viewMode()].label;
+  toggleView(): void {
+    this.viewMode.update((m) => (m === 'visual' ? 'numeric' : 'visual'));
   }
 }

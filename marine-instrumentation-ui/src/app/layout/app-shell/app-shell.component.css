@@ -14,7 +14,7 @@
   display: grid;
   grid-template-columns: var(--nav-width) 1fr;
   height: 100dvh;
-  background-color: var(--gb-bg-canvas);
+  background: var(--gb-bg-ambient, var(--gb-bg-canvas));
   transition: grid-template-columns 0.3s cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -27,6 +27,9 @@
 .sidenav {
   width: 64px;
   background: var(--gb-bg-bezel);
+  backdrop-filter: var(--gb-glass-blur);
+  -webkit-backdrop-filter: var(--gb-glass-blur);
+  box-shadow: var(--gb-glass-shine);
   border-right: 1px solid var(--gb-border-panel);
   display: flex;
   flex-direction: column;
@@ -75,8 +78,13 @@
 
 /* Active state: blue highlight + left indicator */
 .nav-item.active {
-  background: rgba(74, 144, 217, 0.15);
-  color: #4a90d9;
+  background: color-mix(in srgb, var(--gb-tick-reference) 16%, transparent);
+  color: var(--gb-tick-reference);
+}
+
+.nav-item:focus-visible {
+  outline: 2px solid var(--gb-border-active);
+  outline-offset: 2px;
 }
 
 .nav-item.active::before {
@@ -87,12 +95,12 @@
   transform: translateY(-50%);
   width: 3px;
   height: 24px;
-  background: #4a90d9;
+  background: var(--gb-tick-reference);
   border-radius: 0 2px 2px 0;
 }
 
 [data-theme="night"] .nav-item.active {
-  box-shadow: 0 0 12px rgba(74, 144, 217, 0.2);
+  box-shadow: var(--gb-shadow-active);
 }
 
 /* Badge for alarms on nav icon */
