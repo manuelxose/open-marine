@@ -13,6 +13,7 @@ const SAMPLE = `<?xml version="1.0" encoding="UTF-8"?>
     <zipfile_size>123456</zipfile_size>
     <zipfile_datetime_iso8601>2026-01-02T03:04:05Z</zipfile_datetime_iso8601>
     <edtn>5</edtn>
+    <updn>3</updn>
     <uadt>2026-01-01</uadt>
     <cov>
       <panel>
@@ -45,6 +46,9 @@ test('parseNoaaCatalog maps an active cell with bounds, scale, size and download
   assert.equal(entry.downloadUrl, 'https://www.charts.noaa.gov/ENCs/US5EXAMPLE.zip');
   assert.equal(entry.lastUpdated, '2026-01-02T03:04:05Z');
   assert.deepEqual(entry.bounds, [-9.0, 42.0, -8.0, 42.5]);
+  assert.equal(entry.cellName, 'US5EXAMPLE');
+  assert.equal(entry.encEdition, 5);
+  assert.equal(entry.encUpdate, 3);
 });
 
 test('parseNoaaCatalog skips cancelled cells and cells without bounds', () => {

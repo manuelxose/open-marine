@@ -4,6 +4,7 @@ import path from 'node:path';
 import { config } from './config.js';
 import { createBathymetryRouter } from './routes/bathymetry.routes.js';
 import { createChartsRouter } from './routes/charts.routes.js';
+import { NoaaCatalogClient } from './catalog/noaa-catalog.js';
 import { createHealthRouter } from './routes/health.routes.js';
 import { createXyzProxyRouter } from './routes/xyz-proxy.routes.js';
 import { createWmsProxyRouter } from './routes/wms-proxy.routes.js';
@@ -252,7 +253,7 @@ app.use('/health', createHealthRouter({
   environmentSync,
   weatherConfigured: Boolean(config.owmApiKey),
 }));
-app.use('/charts', createChartsRouter(registry, tilePaths, mbtiles, importer, jobs));
+app.use('/charts', createChartsRouter(registry, tilePaths, mbtiles, importer, jobs, new NoaaCatalogClient()));
 app.use('/bathymetry', createBathymetryRouter(emodnet));
 app.use('/proxy/xyz', createXyzProxyRouter(xyzProxy));
 app.use('/proxy/wms', createWmsProxyRouter(wmsProxy));

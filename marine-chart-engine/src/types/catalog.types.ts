@@ -53,6 +53,10 @@ export interface RemoteChartEntry {
   downloadUrl?: string;
   sizeBytes?: number;
   lastUpdated?: string;
+  /** S-57 cell name (e.g. US5CA52M), edition and update number, for ENC update checks. */
+  cellName?: string;
+  encEdition?: number;
+  encUpdate?: number;
   /** WMS layer name, when this entry is a single WMS layer (used for layer-aware download). */
   wmsLayer?: string;
 }

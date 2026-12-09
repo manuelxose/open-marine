@@ -8,7 +8,8 @@ import type { ChartRegistryService } from './chart-registry.service.js';
 import type { MbtilesService } from './mbtiles.service.js';
 import { ProcessRunnerService, type ExternalCommand } from './process-runner.service.js';
 
-const S57_LAYER_MAP: Record<string, string> = {
+/** S-57 object class → vector tile layer. Classes sharing a layer are told apart by `objectClass`. */
+export const S57_LAYER_MAP: Record<string, string> = {
   DEPARE: 'depth_areas',
   DEPCNT: 'depth_contours',
   SOUNDG: 'soundings',
@@ -16,10 +17,33 @@ const S57_LAYER_MAP: Record<string, string> = {
   BOYCAR: 'buoys',
   BOYSAW: 'buoys',
   BOYSPP: 'buoys',
+  BOYISD: 'buoys',
+  BOYINB: 'buoys',
+  BCNLAT: 'beacons',
+  BCNCAR: 'beacons',
+  BCNISD: 'beacons',
+  BCNSAW: 'beacons',
+  BCNSPP: 'beacons',
+  DAYMAR: 'daymarks',
+  TOPMAR: 'daymarks',
+  FOGSIG: 'signals',
+  RADSTA: 'signals',
   WRECKS: 'hazards',
   OBSTRN: 'hazards',
   UWTROC: 'hazards',
   ACHARE: 'anchorages',
+  RESARE: 'restricted_areas',
+  DMPGRD: 'special_areas',
+  FAIRWY: 'fairways',
+  NAVLNE: 'nav_lines',
+  RECTRC: 'nav_lines',
+  CBLSUB: 'cables_pipes',
+  CBLOHD: 'cables_pipes',
+  PIPSOL: 'cables_pipes',
+  MORFAC: 'moorings',
+  BRIDGE: 'structures',
+  CAUSWY: 'structures',
+  SBDARE: 'seabed',
   TSSLPT: 'traffic_separation',
   TSSBND: 'traffic_separation',
   TSSCRS: 'traffic_separation',
@@ -30,6 +54,21 @@ const S57_LAYER_MAP: Record<string, string> = {
   M_COVR: 'coverage',
   M_QUAL: 'data_quality',
 };
+
+/** Edition, update and compilation scale of an S-57 cell, from its DSID record. */
+export interface EncCellInfo {
+  edition?: number;
+  update?: number;
+  issueDate?: string;
+  updateDate?: string;
+  compilationScale?: number;
+}
+
+// Apply .001… update files (GDAL's default, stated so a changed default cannot silently drop them).
+const S57_OPEN_OPTIONS = ['-oo', 'UPDATES=APPLY'];
+
+export const encManifestPath = (chartId: string): string =>
+  path.join(config.dataDir, 'charts', `${chartId}.mbtiles.enc-manifest.json`);
 
 interface EncIndexFeature {
   objectClass: string;
@@ -87,16 +126,17 @@ export class ChartImportService {
     await this.runner.assertToolAvailable('ogr2ogr');
     await this.runner.assertToolAvailable('tippecanoe');
 
+    const cell = await this.readCellInfo(request.sourceFile, workDir, updateFiles.length);
     const geojsonFiles: string[] = [];
     const indexFeatures: EncIndexFeature[] = [];
     for (const [s57Layer, targetLayer] of Object.entries(S57_LAYER_MAP)) {
       const output = path.join(geojsonDir, `${targetLayer}-${s57Layer}.geojson`);
       await this.runner.run({
         command: 'ogr2ogr',
-        args: ['-f', 'GeoJSON', output, request.sourceFile, s57Layer],
+        args: ['-f', 'GeoJSON', ...S57_OPEN_OPTIONS, output, request.sourceFile, s57Layer],
       });
       if (fsSync.existsSync(output)) {
-        indexFeatures.push(...await this.normalizeS57GeoJson(output, targetLayer, s57Layer));
+        indexFeatures.push(...await this.normalizeS57GeoJson(output, targetLayer, s57Layer, cell));
         geojsonFiles.push(output);
       }
     }
@@ -120,12 +160,13 @@ export class ChartImportService {
     });
     this.writeEncIndex(`${targetFile}.enc-index.sqlite`, indexFeatures);
     await fs.writeFile(`${targetFile}.enc-manifest.json`, `${JSON.stringify({
-      version: 1,
+      version: 2,
       chartId: request.id,
       sourceCell: path.basename(request.sourceFile),
+      cell,
       updates: updateFiles.map((file) => path.basename(file)),
       importedAt: new Date().toISOString(),
-      objectCounts: Object.fromEntries(Object.values(S57_LAYER_MAP).map((layer) => [
+      objectCounts: Object.fromEntries([...new Set(Object.values(S57_LAYER_MAP))].map((layer) => [
         layer,
         indexFeatures.filter((feature) => feature.layer === layer).length,
       ])),
@@ -136,10 +177,24 @@ export class ChartImportService {
     return this.register({ ...request, kind: 'vector' }, targetFile, metadata);
   }
 
+  /** Reads the cell's DSID record. `appliedUpdates` is how many .00N files GDAL applied on top. */
+  private async readCellInfo(sourceFile: string, workDir: string, appliedUpdates: number): Promise<EncCellInfo> {
+    const output = path.join(workDir, 'dsid.geojson');
+    try {
+      await this.runner.run({ command: 'ogr2ogr', args: ['-f', 'GeoJSON', ...S57_OPEN_OPTIONS, output, sourceFile, 'DSID'] });
+      const info = readDsidInfo(JSON.parse(await fs.readFile(output, 'utf8')));
+      return { ...info, update: Math.max(info.update ?? 0, appliedUpdates) };
+    } catch {
+      // A cell without a readable DSID still imports; it just cannot be checked for updates.
+      return appliedUpdates > 0 ? { update: appliedUpdates } : {};
+    }
+  }
+
   private async normalizeS57GeoJson(
     file: string,
     layer: string,
     objectClass: string,
+    cell: EncCellInfo,
   ): Promise<EncIndexFeature[]> {
     const collection = JSON.parse(await fs.readFile(file, 'utf8')) as {
       type: 'FeatureCollection';
@@ -152,6 +207,8 @@ export class ChartImportService {
       );
       properties['objectClass'] = objectClass;
       properties['chartLayer'] = layer;
+      // Compilation scale of the cell, for scale-band quilting in the client.
+      if (cell.compilationScale !== undefined) properties['cscl'] = cell.compilationScale;
       const geometries = layer === 'soundings'
         ? expandSoundingGeometry(feature.geometry, properties)
         : [{ geometry: feature.geometry, properties }];
@@ -222,7 +279,7 @@ export class ChartImportService {
     this.mbtiles.close(target);
     await fs.rm(target, { force: true });
     await fs.rm(`${target}.enc-index.sqlite`, { force: true });
-    await fs.rm(`${target}.enc-manifest.json`, { force: true });
+    await fs.rm(encManifestPath(chartId), { force: true });
     return true;
   }
 
@@ -285,12 +342,23 @@ export class ChartImportService {
   }
 }
 
-const normalizeEncProperties = (
+/** Symbology attributes read as numbers when they hold a single value (lists stay "1,3"). */
+const NUMERIC_ENC_ATTRIBUTES = [
+  'drval1', 'drval2', 'valdco', 'valsou', 'quasou', 'watlev', 'catwrk', 'catobs', 'tecsou', 'status',
+  'scamin', 'boyshp', 'bcnshp', 'catlam', 'catcam', 'catspm', 'colpat', 'litchr', 'sigper', 'valnmr',
+  'orient', 'verclr', 'height',
+];
+
+export const normalizeEncProperties = (
   input: Record<string, unknown>,
   geometry: Record<string, unknown>,
 ): Record<string, unknown> => {
   const properties = { ...input };
-  for (const key of ['drval1', 'drval2', 'valdco', 'valsou', 'quasou', 'watlev', 'catwrk', 'catobs', 'tecsou', 'status']) {
+  for (const [key, value] of Object.entries(properties)) {
+    // GDAL writes S-57 list attributes (COLOUR, CATSPM, …) as arrays; vector tiles keep "1,3".
+    if (Array.isArray(value)) properties[key] = value.join(',');
+  }
+  for (const key of NUMERIC_ENC_ATTRIBUTES) {
     const value = properties[key];
     if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) {
       properties[key] = Number(value);
@@ -301,6 +369,27 @@ const normalizeEncProperties = (
     if (typeof sounding === 'number' && Number.isFinite(sounding)) properties['depth'] = sounding;
   }
   return properties;
+};
+
+const toInteger = (value: unknown): number | undefined => {
+  const parsed = typeof value === 'number' ? value : Number.parseInt(String(value ?? ''), 10);
+  return Number.isFinite(parsed) ? parsed : undefined;
+};
+
+/** Edition, update number, dates and compilation scale from ogr2ogr's GeoJSON of the DSID layer. */
+export const readDsidInfo = (collection: { features?: Array<{ properties?: Record<string, unknown> | null }> }): EncCellInfo => {
+  const raw = collection.features?.[0]?.properties ?? {};
+  const dsid = Object.fromEntries(Object.entries(raw).map(([key, value]) => [key.toLowerCase(), value]));
+  const info: EncCellInfo = {};
+  const edition = toInteger(dsid['dsid_edtn']);
+  const update = toInteger(dsid['dsid_updn']);
+  const scale = toInteger(dsid['dspm_cscl']);
+  if (edition !== undefined) info.edition = edition;
+  if (update !== undefined) info.update = update;
+  if (scale !== undefined && scale > 0) info.compilationScale = scale;
+  if (typeof dsid['dsid_isdt'] === 'string' && dsid['dsid_isdt']) info.issueDate = dsid['dsid_isdt'];
+  if (typeof dsid['dsid_uadt'] === 'string' && dsid['dsid_uadt']) info.updateDate = dsid['dsid_uadt'];
+  return info;
 };
 
 const expandSoundingGeometry = (
