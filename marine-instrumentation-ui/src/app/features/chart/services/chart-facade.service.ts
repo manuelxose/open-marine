@@ -3,14 +3,18 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import {
   BehaviorSubject,
   auditTime,
+  catchError,
   combineLatest,
+  debounceTime,
   distinctUntilChanged,
   firstValueFrom,
   map,
+  of,
   scan,
   shareReplay,
   skip,
   startWith,
+  switchMap,
 } from 'rxjs';
 import { DatapointStoreService } from '../../../state/datapoints/datapoint-store.service';
 import { AisStoreService } from '../../../state/ais/ais-store.service';
@@ -43,9 +47,12 @@ import type { ChartCanvasVm, ChartControlsVm, ChartMapErrorVm, ChartRoutesPanelV
 import { ChartSettingsService, type EncLayerConfig } from '../../../state/chart/chart-settings.service';
 import { WaypointService } from './waypoint.service';
 import { RouteService } from './route.service';
+import type { MapWaypoint } from './waypoint.service';
+import { ChartEngineApiService, type EncRouteCheckResponse } from '../../../data-access/chart/chart-engine-api.service';
+import { VesselProfileService } from '../../../state/vessel/vessel-profile.service';
 import { encDisplaySettings, encOverzoom, type EncDisplaySettings } from '../../../data-access/chart/enc-style';
 import type { ChartSourceConfig, MapLibreInitView, WindMapUpdate } from './maplibre-engine.service';
-import type { WaypointFeatureCollection, WaypointFeatureProperties } from '../types/chart-geojson';
+import type { RouteFeatureCollection, WaypointFeatureCollection, WaypointFeatureProperties } from '../types/chart-geojson';
 import { DataQualityService } from '../../../shared/services/data-quality.service';
 import { AlarmSettingsService } from '../../../state/alarms/alarm-settings.service';
 import { formatCoordinate } from '../../../core/formatting/formatters';
@@ -270,6 +277,15 @@ const fixStateLabel = (state: ChartFixState): string => {
   }
 };
 
+const routeKey = (waypoints: MapWaypoint[]): string => waypoints.map((wp) => `${wp.lat},${wp.lon}`).join(';');
+
+/** The route check's legs, only when they answer the route as it is now. */
+const legChecks = (
+  waypoints: MapWaypoint[],
+  safety: { key: string; response: EncRouteCheckResponse | null } | null,
+): EncRouteCheckResponse['legs'] | null =>
+  safety?.key === routeKey(waypoints) && safety.response?.coverage === 'available' ? safety.response.legs : null;
+
 @Injectable({
   providedIn: 'root',
 })
@@ -282,6 +298,8 @@ export class ChartFacadeService {
   private readonly qualityService = inject(DataQualityService);
   private readonly waypointService = inject(WaypointService);
   private readonly routeService = inject(RouteService);
+  private readonly engineApi = inject(ChartEngineApiService);
+  private readonly vesselProfile = inject(VesselProfileService);
   private readonly autopilotStore = inject(AutopilotStoreService);
   private readonly chartCatalog = inject(ChartCatalogService);
   private readonly packageCatalog = inject(ChartRemoteCatalogService);
@@ -1284,7 +1302,56 @@ export class ChartFacadeService {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  readonly routeGeoJson$ = this.routeService.routeLine$;
+  /**
+   * ENC check of every planned leg (advisory), rerun when the route, the safety depth or the draft
+   * changes. `key` ties the answer to the route it was asked for, so a moved waypoint never shows
+   * the previous route's verdict.
+   */
+  readonly routeSafety$ = combineLatest([
+    this.routeService.orderedWaypoints$,
+    this.settingsService.settings$.pipe(map((settings) => settings.safetyDepth), distinctUntilChanged()),
+    this.vesselProfile.profile$.pipe(map((profile) => profile.draft), distinctUntilChanged()),
+  ]).pipe(
+    debounceTime(400),
+    switchMap(([waypoints, safetyDepthM, draftM]) =>
+      waypoints.length < 2
+        ? of(null)
+        : this.engineApi.checkEncRoute({
+            chartIds: [],
+            waypoints: waypoints.map((wp) => ({ latitude: wp.lat, longitude: wp.lon })),
+            draftM: Number.isFinite(draftM) ? Math.max(0, draftM) : 0,
+            underKeelClearanceM: 0,
+            safetyDepthM,
+            corridorWidthM: 100,
+          }).pipe(
+            map((response) => ({ key: routeKey(waypoints), response })),
+            catchError(() => of({ key: routeKey(waypoints), response: null })),
+          )),
+    startWith(null),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
+  readonly routeGeoJson$ = combineLatest([this.routeService.orderedWaypoints$, this.routeSafety$]).pipe(
+    map(([waypoints, safety]) => {
+      const legs = legChecks(waypoints, safety);
+      const features: RouteFeatureCollection['features'] = [];
+      waypoints.slice(1).forEach((to, index) => {
+        const from = waypoints[index]!;
+        features.push({
+          type: 'Feature',
+          geometry: { type: 'LineString', coordinates: [[from.lon, from.lat], [to.lon, to.lat]] },
+          properties: { index, unsafe: legs?.[index]?.unsafe ?? false },
+        });
+        features.push({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [(from.lon + to.lon) / 2, (from.lat + to.lat) / 2] },
+          properties: { afterId: from.id },
+        });
+      });
+      return { type: 'FeatureCollection', features } satisfies RouteFeatureCollection;
+    }),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
 
   readonly savedTracksGeoJson$ = combineLatest([
     this.trackStore.tracks$,
@@ -1434,8 +1501,10 @@ export class ChartFacadeService {
     waypoints: this.routeService.orderedWaypoints$,
     activeId: this.waypointService.activeId$,
     sog: this.sog$,
+    safety: this.routeSafety$,
   }).pipe(
-    map(({ waypoints, activeId, sog }) => {
+    map(({ waypoints, activeId, sog, safety }) => {
+      const checks = legChecks(waypoints, safety);
       if (waypoints.length < 2) {
         return { routes: [] } satisfies ChartRoutesPanelVm;
       }
@@ -1470,17 +1539,20 @@ export class ChartFacadeService {
           const etaDate =
             legHours !== null ? new Date(now.getTime() + cumulativeHours * 3600_000) : null;
 
+          const check = checks?.[index];
           return {
             from: fromWaypoint.name,
             to: toWaypoint.name,
             bearingDeg: nav.bearingDeg,
             distanceNm: nav.distanceNm,
             eta: etaDate ? formatUtcClock(etaDate).replace(' UTC', '') : '--',
-          };
+            encStatus: !check ? null : check.unsafe ? 'unsafe' : check.truncated ? 'incomplete' : 'safe',
+            minDepthM: check?.minDepthM ?? null,
+          } as const;
         })
         .filter((leg): leg is NonNullable<typeof leg> => !!leg);
 
-      const route = {
+      const route: ChartRoutesPanelVm['routes'][number] = {
         id: 'current-route',
         name: 'Current route',
         waypointCount: waypoints.length,
@@ -1489,6 +1561,10 @@ export class ChartFacadeService {
         estimatedDuration: formatTtg(
           sogKnots !== null && sogKnots > MIN_SPEED_FOR_ETA_KTS ? totalDistanceNm / sogKnots : null,
         ),
+        encCheck: safety?.key !== routeKey(waypoints)
+          ? 'pending'
+          : safety.response?.coverage === 'available' ? 'done' : 'unavailable',
+        safetyDepthM: checks ? (safety?.response?.safetyDepthM ?? null) : null,
         legs,
       };
 
@@ -1757,6 +1833,15 @@ export class ChartFacadeService {
   async addWaypointAtCenter(): Promise<void> {
     const center = await firstValueFrom(this.center$);
     this.waypointService.addWaypoint(center.lat, center.lon);
+  }
+
+  /** A waypoint dragged on the chart, or a leg midpoint dropped to insert one. */
+  dropWaypoint(drop: { waypointId?: string; afterId?: string; lat: number; lon: number }): void {
+    if (drop.waypointId) {
+      this.waypointService.moveWaypoint(drop.waypointId, drop.lat, drop.lon);
+    } else if (drop.afterId) {
+      this.routeService.insertWaypointAfter(drop.afterId, drop.lat, drop.lon);
+    }
   }
 
   selectWaypoint(id: string): void {

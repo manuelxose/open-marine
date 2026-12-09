@@ -51,7 +51,7 @@ export class EncDownloader {
       await this.extractor.extractZip(zipPath, extractDir);
 
       // 3. Find the .000 S-57 file
-      const s57File = await this.findS57File(extractDir);
+      const s57File = await findS57File(extractDir);
       if (!s57File) {
         throw new Error(`No S-57 (.000) file found in downloaded ENC package: ${request.chartId}`);
       }
@@ -91,16 +91,18 @@ export class EncDownloader {
 
     await fs.writeFile(targetPath, buffer);
   }
+}
 
-  private async findS57File(dir: string): Promise<string | null> {
-    const entries = await fs.readdir(dir, { recursive: true, withFileTypes: true });
-    for (const entry of entries) {
-      if (entry.isFile() && entry.name.endsWith('.000')) {
-        return path.join(dir, entry.parentPath ?? '', entry.name);
-      }
+/** The base cell (.000) anywhere in an extracted ENC package (NOAA: ENC_ROOT/<cell>/<cell>.000). */
+export async function findS57File(dir: string): Promise<string | null> {
+  const entries = await fs.readdir(dir, { recursive: true, withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.isFile() && entry.name.toUpperCase().endsWith('.000')) {
+      // parentPath is already absolute when dir is; resolve (not join) keeps it so.
+      return path.resolve(dir, entry.parentPath ?? '', entry.name);
     }
-    return null;
   }
+  return null;
 }
 
 function providerAttribution(providerId: string): string {

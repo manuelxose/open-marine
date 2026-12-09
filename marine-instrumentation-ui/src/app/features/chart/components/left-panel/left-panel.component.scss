@@ -165,6 +165,25 @@
   color: var(--gb-text-value);
 }
 
+.route-card__check,
+.route-leg__check {
+  margin: var(--space-1) 0 0;
+  font-size: 0.6rem;
+  color: var(--gb-data-good);
+}
+
+.route-card__check.is-unsafe,
+.route-leg__check.is-unsafe {
+  color: var(--gb-alarm-emergency-border);
+  font-weight: 700;
+}
+
+.routes-hint {
+  margin: 0;
+  font-size: 0.6rem;
+  color: var(--gb-text-muted);
+}
+
 .route-leg__meta {
   margin-top: 3px;
   display: flex;

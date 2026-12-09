@@ -1,6 +1,6 @@
 import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { BehaviorSubject, combineLatest, map, shareReplay } from 'rxjs';
+import { BehaviorSubject, combineLatest, map, shareReplay, type Observable } from 'rxjs';
 import { WaypointStoreService, Waypoint as ResourceWaypoint } from '../../../state/resources/waypoint-store.service';
 
 export interface MapWaypoint {
@@ -55,17 +55,29 @@ export class WaypointService {
   }
 
   addWaypoint(lat: number, lon: number, name?: string): void {
-    const index = this.waypointsCount + 1;
-    const trimmed = name?.trim();
-    const waypointName = trimmed && trimmed.length > 0 ? trimmed : `WP ${index.toString().padStart(2, '0')}`;
-    this.waypointStore.createWaypoint({
-      name: waypointName,
-      position: { latitude: lat, longitude: lon },
-      timestamp: new Date().toISOString(),
-    }).subscribe({
+    this.createWaypoint(lat, lon, name).subscribe({
       next: (id) => this.activeIdSubject.next(id),
       error: (err) => console.error('Failed to create waypoint', err),
     });
+  }
+
+  /** Creates a waypoint without making it the active one (route insertion). */
+  createWaypoint(lat: number, lon: number, name?: string): Observable<string> {
+    const index = this.waypointsCount + 1;
+    const trimmed = name?.trim();
+    const waypointName = trimmed && trimmed.length > 0 ? trimmed : `WP ${index.toString().padStart(2, '0')}`;
+    return this.waypointStore.createWaypoint({
+      name: waypointName,
+      position: { latitude: lat, longitude: lon },
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  moveWaypoint(id: string, lat: number, lon: number): void {
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+      return;
+    }
+    this.waypointStore.updateWaypoint(id, { position: { latitude: lat, longitude: lon } });
   }
 
   setActive(id: string | null): void {

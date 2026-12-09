@@ -35,6 +35,8 @@ export interface ChartCatalogEntry {
   lastUpdated?: string;
   status?: RemoteChartStatus;
   wmsLayer?: string;
+  /** ENC cell name (e.g. US5LGBCF) for S-57 catalogue entries. */
+  cellName?: string;
 }
 
 export interface AreaDownloadRequest {

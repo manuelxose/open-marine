@@ -112,8 +112,9 @@ export class NoaaCatalogClient {
       this.cache = { entries, fetchedAt: Date.now() };
       return entries;
     } catch (error) {
-      console.warn(`[noaa-catalog] Falling back to representative list: ${(error as Error).message}`);
-      return this.fallbackEntries();
+      // A stale catalogue still names real cells; with none, say nothing rather than list fake collections.
+      console.warn(`[noaa-catalog] Catalogue unavailable: ${(error as Error).message}`);
+      return this.cache?.entries ?? [];
     }
   }
 
@@ -123,37 +124,6 @@ export class NoaaCatalogClient {
     }
     const box = filter.bbox;
     return entries.filter((entry) => boundsIntersect(entry.bounds, box));
-  }
-
-  private fallbackEntries(): RemoteChartEntry[] {
-    return [
-      {
-        id: 'noaa-enc-us-east-coast',
-        providerId: 'noaa-enc',
-        label: 'US East Coast ENC Collection',
-        description: 'Electronic Navigational Charts for the US East Coast from Maine to Florida.',
-        scale: 20000,
-        bounds: [-81.5, 24.3, -66.9, 45.0],
-        minZoom: 4,
-        maxZoom: 16,
-        format: 's57',
-        downloadUrl: 'https://www.charts.noaa.gov/ENCs/',
-        sizeBytes: 0,
-      },
-      {
-        id: 'noaa-enc-us-west-coast',
-        providerId: 'noaa-enc',
-        label: 'US West Coast ENC Collection',
-        description: 'Electronic Navigational Charts for the US West Coast from Washington to California.',
-        scale: 20000,
-        bounds: [-125.0, 32.5, -117.0, 49.0],
-        minZoom: 4,
-        maxZoom: 16,
-        format: 's57',
-        downloadUrl: 'https://www.charts.noaa.gov/ENCs/',
-        sizeBytes: 0,
-      },
-    ];
   }
 }
 

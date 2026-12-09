@@ -15,6 +15,7 @@ import {
   WAYPOINT_LAYER_ID,
   ROUTE_SOURCE_ID,
   ROUTE_LAYER_ID,
+  ROUTE_HANDLE_LAYER_ID,
   TRUE_WIND_SOURCE_ID,
   TRUE_WIND_LAYER_ID,
   TRUE_WIND_ARROW_SOURCE_ID,
@@ -58,6 +59,9 @@ import {
   EMPTY_LINE,
   EMPTY_POINTS,
 } from './maplibre-layer-ids';
+import { S52_COLOURS } from '../../../data-access/chart/s52-presentation';
+
+const ROUTE_COLOUR = '#22c55e';
 
 export function ensureAisTracksLayer(map: maplibregl.Map): void {
   if (!map.getSource(AIS_TRACKS_SOURCE_ID)) {
@@ -489,7 +493,7 @@ export function ensureWaypointsLayer(map: maplibregl.Map): void {
       paint: {
         'circle-radius': 6,
         'circle-color': ['case', ['boolean', ['get', 'active'], false], '#0b7dbd', '#ffffff'],
-        'circle-stroke-color': '#22c55e',
+        'circle-stroke-color': ROUTE_COLOUR,
         'circle-stroke-width': 2,
       },
     });
@@ -513,15 +517,34 @@ export function ensureRouteLayer(map: maplibregl.Map): void {
       id: ROUTE_LAYER_ID,
       type: 'line',
       source: ROUTE_SOURCE_ID,
+      filter: ['==', ['geometry-type'], 'LineString'],
       layout: {
         'line-cap': 'round',
         'line-join': 'round',
       },
       paint: {
-        'line-color': '#22c55e',
+        // A leg the ENC check found unsafe takes the S-52 isolated-danger magenta.
+        'line-color': ['case', ['boolean', ['get', 'unsafe'], false], S52_COLOURS.day.ISDNG, ROUTE_COLOUR],
         'line-width': 2,
         'line-opacity': 0.85,
         'line-dasharray': [2, 1.2],
+      },
+    });
+  }
+
+  // Drag a leg's midpoint to insert a waypoint there.
+  if (!map.getLayer(ROUTE_HANDLE_LAYER_ID)) {
+    map.addLayer({
+      id: ROUTE_HANDLE_LAYER_ID,
+      type: 'circle',
+      source: ROUTE_SOURCE_ID,
+      filter: ['==', ['geometry-type'], 'Point'],
+      paint: {
+        'circle-radius': 4,
+        'circle-color': ROUTE_COLOUR,
+        'circle-opacity': 0.55,
+        'circle-stroke-color': ROUTE_COLOUR,
+        'circle-stroke-width': 1,
       },
     });
   }

@@ -80,6 +80,7 @@ journalctl -u omi-charts -f
 - `GET /catalog/enc/marine-mask.geojson?bbox=west,south,east,north[&area=<Polygon>&chartIds=id,...]`
 - `GET /catalog/enc/depth-overlay.geojson?bbox=west,south,east,north&safetyDepthM=5[&area=<Polygon>&layers=depth_areas,...]`
 - `POST /catalog/enc/hazards/query`
+- `POST /catalog/enc/route/check`
 - `GET /catalog/ihm/feature-info?lng=&lat=&zoom=`
 - `GET /tides/vigo?date=YYYY-MM-DD`
 
@@ -87,6 +88,19 @@ The marine mask prefers indexed geometry from authorised vector ENC imports (`DE
 `LNDARE`), then the detailed bundled coastal mask, and finally Natural Earth’s global land
 geometry. IHM public `GetFeatureInfo` remains informational and never feeds masks, depth safety or
 alarms. The depth overlay returns `coverage: unavailable` when no authorised ENC index exists.
+
+Hazard query and route check (advisory) read the same ENC index. The route check takes
+`{ chartIds, waypoints: [{ latitude, longitude }], draftM, underKeelClearanceM, safetyDepthM, corridorWidthM }`
+and answers per leg (`unsafe`, `minDepthM`, `truncated`, hazard features) for a corridor of that width
+along the leg. A feature is a danger when it is land, a wreck/rock/obstruction not charted deeper than
+the safety depth, or anything whose least depth (DRVAL1 for areas, VALSOU, VALDCO) is at or above
+it; the safety depth is `max(safetyDepthM, draftM + underKeelClearanceM)`. More than 20 000 indexed
+features in a corridor sets `truncated` instead of reporting safe water.
+
+NOAA cells: `GET /catalog/sources/noaa-enc/charts?bbox=` lists the cells of the official
+`ENCProdCat.xml` in a view, `POST /catalog/download/chart` downloads one and imports it as above
+(`.000` plus updates), and the UI's chart manager (Offline charts) drives both. When the catalogue
+cannot be fetched the list is the last fetched copy or empty, never placeholder collections.
 
 Import endpoints accept multipart form data with a `file` field plus:
 

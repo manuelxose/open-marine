@@ -183,6 +183,7 @@
     [startSection]="chartManagerStartSection()"
     [vm]="(controlsVm$ | async) ?? null"
     [selectedPackageGeometry]="selectedPackageGeometry()"
+    [viewBounds]="viewBounds()"
     (close)="chartManagerOpen.set(false)"
     (selectSource)="handleSelectChartSource($event)"
     (importChart)="handleImportChart($event)"

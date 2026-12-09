@@ -193,6 +193,7 @@
                   (packageChanged)="refreshCatalog.emit()"
                   (selectPackage)="selectPackage.emit($event)"
                 />
+                <app-noaa-enc-cells [viewBounds]="viewBounds" (installed)="refreshCatalog.emit()" />
                 <h4 class="pane__title">Import a legal local chart</h4>
                 <p class="pane__hint">Upload legal local chart data to the chart engine.</p>
                 @if (!vm?.chartEngineOnline) {

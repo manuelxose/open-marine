@@ -173,6 +173,8 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   readonly chartManagerOpen = signal(false);
   readonly chartManagerStartSection = signal<ManagerSection>('active');
   readonly selectedPackageGeometry = signal<AreaGeometry | null>(null);
+  /** Map view [west, south, east, north] after the last move, for "cells in view" lookups. */
+  readonly viewBounds = signal<[number, number, number, number] | null>(null);
   readonly areaSelectionMode = signal<Exclude<AreaSelectionMode, 'viewport'> | null>(null);
   readonly areaSelectionPurpose = signal<'package' | 'weather'>('package');
   readonly showWeather = signal(false);
@@ -646,6 +648,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
         }
       });
     });
+    this.engine.setWaypointDropHandler((drop) => this.zone.run(() => this.facade.dropWaypoint(drop)));
     this.engine.setErrorHandler((message, sourceId, baseSourceId) => {
       this.zone.run(() => {
         this.facade.recordMapError(message, sourceId);
@@ -654,7 +657,11 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     });
     // Feed the live map zoom into the view-model so zoom-aware overlays (min-length
     // COG/heading/wind vectors) stay visible when zoomed out.
-    this.engine.setZoomHandler((zoom, center) => this.facade.setViewportZoom(zoom, center));
+    this.engine.setZoomHandler((zoom, center) => {
+      this.facade.setViewportZoom(zoom, center);
+      const ring = this.engine.getViewportGeometry()?.coordinates[0];
+      this.viewBounds.set(ring ? [ring[0]![0]!, ring[0]![1]!, ring[2]![0]!, ring[2]![1]!] : null);
+    });
 
     this.zone.runOutsideAngular(() => {
       this.engine.init(container, this.facade.initialView);

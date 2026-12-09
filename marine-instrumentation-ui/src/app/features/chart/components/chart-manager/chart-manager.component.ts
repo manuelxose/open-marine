@@ -18,6 +18,7 @@ import {
   type AreaSelectionMode,
 } from '../chart-source-catalog/chart-source-catalog.component';
 import { EnvironmentPanelComponent } from '../environment-panel/environment-panel.component';
+import { NoaaEncCellsComponent } from '../noaa-enc-cells/noaa-enc-cells.component';
 import { ChartSettingsComponent } from '../../../settings/components/chart-settings/chart-settings.component';
 import { toChartId, validateChartFile } from '../../utils/chart-import.util';
 import type {
@@ -47,6 +48,7 @@ export type ManagerSection = 'active' | 'navigation' | 'environment' | 'offline'
     CommonModule,
     AppIconComponent,
     ChartSourceCatalogComponent,
+    NoaaEncCellsComponent,
     ChartSettingsComponent,
     EnvironmentPanelComponent,
   ],
@@ -62,6 +64,7 @@ export class ChartManagerComponent implements OnChanges {
   @Input() vm: ChartControlsVm | null = null;
   @Input() startSection: ManagerSection = 'active';
   @Input() selectedPackageGeometry: AreaGeometry | null = null;
+  @Input() viewBounds: [number, number, number, number] | null = null;
 
   @Output() close = new EventEmitter<void>();
   @Output() selectSource = new EventEmitter<string>();
