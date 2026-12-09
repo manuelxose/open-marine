@@ -1,6 +1,6 @@
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { BehaviorSubject, combineLatest, map, shareReplay } from 'rxjs';
+import { BehaviorSubject, Observable, combineLatest, concat, map, of, shareReplay, throwError, toArray } from 'rxjs';
 import { WaypointService, type MapWaypoint } from './waypoint.service';
 import { bearingDistanceNm } from '../../../core/calculations/navigation';
 
@@ -115,6 +115,22 @@ export class RouteService {
       },
       error: (err) => console.error('Failed to insert waypoint', err),
     });
+  }
+
+  /** Replaces the waypoints between the route's first and last with `points` (weather routing); emits once done. */
+  replaceBetweenEnds(points: Array<{ lat: number; lon: number }>): Observable<void> {
+    const order = this.orderSubject.value;
+    if (order.length < 2) return throwError(() => new Error('The route needs a start and a destination'));
+    const first = order[0]!;
+    const last = order[order.length - 1]!;
+    for (const id of order.slice(1, -1)) this.waypointService.remove(id);
+    if (points.length === 0) return of(undefined);
+    // One at a time so the default names and the store stay in order.
+    return concat(...points.map((p, i) =>
+      this.waypointService.createWaypoint(p.lat, p.lon, `WR ${String(i + 1).padStart(2, '0')}`))).pipe(
+      toArray(),
+      map((ids) => this.reorderWaypoints([first, ...ids, last])),
+    );
   }
 
   setPlan(patch: Partial<RoutePlan>): void {

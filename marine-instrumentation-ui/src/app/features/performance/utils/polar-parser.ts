@@ -1,5 +1,5 @@
 // ── Polar Diagram Parser ──────────────────────────────────────────────
-// Supports CSV format (OpenCPN/Expedition style) and JSON.
+// Supports CSV and .pol tables (comma, semicolon, tab or space separated; first row = TWS, first column = TWA).
 
 export interface PolarDiagram {
   vesselName: string;
@@ -32,7 +32,7 @@ export function parsePolarCSV(content: string, vesselName = 'Unknown'): PolarDia
   }
 
   const headerLine = lines[0]!;
-  const headerParts = headerLine.split(/[,;\t]+/).map((s) => s.trim());
+  const headerParts = headerLine.split(/[,;\s]+/);
   // First column is "twa" or similar label
   const twsValues = headerParts.slice(1).map(Number).filter(Number.isFinite);
 
@@ -49,7 +49,7 @@ export function parsePolarCSV(content: string, vesselName = 'Unknown'): PolarDia
   }
 
   for (let row = 1; row < lines.length; row++) {
-    const parts = lines[row]!.split(/[,;\t]+/).map((s) => s.trim());
+    const parts = lines[row]!.split(/[,;\s]+/);
     const twa = Number(parts[0]);
     if (!Number.isFinite(twa)) continue;
     twaValues.push(twa);
@@ -58,6 +58,10 @@ export function parsePolarCSV(content: string, vesselName = 'Unknown'): PolarDia
       const sow = Number(parts[col + 1]) || 0;
       data[col]!.push(sow);
     }
+  }
+
+  if (twaValues.length === 0) {
+    throw new Error('No valid TWA rows found in polar');
   }
 
   // Calculate optimal beat/gybe TWAs

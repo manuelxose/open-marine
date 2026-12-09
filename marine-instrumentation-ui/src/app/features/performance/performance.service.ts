@@ -10,7 +10,7 @@ import {
 } from 'rxjs';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
 import { PATHS } from '@omi/marine-data-contract';
-import { PolarDiagram, interpolatePolar, getOptimalTwa } from './utils/polar-parser';
+import { PolarDiagram, interpolatePolar, getOptimalTwa, parsePolarCSV } from './utils/polar-parser';
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -121,6 +121,13 @@ export class PerformanceService {
   setPolar(polar: PolarDiagram): void {
     this._polar.next(polar);
     this.persistPolar(polar);
+  }
+
+  /** Parses a CSV/.pol file and makes it the boat's polar; throws with the parser's reason. */
+  async importFile(file: File): Promise<PolarDiagram> {
+    const polar = parsePolarCSV(await file.text(), file.name.replace(/\.[^.]+$/, ''));
+    this.setPolar(polar);
+    return polar;
   }
 
   clearPolar(): void {

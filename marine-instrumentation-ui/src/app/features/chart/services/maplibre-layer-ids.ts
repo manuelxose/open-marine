@@ -112,3 +112,6 @@ export const EMPTY_LINE: FeatureCollection<LineString> = {
 export const TIDE_STATIONS_SOURCE_ID = 'chart-tide-stations-source';
 export const TIDE_STATIONS_LAYER_ID = 'chart-tide-stations-layer';
 export const TIDE_STATIONS_LABEL_LAYER_ID = 'chart-tide-stations-label';
+export const WEATHER_ROUTE_SOURCE_ID = 'chart-weather-route-source';
+export const WEATHER_ROUTE_ISOCHRONE_LAYER_ID = 'chart-weather-route-isochrones';
+export const WEATHER_ROUTE_LAYER_ID = 'chart-weather-route-line';

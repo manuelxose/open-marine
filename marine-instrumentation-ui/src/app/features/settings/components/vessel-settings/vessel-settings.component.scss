@@ -72,3 +72,9 @@
 .setting-select:focus {
   border-color: var(--gb-border-active);
 }
+
+.polar-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}

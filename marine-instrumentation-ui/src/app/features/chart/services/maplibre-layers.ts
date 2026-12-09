@@ -16,6 +16,9 @@ import {
   TIDE_STATIONS_SOURCE_ID,
   TIDE_STATIONS_LAYER_ID,
   TIDE_STATIONS_LABEL_LAYER_ID,
+  WEATHER_ROUTE_SOURCE_ID,
+  WEATHER_ROUTE_ISOCHRONE_LAYER_ID,
+  WEATHER_ROUTE_LAYER_ID,
   ROUTE_SOURCE_ID,
   ROUTE_LAYER_ID,
   ROUTE_HANDLE_LAYER_ID,
@@ -513,6 +516,32 @@ export function ensureTideStationLayers(map: maplibregl.Map): void {
         'text-halo-color': S52_COLOURS.day.CHWHT,
         'text-halo-width': 1.5,
       },
+    });
+  }
+}
+
+/** Weather routing result: features with kind 'isochrone' (thin) and 'route' (the optimal track). */
+export function ensureWeatherRouteLayers(map: maplibregl.Map): void {
+  if (!map.getSource(WEATHER_ROUTE_SOURCE_ID)) {
+    map.addSource(WEATHER_ROUTE_SOURCE_ID, { type: 'geojson', data: EMPTY_LINE });
+  }
+  if (!map.getLayer(WEATHER_ROUTE_ISOCHRONE_LAYER_ID)) {
+    map.addLayer({
+      id: WEATHER_ROUTE_ISOCHRONE_LAYER_ID,
+      type: 'line',
+      source: WEATHER_ROUTE_SOURCE_ID,
+      filter: ['==', ['get', 'kind'], 'isochrone'],
+      paint: { 'line-color': S52_COLOURS.day.CHMGF, 'line-width': 1, 'line-opacity': 0.7 },
+    });
+  }
+  if (!map.getLayer(WEATHER_ROUTE_LAYER_ID)) {
+    map.addLayer({
+      id: WEATHER_ROUTE_LAYER_ID,
+      type: 'line',
+      source: WEATHER_ROUTE_SOURCE_ID,
+      filter: ['==', ['get', 'kind'], 'route'],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': S52_COLOURS.day.CHMGD, 'line-width': 3, 'line-dasharray': [2, 1] },
     });
   }
 }

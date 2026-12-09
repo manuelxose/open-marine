@@ -103,5 +103,29 @@
         <option value="other">Other</option>
       </select>
     </div>
+    <div class="setting-item">
+      <div class="setting-info">
+        <span class="setting-label">Polar</span>
+        <span class="setting-description">
+          @if (performance.polar$ | async; as polar) {
+            {{ polar.vesselName }}: {{ polar.twaValues.length }} wind angles ×
+            {{ polar.twsValues.length }} wind speeds ({{ polar.twsValues[0] }}–{{
+              polar.twsValues[polar.twsValues.length - 1]
+            }}
+            kn). Used by performance and weather routing.
+          } @else {
+            Boat speed table (CSV or .pol: first row wind speeds in knots, first column wind
+            angles). Needed for weather routing.
+          }
+        </span>
+      </div>
+      <div class="polar-actions">
+        <input #polarFile type="file" accept=".csv,.pol,.txt" hidden (change)="onPolarFile($event)" />
+        <app-button variant="secondary" size="sm" label="Import polar" (action)="polarFile.click()" />
+        @if (performance.polar$ | async) {
+          <app-button variant="ghost" size="sm" label="Remove" (action)="performance.clearPolar()" />
+        }
+      </div>
+    </div>
   </div>
 }

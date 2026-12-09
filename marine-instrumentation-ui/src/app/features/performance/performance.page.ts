@@ -1,7 +1,6 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PerformanceService } from './performance.service';
-import { parsePolarCSV } from './utils/polar-parser';
 import { AppToastService } from '../../shared/components/app-toast/app-toast.service';
 
 @Component({
@@ -31,19 +30,10 @@ export class PerformancePage {
     const file = input.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const content = reader.result as string;
-        const polar = parsePolarCSV(content, file.name.replace(/\.[^.]+$/, ''));
-        this.perfService.setPolar(polar);
-      } catch (err) {
-        const reason = err instanceof Error ? err.message : String(err);
-        this.toast.show({ message: `Could not read ${file.name}: ${reason}`, type: 'error' });
-      }
-    };
-    reader.onerror = () => this.toast.show({ message: `Could not read ${file.name}`, type: 'error' });
-    reader.readAsText(file);
+    this.perfService.importFile(file).catch((err: unknown) => {
+      const reason = err instanceof Error ? err.message : String(err);
+      this.toast.show({ message: `Could not read ${file.name}: ${reason}`, type: 'error' });
+    });
     input.value = ''; // let the same file be picked again after fixing it
   }
 

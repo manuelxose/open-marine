@@ -90,6 +90,7 @@ journalctl -u omi-charts -f
 - `GET /catalog/ihm/feature-info?lng=&lat=&zoom=`
 - `GET /tides/stations?bbox=w,s,e,n` — IHM (Spain) and NOAA CO-OPS tide stations in the box, nearest first (max 300); a source that fails is listed in `errors`
 - `GET /tides/stations/:id?from=ISO&hours=24` — `ihm:<port>` or `noaa:<station>`: highs and lows (UTC) and a 10-minute height curve interpolated between them; Vigo falls back to MeteoGalicia. IHM times are UTC, not local
+- `POST /routing/weather` — isochrone weather routing. Body `{ start: {latitude, longitude}, end, departure: ISO, polar: { twa[], tws[], speeds[tws][twa] }, useCurrents? }` (start and end ≤ 10° apart, ≤ 72 h). Wind comes from imported GRIB only (422 without it), currents from the best current provider when they cover the time, land from the marine mask below. Returns the full `track`, turning-point `waypoints`, `isochrones` (cut where they would cross land), `summary`, `sources` and `warnings`; `reached: false` with the closest track when the forecast or the wind runs out. Advisory only
 
 The marine mask prefers indexed geometry from authorised vector ENC imports (`DEPARE` minus
 `LNDARE`), then the detailed bundled coastal mask, and finally Natural Earth’s global land

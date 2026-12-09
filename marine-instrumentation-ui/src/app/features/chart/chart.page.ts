@@ -1,3 +1,4 @@
+import { WeatherRoutingService } from './services/weather-routing.service';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -206,6 +207,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   /** Next chart tap picks the point for the quick forecast. */
   readonly pickingForecastPoint = signal(false);
   private readonly weatherApi = inject(WeatherApiService);
+  private readonly weatherRouting = inject(WeatherRoutingService);
   readonly leftPanelOpen = signal(true);
   readonly leftPanelTab = signal<ChartLeftPanelTab>('ais');
   readonly aisSortBy = signal<AisSortBy>('distance');
@@ -538,6 +540,10 @@ export class ChartPage implements AfterViewInit, OnDestroy {
       const stations = this.tideStationsSignal();
       const selected = this.chartSettingsSignal().tideStationId;
       this.runMapUpdate(() => this.engine.setTideStations(stations, selected));
+    });
+    effect(() => {
+      const lines = this.weatherRouting.mapLines();
+      this.runMapUpdate(() => this.engine.setWeatherRoute(lines));
     });
     // Click modes need the map position even over weather cells, which cover the whole map.
     effect(() => this.engine.setRawClicks(this.pickingForecastPoint() || this.addWaypointMode() || this.measurementActive()));
