@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { RouteService } from '../../services/route.service';
+import { WeatherRoutingService } from '../../services/weather-routing.service';
+import { PerformanceService } from '../../../performance/performance.service';
+import { AppButtonComponent } from '../../../../shared/components/app-button/app-button.component';
 import { CommonModule } from '@angular/common';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
@@ -21,6 +25,7 @@ import {
     AisTargetListComponent,
     ChartWaypointListComponent,
     TranslatePipe,
+    AppButtonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './left-panel.component.html',
@@ -57,6 +62,9 @@ export class LeftPanelComponent {
   ];
 
   private readonly routeService = inject(RouteService);
+  readonly routing = inject(WeatherRoutingService);
+  readonly hasPolar = toSignal(inject(PerformanceService).hasPolar$, { initialValue: false });
+  useCurrents = true;
 
   setPlanSpeed(event: Event): void {
     this.routeService.setPlan({ speedKn: Number((event.target as HTMLInputElement).value) });

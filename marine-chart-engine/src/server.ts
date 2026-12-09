@@ -14,6 +14,7 @@ import { createPackagesRouter } from './routes/packages.routes.js';
 import { createTidesRouter } from './routes/tides.routes.js';
 import { createWeatherRouter } from './routes/weather.routes.js';
 import { createMarineEnvironmentRouter } from './routes/marine-environment.routes.js';
+import { createRoutingRouter } from './routes/routing.routes.js';
 import { ChartRegistryService } from './services/chart-registry.service.js';
 import { ChartImportService } from './services/chart-import.service.js';
 import { ChartJobService } from './services/chart-job.service.js';
@@ -289,6 +290,7 @@ app.use(
     openMeteoMarine,
   ),
 );
+app.use('/routing', createRoutingRouter(marineEnvironment, marineGeometry));
 app.use('/catalog/packages', createPackagesRouter(chartPackages));
 
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

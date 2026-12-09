@@ -277,3 +277,21 @@
   font-family: var(--font-mono);
 }
 .route-leg__weather-time { margin-left: var(--space-1); color: var(--gb-text-muted); }
+.weather-routing {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  background: var(--gb-bg-glass);
+  border: 1px solid var(--gb-border-panel);
+  border-radius: var(--radius-md);
+}
+.weather-routing h3 { margin: 0; font-size: 0.8rem; color: var(--gb-text-value); }
+.weather-routing p,
+.weather-routing small { margin: 0; font-size: 0.62rem; color: var(--gb-text-muted); }
+.weather-routing__check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; font-size: 0.7rem; color: var(--gb-text-value); }
+.weather-routing__check input { width: 18px; height: 18px; }
+.weather-routing__result { display: grid; gap: var(--space-1); font-size: 0.7rem; color: var(--gb-text-value); }
+.weather-routing .weather-routing__error,
+.weather-routing .weather-routing__warning { color: var(--gb-data-warn); }
+.weather-routing__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }

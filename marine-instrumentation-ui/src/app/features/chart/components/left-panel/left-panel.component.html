@@ -154,6 +154,53 @@
               }
               @if (routesVm?.routes?.length) {
                 <p class="routes-hint">{{ 'chart.route_check.edit_hint' | translate }}</p>
+                <section class="weather-routing" aria-labelledby="weather-routing-title">
+                  <h3 id="weather-routing-title">{{ 'chart.weather_routing.title' | translate }}</h3>
+                  @if (!hasPolar()) {
+                    <p>{{ 'chart.weather_routing.need_polar' | translate }}</p>
+                  } @else if (routesVm!.routes[0]!.waypointCount < 2) {
+                    <p>{{ 'chart.weather_routing.need_two' | translate }}</p>
+                  } @else {
+                    <p>{{ 'chart.weather_routing.hint' | translate }}</p>
+                    <label class="weather-routing__check">
+                      <input type="checkbox" [checked]="useCurrents" (change)="useCurrents = $any($event.target).checked" />
+                      {{ 'chart.weather_routing.currents' | translate }}
+                    </label>
+                    <app-button variant="primary" size="sm" [fullWidth]="true" [loading]="routing.loading()"
+                      [label]="'chart.weather_routing.optimise' | translate"
+                      [loadingLabel]="'chart.weather_routing.planning' | translate"
+                      (action)="routing.plan(useCurrents)" />
+                  }
+                  @if (routing.error(); as error) {
+                    <p class="weather-routing__error" role="alert">{{ error }}</p>
+                  }
+                  @if (routing.result(); as result) {
+                    <div class="weather-routing__result" role="status">
+                      @if (result.reached) {
+                        <strong>{{ 'chart.weather_routing.arrival' | translate }} {{ result.summary.arrival | date: 'EEE HH:mm' }}</strong>
+                        <span>{{ result.summary.durationHours | number: '1.1-1' }} h · {{ result.summary.distanceNm | number: '1.1-1' }} NM
+                          · {{ result.waypoints.length - 2 }} {{ 'chart.weather_routing.turns' | translate }}</span>
+                      } @else {
+                        <strong>{{ 'chart.weather_routing.not_reached' | translate }}</strong>
+                      }
+                      <small>{{ 'chart.weather_routing.wind' | translate }}: {{ result.sources.wind }}
+                        @if (result.sources.currents) { · {{ 'chart.weather_routing.currents_source' | translate }}: {{ result.sources.currents }} }
+                      </small>
+                      @for (warning of result.warnings; track warning) {
+                        <small class="weather-routing__warning">{{ warning }}</small>
+                      }
+                      <div class="weather-routing__actions">
+                        @if (result.reached) {
+                          <app-button variant="secondary" size="sm" [label]="'chart.weather_routing.apply' | translate" (action)="routing.apply()" />
+                        }
+                        <app-button variant="ghost" size="sm" [label]="'chart.weather_routing.clear' | translate" (action)="routing.clear()" />
+                      </div>
+                      @if (result.reached && routesVm!.routes[0]!.waypointCount > 2) {
+                        <small>{{ 'chart.weather_routing.apply_note' | translate }}</small>
+                      }
+                    </div>
+                  }
+                </section>
               }
               <button
                 type="button"

@@ -33,6 +33,7 @@ import {
   ensureVectorLayer,
   ensureWaypointsLayer,
   ensureTideStationLayers,
+  ensureWeatherRouteLayers,
 } from './maplibre-layers';
 import { EMPTY_LINE, EMPTY_POINTS } from './maplibre-layer-ids';
 import { MapLibreEnvironmentOverlays } from './maplibre-environment-overlays';
@@ -66,7 +67,7 @@ export interface WindMapUpdate {
   source: 'true' | 'apparent';
 }
 
-import { DEFAULT_STYLE, VESSEL_ICON_ID, VESSEL_ICON_STALE_ID, VESSEL_ICON_NO_FIX_ID, VESSEL_SOURCE_ID, VESSEL_HALO_LAYER_ID, VESSEL_LAYER_ID, TRACK_SOURCE_ID, TRACK_LAYER_ID, VECTOR_SOURCE_ID, VECTOR_LAYER_ID, HEADING_LINE_SOURCE_ID, HEADING_LINE_LAYER_ID, LAYLINES_SOURCE_ID, LAYLINES_LAYER_ID, WAYPOINT_SOURCE_ID, WAYPOINT_LAYER_ID, ROUTE_SOURCE_ID, ROUTE_HANDLE_LAYER_ID, TRUE_WIND_SOURCE_ID, TRUE_WIND_LAYER_ID, TRUE_WIND_ARROW_SOURCE_ID, TRUE_WIND_ARROW_LAYER_ID, TRUE_WIND_ARROW_LIGHT_ID, TRUE_WIND_ARROW_MODERATE_ID, TRUE_WIND_ARROW_STRONG_ID, APPARENT_WIND_ARROW_ID, WIND_BARB_SPEEDS, WAVE_ICON_LOW_ID, WAVE_ICON_MODERATE_ID, WAVE_ICON_HIGH_ID, APPARENT_WIND_COLOR, RANGE_RINGS_SOURCE_ID, RANGE_RINGS_LAYER_ID, BEARING_LINE_SOURCE_ID, BEARING_LINE_LAYER_ID, AUTOPILOT_TARGET_SOURCE_ID, AUTOPILOT_TARGET_LAYER_ID, BENCH_ROUTE_SOURCE_ID, BENCH_WAYPOINTS_SOURCE_ID, AIS_SOURCE_ID, AIS_LAYER_ID, AIS_FALLBACK_ICON_ID, windBarbIconId, AIS_TRACKS_SOURCE_ID, AIS_PREDICT_SOURCE_ID, CPA_LINE_SOURCE_ID, CPA_LINE_LAYER_ID, ANCHOR_SOURCE_ID, ANCHOR_CIRCLE_LAYER_ID, ANCHOR_BORDER_LAYER_ID, ANCHOR_CENTER_LAYER_ID, OPENSEAMAP_SOURCE_ID, OPENSEAMAP_LAYER_ID, TIDE_STATIONS_SOURCE_ID, TIDE_STATIONS_LAYER_ID, TIDE_STATIONS_LABEL_LAYER_ID, MEASURE_SOURCE_ID, MEASURE_POINTS_SOURCE_ID, SAVED_TRACKS_SOURCE_ID, AREA_SELECTION_SOURCE_ID, AREA_SELECTION_FILL_LAYER_ID, AREA_SELECTION_LINE_LAYER_ID, AREA_SELECTION_POINTS_LAYER_ID, ENC_DEPTH_SOURCE_ID } from './maplibre-layer-ids';
+import { DEFAULT_STYLE, VESSEL_ICON_ID, VESSEL_ICON_STALE_ID, VESSEL_ICON_NO_FIX_ID, VESSEL_SOURCE_ID, VESSEL_HALO_LAYER_ID, VESSEL_LAYER_ID, TRACK_SOURCE_ID, TRACK_LAYER_ID, VECTOR_SOURCE_ID, VECTOR_LAYER_ID, HEADING_LINE_SOURCE_ID, HEADING_LINE_LAYER_ID, LAYLINES_SOURCE_ID, LAYLINES_LAYER_ID, WAYPOINT_SOURCE_ID, WAYPOINT_LAYER_ID, ROUTE_SOURCE_ID, ROUTE_HANDLE_LAYER_ID, TRUE_WIND_SOURCE_ID, TRUE_WIND_LAYER_ID, TRUE_WIND_ARROW_SOURCE_ID, TRUE_WIND_ARROW_LAYER_ID, TRUE_WIND_ARROW_LIGHT_ID, TRUE_WIND_ARROW_MODERATE_ID, TRUE_WIND_ARROW_STRONG_ID, APPARENT_WIND_ARROW_ID, WIND_BARB_SPEEDS, WAVE_ICON_LOW_ID, WAVE_ICON_MODERATE_ID, WAVE_ICON_HIGH_ID, APPARENT_WIND_COLOR, RANGE_RINGS_SOURCE_ID, RANGE_RINGS_LAYER_ID, BEARING_LINE_SOURCE_ID, BEARING_LINE_LAYER_ID, AUTOPILOT_TARGET_SOURCE_ID, AUTOPILOT_TARGET_LAYER_ID, BENCH_ROUTE_SOURCE_ID, BENCH_WAYPOINTS_SOURCE_ID, AIS_SOURCE_ID, AIS_LAYER_ID, AIS_FALLBACK_ICON_ID, windBarbIconId, AIS_TRACKS_SOURCE_ID, AIS_PREDICT_SOURCE_ID, CPA_LINE_SOURCE_ID, CPA_LINE_LAYER_ID, ANCHOR_SOURCE_ID, ANCHOR_CIRCLE_LAYER_ID, ANCHOR_BORDER_LAYER_ID, ANCHOR_CENTER_LAYER_ID, OPENSEAMAP_SOURCE_ID, OPENSEAMAP_LAYER_ID, TIDE_STATIONS_SOURCE_ID, TIDE_STATIONS_LAYER_ID, TIDE_STATIONS_LABEL_LAYER_ID, WEATHER_ROUTE_SOURCE_ID, MEASURE_SOURCE_ID, MEASURE_POINTS_SOURCE_ID, SAVED_TRACKS_SOURCE_ID, AREA_SELECTION_SOURCE_ID, AREA_SELECTION_FILL_LAYER_ID, AREA_SELECTION_LINE_LAYER_ID, AREA_SELECTION_POINTS_LAYER_ID, ENC_DEPTH_SOURCE_ID } from './maplibre-layer-ids';
 import {
   createChartInformationFeature,
   createCircle,
@@ -123,6 +124,7 @@ export class MapLibreEngineService {
   /** Clicks go to the click handler even over features (picking a point under weather layers). */
   private rawClicks = false;
   private tideStations: FeatureCollection<Point> | null = null;
+  private weatherRoute: FeatureCollection<LineString> | null = null;
   private featureClickHandler:
     | ((event: { featureId?: string; properties?: any; layerId: string }) => void)
     | null = null;
@@ -782,6 +784,28 @@ export class MapLibreEngineService {
       ?.setData(this.tideStations ?? { type: 'FeatureCollection', features: [] });
     const visibility = this.tideStations ? 'visible' : 'none';
     for (const id of [TIDE_STATIONS_LAYER_ID, TIDE_STATIONS_LABEL_LAYER_ID]) map.setLayoutProperty(id, 'visibility', visibility);
+  }
+
+  /** Weather routing isochrones and optimal track ([lon, lat] lines); null clears them. */
+  setWeatherRoute(route: { isochrones: Array<Array<[number, number]>>; track: Array<[number, number]> } | null): void {
+    this.weatherRoute = route && {
+      type: 'FeatureCollection',
+      features: [
+        ...route.isochrones.filter((line) => line.length > 1).map((coordinates) => ({
+          type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates }, properties: { kind: 'isochrone' },
+        })),
+        { type: 'Feature', geometry: { type: 'LineString', coordinates: route.track }, properties: { kind: 'route' } },
+      ],
+    };
+    if (this.mapReady) this.applyWeatherRoute();
+  }
+
+  private applyWeatherRoute(): void {
+    const map = this.map;
+    if (!map) return;
+    ensureWeatherRouteLayers(map);
+    (map.getSource(WEATHER_ROUTE_SOURCE_ID) as maplibregl.GeoJSONSource | undefined)
+      ?.setData(this.weatherRoute ?? { type: 'FeatureCollection', features: [] });
   }
 
   setRawClicks(on: boolean): void {
@@ -1652,6 +1676,7 @@ export class MapLibreEngineService {
       () => this.withMap(ensureCpaLinesLayer),
       () => this.withMap(ensureEncDepthAdvisoryLayer),
       () => this.applyTideStations(),
+      () => this.applyWeatherRoute(),
     ];
 
     // Phase 2: Data application + camera (lighter but still can block)
