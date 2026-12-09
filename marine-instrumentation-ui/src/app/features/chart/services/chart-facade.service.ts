@@ -4,10 +4,12 @@ import {
   BehaviorSubject,
   auditTime,
   combineLatest,
+  distinctUntilChanged,
   firstValueFrom,
   map,
   scan,
   shareReplay,
+  skip,
   startWith,
 } from 'rxjs';
 import { DatapointStoreService } from '../../../state/datapoints/datapoint-store.service';
@@ -17,8 +19,6 @@ import {
   DEFAULT_CHART_SOURCE_ID,
   CHART_SOURCES,
   BATHYMETRY_CHART_SOURCE_ID,
-  ENC_CHART_SOURCE_ID,
-  ENC_VECTOR_CHART_SOURCE_ID,
   GEBCO_CHART_SOURCE_ID,
   IHM_WMS_CHART_SOURCE_ID,
   NAUTICAL_CHART_SOURCE_ID,
@@ -28,6 +28,7 @@ import {
   buildEngineChartStyle,
   buildChartPackageStyle,
   bindChartEngineUrl,
+  encCellsFor,
 } from '../../../data-access/chart/chart-sources';
 import type { PackageManifest } from '../../../data-access/chart/chart-remote-catalog.service';
 import { ChartRemoteCatalogService } from '../../../data-access/chart/chart-remote-catalog.service';
@@ -42,7 +43,7 @@ import type { ChartCanvasVm, ChartControlsVm, ChartMapErrorVm, ChartRoutesPanelV
 import { ChartSettingsService, type EncLayerConfig } from '../../../state/chart/chart-settings.service';
 import { WaypointService } from './waypoint.service';
 import { RouteService } from './route.service';
-import { buildEncStyle } from '../../../data-access/chart/enc-style';
+import { encDisplaySettings, encOverzoom, type EncDisplaySettings } from '../../../data-access/chart/enc-style';
 import type { ChartSourceConfig, MapLibreInitView, WindMapUpdate } from './maplibre-engine.service';
 import type { WaypointFeatureCollection, WaypointFeatureProperties } from '../types/chart-geojson';
 import { DataQualityService } from '../../../shared/services/data-quality.service';
@@ -293,6 +294,7 @@ export class ChartFacadeService {
   // Live map zoom, fed by the engine. Drives the minimum on-screen length of
   // direction vectors so they stay visible when zoomed out (see vectorUpdate$).
   private readonly viewportZoom$ = new BehaviorSubject<number>(12);
+  private readonly viewportCenter$ = new BehaviorSubject<[number, number] | null>(null);
   private readonly tick$ = outsideZoneTicker(this.zone, 1000, { emitInsideAngular: false }).pipe(
     shareReplay({ bufferSize: 1, refCount: true }),
   );
@@ -301,6 +303,13 @@ export class ChartFacadeService {
   }).pipe(shareReplay({ bufferSize: 1, refCount: true }));
 
   constructor() {
+    // S-52 palette and sounding units follow the app theme and depth unit.
+    this.preferences.prefs$.pipe(
+      map((prefs) => `${prefs.theme}|${prefs.units.depth}`),
+      distinctUntilChanged(),
+      skip(1),
+    ).subscribe(() => void this.refreshEncStyle());
+
     const selectedSource = this.preferences.snapshot.chart.mapSourceId;
     if (!selectedSource.startsWith('package:')) return;
     const packageId = selectedSource.slice('package:'.length);
@@ -320,8 +329,9 @@ export class ChartFacadeService {
     this._orientation$.next(current === 'north-up' ? 'course-up' : 'north-up');
   }
 
-  /** Called by the chart page on map zoom changes to keep zoom-aware overlays sized. */
-  setViewportZoom(zoom: number): void {
+  /** Called by the chart page after each map move: zoom-aware overlays and the ENC overzoom check. */
+  setViewportZoom(zoom: number, center?: [number, number]): void {
+    if (center) this.viewportCenter$.next(center);
     if (Number.isFinite(zoom) && zoom !== this.viewportZoom$.value) {
       this.viewportZoom$.next(zoom);
     }
@@ -529,6 +539,20 @@ export class ChartFacadeService {
     this.buildStaticSource(this.preferences.snapshot.chart.mapSourceId) ?? DEFAULT_BASE_SOURCE,
   );
   readonly baseSource$ = this._baseSource$.asObservable();
+  /** S-52 overscale indication for the active ENC chart: the cell under the map centre and its factor. */
+  readonly encOverzoom$ = combineLatest([
+    this.baseSource$,
+    this.chartCatalog.charts$,
+    this.viewportZoom$,
+    this.viewportCenter$,
+  ]).pipe(
+    map(([source, charts, zoom, center]) => {
+      const chart = charts.find((candidate) => candidate.id === source.id && candidate.kind === 'vector');
+      return chart && center ? encOverzoom(encCellsFor(chart, charts), center, zoom) : null;
+    }),
+    distinctUntilChanged((a, b) => a?.cellId === b?.cellId && a?.factor === b?.factor),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
   readonly encLayerAvailability$ = this.baseSource$.pipe(
     map((source) => {
       const supportsSemanticLayers = chartStyleHasVectorSource(source.style);
@@ -1585,6 +1609,15 @@ export class ChartFacadeService {
     void this.refreshEncStyle();
   }
 
+  setDepthContours(partial: { shallowContour?: number; safetyDepth?: number; deepContour?: number }): void {
+    this.settingsService.setDepthContours(partial);
+    void this.refreshEncStyle();
+  }
+
+  private encDisplay(): EncDisplaySettings {
+    return encDisplaySettings(this.settingsService.snapshot, this.preferences.snapshot);
+  }
+
   updateEncLayers(partial: Partial<EncLayerConfig>): void {
     this.settingsService.updateEncLayers(partial);
     void this.refreshEncStyle();
@@ -1607,7 +1640,7 @@ export class ChartFacadeService {
       return;
     }
 
-    this._baseSource$.next(this.buildEngineSource(chart));
+    this._baseSource$.next(this.buildEngineSource(chart, charts));
     this.preferences.setMapSourceId(sourceId);
   }
 
@@ -1622,10 +1655,9 @@ export class ChartFacadeService {
       this.recordMapError(`Package has no installed renderable layers: ${manifest.name}`, manifest.id);
       return;
     }
-    const settings = this.settingsService.snapshot;
     this._baseSource$.next({
       id: `package:${manifest.id}`,
-      style: buildChartPackageStyle(manifest, charts, settings.encLayers, settings.safetyDepth),
+      style: buildChartPackageStyle(manifest, charts, this.encDisplay()),
     });
     this.preferences.setMapSourceId(`package:${manifest.id}`);
   }
@@ -1688,17 +1720,6 @@ export class ChartFacadeService {
     const supportsSemanticLayers = chartStyleHasVectorSource(activeSource.style);
     if (!supportsSemanticLayers) return;
 
-    if (sourceId === ENC_CHART_SOURCE_ID) {
-      this._baseSource$.next(this.buildEncSource());
-      return;
-    }
-    if (sourceId === ENC_VECTOR_CHART_SOURCE_ID) {
-      this._baseSource$.next(
-        this.buildStaticSource(ENC_VECTOR_CHART_SOURCE_ID) ?? activeSource,
-      );
-      return;
-    }
-
     if (sourceId.startsWith('package:')) {
       const packageId = sourceId.slice('package:'.length);
       const [packages, charts] = await Promise.all([
@@ -1707,10 +1728,9 @@ export class ChartFacadeService {
       ]);
       const manifest = packages.find((candidate) => candidate.id === packageId);
       if (!manifest || this._baseSource$.value.id !== sourceId) return;
-      const settings = this.settingsService.snapshot;
       this._baseSource$.next({
         id: sourceId,
-        style: buildChartPackageStyle(manifest, charts, settings.encLayers, settings.safetyDepth),
+        style: buildChartPackageStyle(manifest, charts, this.encDisplay()),
       });
       return;
     }
@@ -1718,7 +1738,7 @@ export class ChartFacadeService {
     const charts = await firstValueFrom(this.chartCatalog.charts$);
     const chart = charts.find((candidate) => candidate.id === sourceId && candidate.kind === 'vector');
     if (!chart || this._baseSource$.value.id !== sourceId) return;
-    this._baseSource$.next(this.buildEngineSource(chart));
+    this._baseSource$.next(this.buildEngineSource(chart, charts));
   }
 
   centerOnVessel(): void {
@@ -1785,14 +1805,6 @@ export class ChartFacadeService {
     };
   }
 
-  private buildEncSource(): ChartSourceConfig {
-    const settings = this.settingsService.snapshot;
-    return {
-      id: ENC_CHART_SOURCE_ID,
-      style: buildEncStyle(settings.encLayers, settings.safetyDepth),
-    };
-  }
-
   private buildStaticSource(sourceId: string): ChartSourceConfig | null {
     if (sourceId === DEFAULT_CHART_SOURCE_ID) {
       return DEFAULT_BASE_SOURCE;
@@ -1805,9 +1817,6 @@ export class ChartFacadeService {
         id: NAUTICAL_CHART_SOURCE_ID,
         style: bindChartEngineUrl(NAUTICAL_RASTER_STYLE, this.environment.chartEngineApiUrl),
       };
-    }
-    if (sourceId === ENC_CHART_SOURCE_ID) {
-      return this.buildEncSource();
     }
     if (sourceId === GEBCO_CHART_SOURCE_ID) {
       const source = CHART_SOURCES.find((s) => s.id === GEBCO_CHART_SOURCE_ID);
@@ -1841,11 +1850,7 @@ export class ChartFacadeService {
       : null;
   }
 
-  private buildEngineSource(chart: EngineChartSource): ChartSourceConfig {
-    const settings = this.settingsService.snapshot;
-    return {
-      id: chart.id,
-      style: buildEngineChartStyle(chart, settings.encLayers, settings.safetyDepth),
-    };
+  private buildEngineSource(chart: EngineChartSource, charts: EngineChartSource[]): ChartSourceConfig {
+    return { id: chart.id, style: buildEngineChartStyle(chart, this.encDisplay(), charts) };
   }
 }

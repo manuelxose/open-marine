@@ -84,7 +84,7 @@
           <div class="setting-info">
             <span class="setting-label">Safety depth (m)</span>
             <span class="setting-description"
-              >Areas shallower than this threshold are highlighted.</span
+              >The ENC safety contour is the shallowest contour at or deeper than this.</span
             >
           </div>
           <span class="line-label">{{ s.safetyDepth | number: '1.1-1' }}m</span>
@@ -97,6 +97,41 @@
           class="setting-slider"
           [ngModel]="s.safetyDepth"
           (ngModelChange)="setSafetyDepth($event)"
+          aria-label="Safety depth"
+        />
+        <div class="setting-item-inline">
+          <div class="setting-info">
+            <span class="setting-label">Shallow contour (m)</span>
+            <span class="setting-description">Water shallower than this is drawn darkest blue.</span>
+          </div>
+          <span class="line-label">{{ s.shallowContour | number: '1.1-1' }}m</span>
+        </div>
+        <input
+          type="range"
+          min="0"
+          max="20"
+          step="0.5"
+          class="setting-slider"
+          [ngModel]="s.shallowContour"
+          (ngModelChange)="setDepthContour('shallowContour', $event)"
+          aria-label="Shallow contour"
+        />
+        <div class="setting-item-inline">
+          <div class="setting-info">
+            <span class="setting-label">Deep contour (m)</span>
+            <span class="setting-description">Water deeper than this is drawn as deep water.</span>
+          </div>
+          <span class="line-label">{{ s.deepContour | number: '1.0-1' }}m</span>
+        </div>
+        <input
+          type="range"
+          min="1"
+          max="50"
+          step="1"
+          class="setting-slider"
+          [ngModel]="s.deepContour"
+          (ngModelChange)="setDepthContour('deepContour', $event)"
+          aria-label="Deep contour"
         />
         <div class="grid-two">
           <div class="setting-item-inline">

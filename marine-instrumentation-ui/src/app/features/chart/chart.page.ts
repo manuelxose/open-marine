@@ -56,6 +56,7 @@ import { PlaybackBarComponent } from '../playback/components/playback-bar/playba
 import { InstrumentsDrawerComponent } from '../instruments/components/instruments-drawer/instruments-drawer.component';
 import { ChartLegendComponent } from '../chart-legend/chart-legend.component';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
+import { AppBadgeComponent } from '../../shared/components/app-badge/app-badge.component';
 import { AutopilotChartControlComponent } from '../autopilot/components/autopilot-chart-control/autopilot-chart-control.component';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { SimulationRunBannerComponent } from '../diagnostics/components/simulation-run-banner/simulation-run-banner.component';
@@ -122,6 +123,7 @@ const INITIAL_PLAYBACK_STATE: PlaybackState = {
     TranslatePipe,
     SimulationRunBannerComponent,
     MeteoWidgetComponent,
+    AppBadgeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chart.page.html',
@@ -274,6 +276,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
 
   // Map & Playback State Logic (Legacy Integration)
   private readonly baseSourceSignal = toSignal(this.facade.baseSource$);
+  protected readonly encOverzoom = toSignal(this.facade.encOverzoom$, { initialValue: null });
   private readonly controlsVmSignal = toSignal(this.facade.controlsVm$, { initialValue: null });
   private readonly openSeaMapSignal = toSignal(this.facade.openSeaMapVisible$, {
     initialValue: false,
@@ -651,7 +654,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     });
     // Feed the live map zoom into the view-model so zoom-aware overlays (min-length
     // COG/heading/wind vectors) stay visible when zoomed out.
-    this.engine.setZoomHandler((zoom) => this.facade.setViewportZoom(zoom));
+    this.engine.setZoomHandler((zoom, center) => this.facade.setViewportZoom(zoom, center));
 
     this.zone.runOutsideAngular(() => {
       this.engine.init(container, this.facade.initialView);

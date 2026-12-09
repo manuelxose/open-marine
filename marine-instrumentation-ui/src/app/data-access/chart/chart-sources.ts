@@ -1,6 +1,5 @@
 import type { StyleSpecification } from 'maplibre-gl';
-import { buildEncVectorTileStyle } from './enc-style';
-import type { EncLayerConfig } from '../../state/chart/chart-settings.service';
+import { buildEncCellsStyle, type EncCell, type EncDisplaySettings } from './enc-style';
 import type { EngineChartSource } from './chart-engine-api.service';
 import type { PackageManifest } from './chart-remote-catalog.service';
 
@@ -21,10 +20,8 @@ export interface ChartSourceDefinition {
 
 export const DEFAULT_CHART_SOURCE_ID = 'osm-raster';
 export const NAUTICAL_CHART_SOURCE_ID = 'nautical';
-export const ENC_CHART_SOURCE_ID = 'enc';
 export const LOCAL_RASTER_CHART_SOURCE_ID = 'local-raster';
 export const BATHYMETRY_CHART_SOURCE_ID = 'bathymetry';
-export const ENC_VECTOR_CHART_SOURCE_ID = 'enc-vector';
 export const GEBCO_CHART_SOURCE_ID = 'gebco';
 export const NOAA_WMS_CHART_SOURCE_ID = 'noaa-wms';
 export const IHM_WMS_CHART_SOURCE_ID = 'ihm-enc-wms';
@@ -240,15 +237,36 @@ export const CHART_SOURCES: ChartSourceDefinition[] = [
   },
 ];
 
+/** An engine vector chart as an ENC cell, with the S-52 metadata the import writes into the MBTiles. */
+export const encCellFromChart = (chart: EngineChartSource): EncCell => {
+  const scale = Number(chart.metadata?.['enc_compilation_scale']);
+  const contours = chart.metadata?.['enc_depth_contours']?.split(',').map(Number).filter(Number.isFinite);
+  const bounds = parseEngineBounds(chart.metadata?.['bounds']);
+  return {
+    id: chart.id,
+    tileUrl: chart.tileUrl ?? '',
+    ...(Number.isFinite(scale) && scale > 0 ? { compilationScale: scale } : {}),
+    ...(contours?.length ? { contours } : {}),
+    ...(bounds ? { bounds } : {}),
+  };
+};
+
+/** Installed ENC cells to quilt with `chart`: other vector charts the engine imported from S-57. */
+export const encCellsFor = (chart: EngineChartSource, charts: EngineChartSource[]): EncCell[] => [
+  chart,
+  ...charts.filter((other) => other.id !== chart.id && other.kind === 'vector' && other.available
+    && other.tileUrl && other.metadata?.['enc_compilation_scale']),
+].map(encCellFromChart);
+
 export const buildEngineChartStyle = (
   chart: EngineChartSource,
-  encConfig: EncLayerConfig,
-  safetyDepth: number,
+  display: EncDisplaySettings,
+  charts: EngineChartSource[] = [chart],
 ): StyleSpecification => {
   const tileUrl = chart.tileUrl ?? '';
   const bounds = parseEngineBounds(chart.metadata?.['bounds']);
   if (chart.kind === 'vector') {
-    return buildEncVectorTileStyle(encConfig, safetyDepth, tileUrl);
+    return buildEncCellsStyle(encCellsFor(chart, charts), display);
   }
 
   const sourceId = `engine-${chart.id}`;
@@ -314,8 +332,7 @@ export const buildEngineChartStyle = (
 export const buildChartPackageStyle = (
   manifest: PackageManifest,
   charts: EngineChartSource[],
-  encConfig: EncLayerConfig,
-  safetyDepth: number,
+  display: EncDisplaySettings,
 ): StyleSpecification => {
   const chartById = new Map(charts.map((chart) => [chart.id, chart]));
   const readyLayers = manifest.layers
@@ -361,15 +378,10 @@ export const buildChartPackageStyle = (
 
   const officialEnc = readyLayers.find(({ layer, chart }) => layer.role === 'official-enc' && chart.kind === 'vector');
   if (officialEnc?.chart.tileUrl) {
-    const encStyle = buildEncVectorTileStyle(encConfig, safetyDepth, officialEnc.chart.tileUrl);
-    const vectorSource = encStyle.sources?.['enc-vector'];
-    if (vectorSource) style.sources['enc-vector'] = vectorSource;
+    const encStyle = buildEncCellsStyle([encCellFromChart(officialEnc.chart)], display, { osmBase: false });
+    Object.assign(style.sources, encStyle.sources);
     if (encStyle.glyphs) style.glyphs = encStyle.glyphs;
-    style.layers.push(...encStyle.layers.filter((layer) =>
-      layer.type !== 'background'
-      && layer.id !== 'enc-vector-base-raster'
-      && ('source' in layer ? layer.source !== 'enc-osm-base' : true),
-    ));
+    style.layers.push(...encStyle.layers);
   }
   return style;
 };

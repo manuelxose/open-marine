@@ -71,6 +71,24 @@ const S57_OPEN_OPTIONS = ['-oo', 'UPDATES=APPLY'];
 export const parseOgrinfoLayers = (output: string): Set<string> =>
   new Set([...output.matchAll(/^\d+: (\w+)/gm)].map((match) => match[1]!));
 
+/**
+ * What the UI needs per cell for S-52 display: the compilation scale (quilting, overzoom) and the
+ * contour values present (the safety contour is the shallowest of them at or below the safety depth).
+ */
+export const encTileMetadata = (
+  cell: EncCellInfo,
+  features: Array<{ layer: string; properties: Record<string, unknown> }>,
+): Record<string, string> => {
+  const contours = [...new Set(features
+    .filter((feature) => feature.layer === 'depth_contours')
+    .map((feature) => feature.properties['valdco'])
+    .filter((value): value is number => typeof value === 'number' && Number.isFinite(value)))].sort((a, b) => a - b);
+  return {
+    ...(cell.compilationScale ? { enc_compilation_scale: String(cell.compilationScale) } : {}),
+    ...(contours.length > 0 ? { enc_depth_contours: contours.join(',') } : {}),
+  };
+};
+
 export const encManifestPath = (chartId: string): string =>
   path.join(config.dataDir, 'charts', `${chartId}.mbtiles.enc-manifest.json`);
 
@@ -168,6 +186,7 @@ export class ChartImportService {
         }),
       ],
     });
+    this.writeTileMetadata(targetFile, encTileMetadata(cell, indexFeatures));
     this.writeEncIndex(`${targetFile}.enc-index.sqlite`, indexFeatures);
     await fs.writeFile(`${targetFile}.enc-manifest.json`, `${JSON.stringify({
       version: 2,
@@ -238,6 +257,23 @@ export class ChartImportService {
       })),
     }), 'utf8');
     return features;
+  }
+
+  /** Adds rows to the MBTiles metadata table, which the chart list already serves to the UI. */
+  private writeTileMetadata(file: string, rows: Record<string, string>): void {
+    const database = new Database(file);
+    try {
+      const remove = database.prepare('DELETE FROM metadata WHERE name = ?');
+      const insert = database.prepare('INSERT INTO metadata (name, value) VALUES (?, ?)');
+      database.transaction(() => {
+        for (const [name, value] of Object.entries(rows)) {
+          remove.run(name);
+          insert.run(name, value);
+        }
+      })();
+    } finally {
+      database.close();
+    }
   }
 
   private writeEncIndex(file: string, features: EncIndexFeature[]): void {

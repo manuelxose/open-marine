@@ -171,10 +171,11 @@ Angular conventions: standalone components, `inject()`, signals for new code. Ex
 
 ## Known deviations (scheduled in [ROADMAP.md](ROADMAP.md))
 
-- 397 colour literals left in 14 UI files (frozen by the ratchet), none in stylesheets since M4d. They
-  are MapLibre paint and the legend swatches (`features/chart/services/`, `enc-style.ts`,
-  `chart-legend-data.ts`, `chart-vessel-types.ts`), replaced by S-52 palettes in M5, plus three
-  user-data defaults (waypoint/resource colour, vessel safety colour) that a colour input needs as hex.
+- 424 colour literals left in 14 UI files (frozen by the ratchet), none in stylesheets since M4d. 81
+  are the S-52 DAY/DUSK/NIGHT colour tables (`data-access/chart/s52-presentation.ts`, M5b), which
+  MapLibre paint needs as values. The rest are MapLibre overlay paint and the static legend swatches
+  (`features/chart/services/`, `chart-legend-data.ts`, `chart-vessel-types.ts`), plus three user-data
+  defaults (waypoint/resource colour, vessel safety colour) that a colour input needs as hex.
   Canvas code (sparkline, oscilloscope, uPlot) reads `--gb-*` at draw time.
 - Contrast: day and dusk text meets WCAG AA (4.5:1, 3:1 for large text). Night keeps muted text at
   ~4.2:1 on purpose, to protect dark adaptation. White text sits on `--gb-fill-accent`, not on

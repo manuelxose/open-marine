@@ -64,7 +64,10 @@ export interface ChartSettings {
   rangeRingIntervals: number[];
   showOpenSeaMap: boolean;
   showAisTracks: boolean;
+  /** S-52 depth contours in metres: shallow ≤ safety ≤ deep, always. */
+  shallowContour: number;
   safetyDepth: number;
+  deepContour: number;
   encLayers: EncLayerConfig;
   showAisTargets: boolean;
   showAisLabels: boolean;
@@ -154,7 +157,9 @@ const DEFAULT_SETTINGS: ChartSettings = {
   rangeRingIntervals: [0.25, 0.5, 1.0],
   showOpenSeaMap: false,
   showAisTracks: true,
+  shallowContour: 1.0,
   safetyDepth: 2.0,
+  deepContour: 10,
   encLayers: {
     showDepthAreas: true,
     showDepthContours: true,
@@ -394,8 +399,26 @@ export class ChartSettingsService {
   }
 
   setSafetyDepth(depth: number): void {
-    const normalized = this.clampNumber(depth, DEFAULT_SETTINGS.safetyDepth, 0.5, 20);
-    this.update({ safetyDepth: normalized });
+    this.setDepthContours({ safetyDepth: depth });
+  }
+
+  /** Sets one or more contours; the others move so shallow ≤ safety ≤ deep still holds. */
+  setDepthContours(partial: Partial<Pick<ChartSettings, 'shallowContour' | 'safetyDepth' | 'deepContour'>>): void {
+    const current = this.settingsSubject.value;
+    let shallow = this.clampNumber(partial.shallowContour ?? current.shallowContour, DEFAULT_SETTINGS.shallowContour, 0, 20);
+    let safety = this.clampNumber(partial.safetyDepth ?? current.safetyDepth, DEFAULT_SETTINGS.safetyDepth, 0.5, 20);
+    let deep = this.clampNumber(partial.deepContour ?? current.deepContour, DEFAULT_SETTINGS.deepContour, 1, 50);
+    if (partial.shallowContour !== undefined) {
+      safety = Math.max(safety, shallow);
+      deep = Math.max(deep, safety);
+    } else if (partial.deepContour !== undefined) {
+      safety = Math.min(safety, deep);
+      shallow = Math.min(shallow, safety);
+    } else {
+      shallow = Math.min(shallow, safety);
+      deep = Math.max(deep, safety);
+    }
+    this.update({ shallowContour: shallow, safetyDepth: safety, deepContour: deep });
   }
 
   updateEncLayers(partial: Partial<EncLayerConfig>): void {
@@ -789,6 +812,14 @@ export class ChartSettingsService {
       DEFAULT_SETTINGS.safetyDepth,
       0.5,
       20,
+    );
+    normalized.shallowContour = Math.min(
+      normalized.safetyDepth,
+      this.clampNumber(saved.shallowContour, DEFAULT_SETTINGS.shallowContour, 0, 20),
+    );
+    normalized.deepContour = Math.max(
+      normalized.safetyDepth,
+      this.clampNumber(saved.deepContour, DEFAULT_SETTINGS.deepContour, 1, 50),
     );
     normalized.encLayers = this.hydrateEncLayers(saved.encLayers);
     normalized.hideMooredTargets = this.toBoolean(

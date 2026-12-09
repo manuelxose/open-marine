@@ -9,7 +9,7 @@ export type LegendCategoryId =
   | 'iala-a'
   | 'light-characteristics'
   | 'hazards'
-  | 'bathymetry'
+  | 'enc'
   | 'zones'
   | 'lines'
   | 'abbreviations'
@@ -40,7 +40,8 @@ export type LegendSymbol =
   | { type: 'text-badge'; text: string; color?: string; bgColor?: string }
   | { type: 'composite'; parts: Array<{ shape: string; color: string; position?: string }> }
   | { type: 'line'; dashArray?: string; color: string; width?: number }
-  | { type: 'icon'; name: string };
+  | { type: 'icon'; name: string }
+  | { type: 'image'; src: string };
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
@@ -537,74 +538,6 @@ export const LEGEND_CATEGORIES: LegendCategory[] = [
         symbol: { type: 'text-badge', text: 'Wd', bgColor: 'transparent', color: '#8b7355' },
         standard: 'IHO INT 1 — J',
         searchTokens: ['algas', 'weed', 'kelp', 'posidonia'],
-      },
-    ],
-  },
-
-  // ═══════════════════════════════════════════════
-  // 6 — BATHYMETRY
-  // ═══════════════════════════════════════════════
-  {
-    id: 'bathymetry',
-    nameKey: 'legend.categories.bathymetry',
-    icon: 'depth',
-    descriptionKey: 'legend.categories.bathymetry_desc',
-    entries: [
-      {
-        id: 'depth_shallow',
-        nameKey: 'legend.bathy.depth_shallow',
-        descriptionKey: 'legend.bathy.depth_shallow_desc',
-        symbol: { type: 'color-swatch', color: '#b3e0f2', border: '#80c8e0' },
-        searchTokens: ['0-5m', 'poco fondo', 'shallow', 'peligro', 'danger zone'],
-      },
-      {
-        id: 'depth_medium',
-        nameKey: 'legend.bathy.depth_medium',
-        descriptionKey: 'legend.bathy.depth_medium_desc',
-        symbol: { type: 'color-swatch', color: '#7ab8d4', border: '#5a98b4' },
-        searchTokens: ['5-20m', 'precaución', 'caution'],
-      },
-      {
-        id: 'depth_deep',
-        nameKey: 'legend.bathy.depth_deep',
-        descriptionKey: 'legend.bathy.depth_deep_desc',
-        symbol: { type: 'color-swatch', color: '#3a7898', border: '#2a5878' },
-        searchTokens: ['20m+', 'profundo', 'deep', 'seguro', 'safe'],
-      },
-      {
-        id: 'contour_thin',
-        nameKey: 'legend.bathy.contour_thin',
-        descriptionKey: 'legend.bathy.contour_thin_desc',
-        symbol: { type: 'line', color: '#5a98b4', width: 1 },
-        searchTokens: ['isolínea', 'contour', '2m', '5m', 'depth line'],
-      },
-      {
-        id: 'contour_medium',
-        nameKey: 'legend.bathy.contour_medium',
-        descriptionKey: 'legend.bathy.contour_medium_desc',
-        symbol: { type: 'line', color: '#4a88a4', width: 1.5 },
-        searchTokens: ['isolínea', 'contour', '10m', '20m'],
-      },
-      {
-        id: 'contour_thick',
-        nameKey: 'legend.bathy.contour_thick',
-        descriptionKey: 'legend.bathy.contour_thick_desc',
-        symbol: { type: 'line', color: '#3a7898', width: 2.5 },
-        searchTokens: ['isolínea', 'contour', '50m', '100m', '200m'],
-      },
-      {
-        id: 'sounding',
-        nameKey: 'legend.bathy.sounding',
-        descriptionKey: 'legend.bathy.sounding_desc',
-        symbol: { type: 'text-badge', text: '5.3', bgColor: 'transparent', color: '#3a7898' },
-        searchTokens: ['sonda', 'profundidad', 'sounding', 'depth number'],
-      },
-      {
-        id: 'safety_depth',
-        nameKey: 'legend.bathy.safety_depth',
-        descriptionKey: 'legend.bathy.safety_depth_desc',
-        symbol: { type: 'color-swatch', color: '#ffcccc', border: '#ff4444' },
-        searchTokens: ['calado seguridad', 'safety contour', 'under keel', 'ENC'],
       },
     ],
   },

@@ -171,6 +171,11 @@ Updates: `.001`, `.002`, … next to the `.000` are applied in order (`-oo UPDAT
 sequence stops the import. The cell's edition, update number, dates and compilation scale (DSID) are
 written to `<chart>.mbtiles.enc-manifest.json` and drive `GET /charts/enc/updates`.
 
+S-52 display (UI, [ADR-002](../docs/adr/ADR-002-s52-symbology-client-side.md)): the import also adds two rows
+to the MBTiles `metadata` table, served with the chart list: `enc_compilation_scale` (quilting and
+overzoom) and `enc_depth_contours`, the cell's VALDCO values (the safety contour is the shallowest of
+them at or deeper than the mariner's safety depth). Cells imported earlier need a re-import for both.
+
 Dry run:
 
 ```bash

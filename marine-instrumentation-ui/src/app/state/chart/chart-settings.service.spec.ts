@@ -13,6 +13,26 @@ describe('ChartSettingsService', () => {
     });
   });
 
+  it('keeps shallow <= safety <= deep whichever contour moves', () => {
+    const service = TestBed.inject(ChartSettingsService);
+
+    service.setDepthContours({ safetyDepth: 15 });
+    expect(service.snapshot).toEqual(expect.objectContaining({ shallowContour: 1, safetyDepth: 15, deepContour: 15 }));
+
+    service.setDepthContours({ deepContour: 4 });
+    expect(service.snapshot).toEqual(expect.objectContaining({ shallowContour: 1, safetyDepth: 4, deepContour: 4 }));
+
+    service.setDepthContours({ shallowContour: 6 });
+    expect(service.snapshot).toEqual(expect.objectContaining({ shallowContour: 6, safetyDepth: 6, deepContour: 6 }));
+  });
+
+  it('hydrates saved contours into a valid order', () => {
+    localStorage.setItem('omi-chart-settings', JSON.stringify({ shallowContour: 9, safetyDepth: 3, deepContour: 2 }));
+    const service = TestBed.inject(ChartSettingsService);
+
+    expect(service.snapshot).toEqual(expect.objectContaining({ shallowContour: 3, safetyDepth: 3, deepContour: 3 }));
+  });
+
   it('keeps a single thematic environmental layer while allowing currents separately', () => {
     const service = TestBed.inject(ChartSettingsService);
 
