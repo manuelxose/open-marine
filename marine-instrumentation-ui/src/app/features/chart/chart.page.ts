@@ -45,7 +45,6 @@ import {
 import { ChartCanvasComponent } from './components/chart-canvas/chart-canvas.component';
 import { MapControlsComponent } from './components/map-controls/map-controls.component';
 
-import { QuickInstrumentsComponent } from './components/quick-instruments/quick-instruments.component';
 import { LeftPanelComponent } from './components/left-panel/left-panel.component';
 import {
   ChartManagerComponent,
@@ -54,7 +53,6 @@ import {
 import type { AreaSelectionMode } from './components/chart-source-catalog/chart-source-catalog.component';
 import type { AreaGeometry } from '../../data-access/chart/chart-remote-catalog.service';
 import { APP_ENVIRONMENT } from '../../core/config/app-environment.token';
-import { FullscreenToggleComponent } from './components/fullscreen-toggle/fullscreen-toggle.component';
 import { AlarmStatusWidgetComponent } from './components/alarm-status-widget/alarm-status-widget.component';
 import { ChartTopBarComponent } from './components/chart-top-bar/chart-top-bar.component';
 import { AisTargetDetailsComponent } from '../ais/components/ais-target-details/ais-target-details.component';
@@ -114,10 +112,8 @@ const INITIAL_PLAYBACK_STATE: PlaybackState = {
     CommonModule,
     ChartCanvasComponent,
     MapControlsComponent,
-    QuickInstrumentsComponent,
     LeftPanelComponent,
     ChartManagerComponent,
-    FullscreenToggleComponent,
     AlarmStatusWidgetComponent,
     ChartTopBarComponent,
     AisTargetDetailsComponent,
@@ -208,7 +204,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   readonly pickingForecastPoint = signal(false);
   private readonly weatherApi = inject(WeatherApiService);
   private readonly weatherRouting = inject(WeatherRoutingService);
-  readonly leftPanelOpen = signal(true);
+  readonly leftPanelOpen = signal(false); // the chart opens clear; lists open from the tools rail
   readonly leftPanelTab = signal<ChartLeftPanelTab>('ais');
   readonly aisSortBy = signal<AisSortBy>('distance');
   readonly addWaypointMode = signal(false);
@@ -253,7 +249,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     return mmsi ? this.aisStore.targets().get(mmsi) : null;
   });
 
-  // Derived Data for Quick Instruments
+  // Readings for the navigation data bar
   private readonly rawSog = toSignal(selectSog(this.datapointStore), { initialValue: null });
   private readonly rawCog = toSignal(selectCog(this.datapointStore), { initialValue: null });
   private readonly rawDepth = toSignal(selectDepth(this.datapointStore), { initialValue: null });
@@ -261,7 +257,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   private readonly rawAws = toSignal(selectAws(this.datapointStore), { initialValue: null });
   private readonly rawAwa = toSignal(selectAwa(this.datapointStore), { initialValue: null });
 
-  // Units and the shallow threshold come from Settings; quick instruments get display-unit numbers.
+  // Units and the shallow threshold come from Settings; the data bar gets display-unit numbers.
   private readonly preferences = inject(PreferencesService);
   private readonly prefs = toSignal(this.preferences.prefs$, { initialValue: this.preferences.snapshot });
   readonly speedUnit = computed(() => this.prefs().units.speed);

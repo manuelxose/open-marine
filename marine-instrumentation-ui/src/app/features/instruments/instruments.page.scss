@@ -79,7 +79,7 @@
 
 .instruments-toolbar__subtitle {
   font-family: var(--font-family);
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   color: var(--gb-text-muted);
   margin: 0;
 }
@@ -108,7 +108,7 @@
 
 .stat-label {
   font-family: var(--font-family);
-  font-size: 0.55rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -141,9 +141,9 @@
   flex-shrink: 0;
   white-space: nowrap;
   font-family: var(--font-family);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   color: var(--gb-text-muted);
   background: transparent;
   border: 1px solid transparent;
@@ -176,7 +176,7 @@
 .category-tab__count {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   color: var(--gb-text-muted);
   background: var(--gb-bg-glass);
@@ -206,7 +206,8 @@
   grid-auto-rows: minmax(140px, auto); // 140px = .size-sm card; gauges grow their rows
   grid-auto-flow: row dense;
   gap: var(--space-3, 12px);
-  padding: var(--space-4, 16px) var(--space-5, 24px);
+  // The bottom padding keeps the last row clear of the floating MOB button.
+  padding: var(--space-4, 16px) var(--space-5, 24px) calc(var(--space-5) + 88px);
 }
 
 // Gauge cards are two rows tall; `dense` lets numeric cards fill the gaps beside them.
@@ -237,7 +238,7 @@
 @media (max-width: 640px) {
   .instruments-grid {
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    padding: var(--space-3, 12px);
+    padding: var(--space-3, 12px) var(--space-3, 12px) calc(var(--space-3) + 88px);
     gap: var(--space-2, 8px);
   }
 

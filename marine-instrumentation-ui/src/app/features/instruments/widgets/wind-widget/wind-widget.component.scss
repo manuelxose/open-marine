@@ -9,12 +9,15 @@
   height: 100%;
 }
 
+// AWS and TWS read as a row above the dial (they used to float over it and cover the 0° mark).
 .wind-container {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  justify-items: center;
   align-items: center;
-  justify-content: center;
+  gap: var(--space-1);
   min-height: 240px;
   height: 100%;
   width: 100%;
@@ -25,27 +28,15 @@
   );
 }
 
+.wind-container > :not(.corner-data) {
+  grid-column: 1 / -1;
+}
+
 .corner-data {
-  position: absolute;
-  top: 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  z-index: 2;
-  padding: 4px 10px;
-  background: color-mix(in srgb, var(--gb-bg-glass) 55%, transparent);
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--gb-border-panel) 30%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-
-  &.top-left {
-    left: 8px;
-  }
-
-  &.top-right {
-    right: 8px;
-  }
+  padding: 2px var(--space-2);
 
   .label {
     margin-bottom: 2px;
@@ -88,6 +79,7 @@
 .wind-svg {
   width: 100%;
   max-width: 260px;
+  max-height: 100%;
   height: auto;
   overflow: visible;
   filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--gb-bg-canvas) 35%, transparent));
@@ -121,8 +113,6 @@
 }
 
 .legend {
-  position: absolute;
-  bottom: 28px;
   display: flex;
   gap: 16px;
   color: var(--gb-text-unit);
@@ -154,10 +144,7 @@
 }
 
 .meta-row {
-  position: absolute;
-  bottom: 4px;
-  left: 0;
-  right: 0;
+  justify-self: stretch;
   display: flex;
   align-items: center;
   justify-content: space-between;

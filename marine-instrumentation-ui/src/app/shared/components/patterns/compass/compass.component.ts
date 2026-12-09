@@ -100,7 +100,7 @@ export class CompassComponent implements OnInit, OnChanges {
   }
 
   get displayFontSize(): number {
-    return Math.round(this.size * 0.13);
+    return Math.round(this.size * 0.14); // fits inside the pointer ring
   }
 
   // --- ARIA / formatting ---
@@ -144,22 +144,20 @@ export class CompassComponent implements OnInit, OnChanges {
     return theme !== 'day' && !this.isStale ? `url(#${this.neonGlowId})` : 'none';
   }
 
+  // A ring pointer between 0.46R and 0.76R: it never crosses the digital heading in the centre.
   get needlePoints(): string {
     const cx = this.cx;
-    const cy = this.cy;
-    const tipY = cy - this.faceRadius * 0.72;
-    const baseY = cy + this.faceRadius * 0.15;
-    const halfW = this.size * 0.025;
+    const tipY = this.cy - this.faceRadius * 0.76;
+    const baseY = this.cy - this.faceRadius * 0.46;
+    const halfW = this.size * 0.035;
     return `${cx},${tipY} ${cx - halfW},${baseY} ${cx + halfW},${baseY}`;
   }
 
-  get needleCounterweightPoints(): string {
-    const cx = this.cx;
-    const cy = this.cy;
-    const tailY = cy + this.faceRadius * 0.35;
-    const baseY = cy + this.faceRadius * 0.15;
-    const halfW = this.size * 0.018;
-    return `${cx},${tailY} ${cx - halfW},${baseY} ${cx + halfW},${baseY}`;
+  /** Plate behind the digital heading, sized with the dial so it stays inside the pointer ring. */
+  get readoutPlate(): { x: number; y: number; width: number; height: number } {
+    const width = Math.round(this.size * 0.34);
+    const height = Math.round(this.size * 0.2);
+    return { x: -width / 2, y: -height / 2, width, height };
   }
 
   get needleTransform(): string {

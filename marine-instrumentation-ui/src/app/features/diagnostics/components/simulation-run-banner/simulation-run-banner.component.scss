@@ -10,16 +10,48 @@
   background: var(--gb-alarm-info-bg);
   border-bottom: 1px solid var(--gb-alarm-info-border);
 }
+// Chart chip: two lines (status + time over the full scenario name) so the name is not cut to "T…".
 .sim-run-banner--chip {
-  height: 32px;
-  max-width: 280px;
-  margin-top: var(--space-2);
-  padding: 0 var(--space-3);
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  grid-template-areas:
+    'dot label time abort'
+    'dot name name abort';
+  column-gap: var(--space-2);
+  height: auto;
+  min-height: 48px;
+  max-width: min(360px, calc(100vw - 2 * var(--chart-edge-gap, 1rem)));
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
   border: 1px solid var(--chart-overlay-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--chart-overlay-bg);
   backdrop-filter: var(--chart-overlay-blur);
   box-shadow: var(--chart-overlay-shadow);
+
+  .sim-run-banner__dot {
+    grid-area: dot;
+  }
+
+  .sim-run-banner__label {
+    grid-area: label;
+    font-size: 0.6875rem;
+  }
+
+  .sim-run-banner__time {
+    grid-area: time;
+  }
+
+  .sim-run-banner__name {
+    grid-area: name;
+    font-size: 0.875rem;
+  }
+
+  .sim-run-banner__abort {
+    grid-area: abort;
+    height: 40px;
+    margin-left: var(--space-2);
+    font-size: 0.6875rem;
+  }
 }
 .sim-run-banner__dot {
   width: 8px;

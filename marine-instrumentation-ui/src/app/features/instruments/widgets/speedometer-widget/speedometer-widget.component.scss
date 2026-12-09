@@ -99,7 +99,7 @@
   justify-content: space-between;
   align-items: flex-end;
   padding: 0 12px;
-  margin-top: -28px;
+  margin-top: var(--space-1); // below the pivot, so the needle never crosses the digits
   z-index: 2;
 
   .readout.stw {

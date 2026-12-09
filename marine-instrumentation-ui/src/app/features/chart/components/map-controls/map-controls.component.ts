@@ -11,7 +11,12 @@ import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
   templateUrl: './map-controls.component.html',
   styleUrl: './map-controls.component.scss',
 })
+/** Chart controls as two rails: `tools` (left: lists, marks, measure, anchor) and `view` (right: zoom, follow, layers). */
 export class MapControlsComponent {
+  @Input() rail: 'tools' | 'view' = 'tools';
+  @Input() isFullscreen = false;
+  @Input() weatherOpen = false;
+  @Input() legendOpen = false;
   @Input() orientation: 'north-up' | 'course-up' = 'north-up';
   @Input() canCenter = false;
   @Input() autoCenter = false;
@@ -40,6 +45,10 @@ export class MapControlsComponent {
   @Output() deleteActiveWaypoint = new EventEmitter<void>();
   @Output() toggleSettingsPanel = new EventEmitter<void>();
   @Output() openEnvironmentPanel = new EventEmitter<void>();
+  @Output() toggleFullscreen = new EventEmitter<void>();
+  @Output() toggleQuickWeather = new EventEmitter<void>();
+  @Output() toggleLegend = new EventEmitter<void>();
+  @Output() openInstruments = new EventEmitter<void>();
 
   get layerButtonLabel(): string {
     return `Next base map · Current: ${this.mapSourceId}`;

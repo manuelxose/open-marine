@@ -1,166 +1,208 @@
-<div class="map-controls">
-  <!-- Panel Toggle (single button) -->
-  <div class="control-group">
-    <button
-      class="control-btn"
-      [class.active]="panelOpen"
-      (click)="togglePanel.emit()"
-      [title]="panelOpen ? 'Close Panel' : 'Open Panel'"
-      [attr.aria-expanded]="panelOpen"
-    >
-      <app-icon [name]="panelOpen ? 'chevron-left' : 'chevron-right'" [size]="16" />
-    </button>
-  </div>
-
-  <!-- Zoom Group -->
-  <div class="control-group">
-    <button class="control-btn" (click)="zoomIn.emit()" title="Zoom In" aria-label="Zoom In">
-      <app-icon name="plus" [size]="16" />
-    </button>
-    <div class="control-group__divider"></div>
-    <button class="control-btn" (click)="zoomOut.emit()" title="Zoom Out" aria-label="Zoom Out">
-      <app-icon name="minus" [size]="16" />
-    </button>
-  </div>
-
-  <!-- Navigation Group -->
-  <div class="control-group">
-    <button
-      class="control-btn"
-      [class.active]="autoCenter"
-      [disabled]="!canCenter"
-      (click)="centerOnVessel.emit()"
-      [title]="autoCenter ? 'Disable auto-tracking' : 'Center & follow vessel'"
-    >
-      <app-icon name="crosshair" [size]="16" />
-      @if (autoCenter) {
-        <span class="control-btn__micro-label">A</span>
-      }
-    </button>
-    <div class="control-group__divider"></div>
-    <button
-      class="control-btn"
-      [class.active]="orientation === 'course-up'"
-      (click)="toggleOrientation.emit()"
-      [title]="orientation === 'north-up' ? 'Course Up' : 'North Up'"
-    >
-      <app-icon [name]="orientation === 'north-up' ? 'compass' : 'navigation'" [size]="16" />
-      <span class="control-btn__micro-label">{{ orientation === 'north-up' ? 'N' : 'C' }}</span>
-    </button>
-  </div>
-
-  <!-- Tools Group -->
-  <div class="control-group">
-    <button
-      class="control-btn"
-      [class.active]="addWaypointModeActive"
-      (click)="addWaypoint.emit()"
-      [title]="addWaypointModeActive ? 'Stop Add Waypoint' : 'Add Waypoint'"
-      aria-label="Add Waypoint"
-    >
-      <app-icon name="waypoint" [size]="16" />
-      <span class="control-btn__micro-label">{{ addWaypointModeActive ? 'ON' : '+' }}</span>
-    </button>
-    <div class="control-group__divider"></div>
-    <button
-      class="control-btn"
-      [disabled]="!hasActiveWaypoint"
-      (click)="deleteActiveWaypoint.emit()"
-      title="Delete active waypoint"
-      aria-label="Delete active waypoint"
-    >
-      <app-icon name="trash" [size]="16" />
-    </button>
-    <div class="control-group__divider"></div>
-    <button
-      class="control-btn"
-      [class.active]="measureActive"
-      (click)="toggleMeasure.emit()"
-      [title]="measureActive ? 'Cancel Measurement' : 'Measure'"
-    >
-      <app-icon name="ruler" [size]="16" />
-    </button>
-    <div class="control-group__divider"></div>
-    <button
-      class="control-btn"
-      [class.active]="anchorWatchActive"
-      (click)="toggleAnchorWatch.emit()"
-      [title]="anchorWatchActive ? 'Stop Anchor Watch' : 'Anchor Watch'"
-    >
-      <app-icon name="anchor" [size]="16" />
-    </button>
-  </div>
-
-  <!-- Base map chooser and overlays -->
-  <div class="control-group">
-    <button
-      class="control-btn"
-      [class.active]="settingsPanelOpen"
-      (click)="toggleBaseLayer.emit()"
-      [attr.aria-label]="layerButtonAriaLabel"
-      [title]="layerButtonLabel"
-    >
-      <app-icon name="map" [size]="16" />
-      <span class="control-btn__micro-label">{{ layerModeBadge }}</span>
-    </button>
-    <div class="control-group__divider"></div>
-    <button
-      class="control-btn"
-      [class.active]="showOpenSeaMap"
-      (click)="toggleOpenSeaMap.emit()"
-      [title]="showOpenSeaMap ? 'Hide Nautical' : 'Show Nautical'"
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
+@if (rail === 'tools') {
+  <div class="map-controls map-controls--tools" role="toolbar" aria-label="Chart tools" aria-orientation="vertical">
+    <div class="control-group">
+      <button
+        type="button"
+        class="control-btn"
+        [class.active]="panelOpen"
+        [attr.aria-expanded]="panelOpen"
+        aria-label="AIS, waypoints and routes"
+        (click)="togglePanel.emit()"
       >
-        <circle cx="12" cy="12" r="10"></circle>
-        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
-        <path d="M2 12h20"></path>
-      </svg>
-    </button>
-    <div class="control-group__divider"></div>
-    <button
-      class="control-btn"
-      [class.active]="showAisTracks"
-      (click)="toggleAisTracks.emit()"
-      [attr.aria-label]="showAisTracks ? 'Hide vessel trails' : 'Show vessel trails'"
-      [title]="'chart.controls.ais_tracks' | translate"
-    >
-      <app-icon name="route" [size]="16" />
-    </button>
-  </div>
+        <app-icon name="catalog" [size]="20" />
+        <span class="control-btn__label">Lists</span>
+      </button>
+      <button
+        type="button"
+        class="control-btn"
+        aria-label="Open instruments"
+        (click)="openInstruments.emit()"
+      >
+        <app-icon name="speedometer" [size]="20" />
+        <span class="control-btn__label">Gauges</span>
+      </button>
+    </div>
 
-  <!-- Map Settings Menu -->
-  <div class="control-group">
-    <button
-      class="control-btn"
-      [class.active]="environmentPanelActive"
-      (pointerdown)="$event.stopPropagation()"
-      (click)="openEnvironmentPanel.emit()"
-      aria-label="Open weather and sea layers"
-      title="Weather and sea layers"
-    >
-      <app-icon name="wind" [size]="18" />
-      <span class="control-btn__micro-label">WX</span>
-    </button>
-    <div class="control-group__divider"></div>
-    <button
-      class="control-btn"
-      [class.active]="settingsPanelOpen"
-      (pointerdown)="$event.stopPropagation()"
-      (click)="toggleSettingsPanel.emit()"
-      aria-label="Map settings and layers"
-      title="Map Settings"
-    >
-      <app-icon name="settings" [size]="16" />
-    </button>
+    <div class="control-group">
+      <button
+        type="button"
+        class="control-btn"
+        [class.active]="addWaypointModeActive"
+        [attr.aria-pressed]="addWaypointModeActive"
+        aria-label="Add Waypoint"
+        (click)="addWaypoint.emit()"
+      >
+        <app-icon name="waypoint" [size]="20" />
+        <span class="control-btn__label">{{ addWaypointModeActive ? 'Tap map' : 'Mark' }}</span>
+      </button>
+      <button
+        type="button"
+        class="control-btn"
+        [disabled]="!hasActiveWaypoint"
+        aria-label="Delete active waypoint"
+        (click)="deleteActiveWaypoint.emit()"
+      >
+        <app-icon name="trash" [size]="20" />
+        <span class="control-btn__label">Delete</span>
+      </button>
+      <button
+        type="button"
+        class="control-btn"
+        [class.active]="measureActive"
+        [attr.aria-pressed]="measureActive"
+        [attr.aria-label]="measureActive ? 'Cancel Measurement' : 'Measure'"
+        (click)="toggleMeasure.emit()"
+      >
+        <app-icon name="ruler" [size]="20" />
+        <span class="control-btn__label">Measure</span>
+      </button>
+      <button
+        type="button"
+        class="control-btn"
+        [class.active]="anchorWatchActive"
+        [attr.aria-pressed]="anchorWatchActive"
+        [attr.aria-label]="anchorWatchActive ? 'Stop Anchor Watch' : 'Anchor Watch'"
+        (click)="toggleAnchorWatch.emit()"
+      >
+        <app-icon name="anchor" [size]="20" />
+        <span class="control-btn__label">Anchor</span>
+      </button>
+    </div>
+
+    <div class="control-group">
+      <button
+        type="button"
+        class="control-btn"
+        [class.active]="weatherOpen"
+        [attr.aria-expanded]="weatherOpen"
+        aria-label="Open quick weather forecast"
+        (click)="toggleQuickWeather.emit()"
+      >
+        <app-icon name="sun" [size]="20" />
+        <span class="control-btn__label">Forecast</span>
+      </button>
+      <button
+        type="button"
+        class="control-btn"
+        [class.active]="legendOpen"
+        [attr.aria-expanded]="legendOpen"
+        [attr.aria-label]="'legend.open_button' | translate"
+        (click)="toggleLegend.emit()"
+      >
+        <app-icon name="info" [size]="20" />
+        <span class="control-btn__label">Legend</span>
+      </button>
+    </div>
   </div>
-</div>
+} @else {
+  <div class="map-controls map-controls--view" role="toolbar" aria-label="Chart view" aria-orientation="vertical">
+    <div class="control-group">
+      <button type="button" class="control-btn" aria-label="Zoom In" title="Zoom in" (click)="zoomIn.emit()">
+        <app-icon name="plus" [size]="20" />
+      </button>
+      <button type="button" class="control-btn" aria-label="Zoom Out" title="Zoom out" (click)="zoomOut.emit()">
+        <app-icon name="minus" [size]="20" />
+      </button>
+    </div>
+
+    <div class="control-group">
+      <button
+        type="button"
+        class="control-btn"
+        [class.active]="autoCenter"
+        [attr.aria-pressed]="autoCenter"
+        [disabled]="!canCenter"
+        [attr.aria-label]="autoCenter ? 'Disable auto-tracking' : 'Center & follow vessel'"
+        [title]="autoCenter ? 'Following the vessel' : 'Center & follow vessel'"
+        (click)="centerOnVessel.emit()"
+      >
+        <app-icon name="crosshair" [size]="20" />
+      </button>
+      <button
+        type="button"
+        class="control-btn control-btn--text"
+        [class.active]="orientation === 'course-up'"
+        [attr.aria-label]="orientation === 'north-up' ? 'North up, switch to course up' : 'Course up, switch to north up'"
+        [title]="orientation === 'north-up' ? 'North up' : 'Course up'"
+        (click)="toggleOrientation.emit()"
+      >
+        {{ orientation === 'north-up' ? 'N↑' : 'C↑' }}
+      </button>
+    </div>
+
+    <div class="control-group">
+      <button
+        type="button"
+        class="control-btn control-btn--stacked"
+        [attr.aria-label]="layerButtonAriaLabel"
+        [title]="layerButtonLabel"
+        (click)="toggleBaseLayer.emit()"
+      >
+        <app-icon name="map" [size]="18" />
+        <span class="control-btn__badge">{{ layerModeBadge }}</span>
+      </button>
+      <button
+        type="button"
+        class="control-btn"
+        [class.active]="showOpenSeaMap"
+        [attr.aria-pressed]="showOpenSeaMap"
+        aria-label="Nautical marks overlay"
+        [title]="showOpenSeaMap ? 'Hide nautical marks' : 'Show nautical marks'"
+        (click)="toggleOpenSeaMap.emit()"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+          <path d="M2 12h20"></path>
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="control-btn"
+        [class.active]="showAisTracks"
+        [attr.aria-pressed]="showAisTracks"
+        [attr.aria-label]="showAisTracks ? 'Hide vessel trails' : 'Show vessel trails'"
+        [title]="'chart.controls.ais_tracks' | translate"
+        (click)="toggleAisTracks.emit()"
+      >
+        <app-icon name="track" [size]="20" />
+      </button>
+      <button
+        type="button"
+        class="control-btn"
+        [class.active]="environmentPanelActive"
+        aria-label="Open weather and sea layers"
+        title="Weather and sea layers"
+        (pointerdown)="$event.stopPropagation()"
+        (click)="openEnvironmentPanel.emit()"
+      >
+        <app-icon name="wind" [size]="20" />
+      </button>
+      <button
+        type="button"
+        class="control-btn"
+        [class.active]="settingsPanelOpen && !environmentPanelActive"
+        aria-label="Map settings and layers"
+        title="Charts and layers"
+        (pointerdown)="$event.stopPropagation()"
+        (click)="toggleSettingsPanel.emit()"
+      >
+        <app-icon name="layers" [size]="20" />
+      </button>
+    </div>
+
+    <div class="control-group">
+      <button
+        type="button"
+        class="control-btn"
+        [class.active]="isFullscreen"
+        aria-label="Toggle Fullscreen"
+        [title]="isFullscreen ? 'Exit fullscreen' : 'Fullscreen'"
+        (click)="toggleFullscreen.emit()"
+      >
+        <app-icon [name]="isFullscreen ? 'minimize' : 'maximize'" [size]="20" />
+      </button>
+    </div>
+  </div>
+}

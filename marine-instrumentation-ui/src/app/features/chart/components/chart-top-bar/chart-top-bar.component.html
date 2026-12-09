@@ -1,124 +1,119 @@
 <nav class="chart-top-bar" role="navigation" aria-label="Navigation data">
-  <div class="top-bar__group top-bar__group--motion">
-    <div class="top-bar__datum">
-      <span class="top-bar__label">SOG</span>
-      <span
-        class="top-bar__value gb-display-value--md"
-        [class.top-bar__value--stale]="isUnavailable(vm.sog.quality)"
-      >
-        {{
-          isUnavailable(vm.sog.quality) || vm.sog.value === null
-            ? '---'
-            : (vm.sog.value | number: '1.1-1')
-        }}
-      </span>
-      <span class="top-bar__unit">KTS</span>
-    </div>
-
-    <div class="top-bar__datum">
-      <span class="top-bar__label">COG</span>
-      <span
-        class="top-bar__value gb-display-value--md"
-        [class.top-bar__value--stale]="isUnavailable(vm.cog.quality)"
-      >
-        {{ isUnavailable(vm.cog.quality) ? '---' : vm.cog.formatted }}
-      </span>
-      <span class="top-bar__unit">&#176;</span>
-    </div>
-
-    <div class="top-bar__datum">
-      <span class="top-bar__label">HDG</span>
-      <span
-        class="top-bar__value gb-display-value--md"
-        [class.top-bar__value--stale]="isUnavailable(vm.hdg.quality)"
-      >
-        {{ isUnavailable(vm.hdg.quality) ? '---' : vm.hdg.formatted }}
-      </span>
-      <span class="top-bar__unit">&#176; T</span>
-    </div>
+  <div class="nav-cell" [class.nav-cell--stale]="isUnavailable(vm.sog.quality) || sog === null">
+    <span class="nav-cell__label">SOG</span>
+    <span class="nav-cell__value">
+      {{ isUnavailable(vm.sog.quality) || sog === null ? '---' : (sog | number: '1.1-1') }}
+      <span class="nav-cell__unit">{{ speedUnit }}</span>
+    </span>
   </div>
 
-  <div class="top-bar__divider" aria-hidden="true"></div>
-
-  <div class="top-bar__group top-bar__group--position">
-    <span class="top-bar__label">POS</span>
-    <div
-      class="top-bar__coords"
-      [class.top-bar__coords--stale]="isUnavailable(vm.position.quality)"
-    >
-      <span class="gb-display-value--sm">{{ vm.position.lat }}</span>
-      <span class="gb-display-value--sm">{{ vm.position.lon }}</span>
-    </div>
+  <div class="nav-cell" [class.nav-cell--stale]="isUnavailable(vm.cog.quality)">
+    <span class="nav-cell__label">COG</span>
+    <span class="nav-cell__value">
+      {{ isUnavailable(vm.cog.quality) ? '---' : vm.cog.formatted }}<span class="nav-cell__unit">°T</span>
+    </span>
   </div>
 
-  @if (vm.activeRoute) {
-    <div class="top-bar__divider" aria-hidden="true"></div>
-  }
+  <div class="nav-cell nav-cell--hdg" [class.nav-cell--stale]="isUnavailable(vm.hdg.quality)">
+    <span class="nav-cell__label">HDG</span>
+    <span class="nav-cell__value">
+      {{ isUnavailable(vm.hdg.quality) ? '---' : vm.hdg.formatted }}<span class="nav-cell__unit">°T</span>
+    </span>
+  </div>
+
+  <div
+    class="nav-cell"
+    [class.nav-cell--stale]="depth === null"
+    [class.nav-cell--alarm]="isShallow"
+    [attr.aria-label]="isShallow ? 'Depth below the shallow alarm' : null"
+  >
+    <span class="nav-cell__label">DPT</span>
+    <span class="nav-cell__value">
+      {{ depth === null ? '---' : (depth | number: '1.1-1') }}
+      <span class="nav-cell__unit">{{ depthUnit }}</span>
+    </span>
+  </div>
+
+  <div class="nav-cell" [class.nav-cell--stale]="aws === null">
+    <span class="nav-cell__label">AWS {{ awaDisplay }}</span>
+    <span class="nav-cell__value">
+      {{ aws === null ? '---' : (aws | number: '1.1-1') }}
+      <span class="nav-cell__unit">{{ speedUnit }}</span>
+    </span>
+  </div>
+
+  <div class="nav-cell nav-cell--position" [class.nav-cell--stale]="isUnavailable(vm.position.quality)">
+    <span class="nav-cell__label">POS</span>
+    <span class="nav-cell__coords">
+      <span>{{ vm.position.lat }}</span>
+      <span>{{ vm.position.lon }}</span>
+    </span>
+  </div>
 
   @if (vm.activeRoute; as route) {
-    <div class="top-bar__group top-bar__group--route">
-      <span class="top-bar__route-name">{{ route.nextWaypointName }}</span>
-      <div class="top-bar__route-data">
-        <span class="top-bar__datum">
-          <span class="top-bar__label">DTW</span>
-          <span class="gb-display-value--sm">{{ route.dtwNm | number: '1.1-2' }}</span>
-          <span class="top-bar__unit">NM</span>
-        </span>
-        <span class="top-bar__datum">
-          <span class="top-bar__label">BRG</span>
-          <span class="gb-display-value--sm">{{ route.btwDeg | number: '1.0-0' }}&#176;</span>
-        </span>
-        <span class="top-bar__datum">
-          <span class="top-bar__label">XTE</span>
-          <span
-            class="gb-display-value--sm"
-            [class.top-bar__xte--port]="route.xteNm < 0"
-            [class.top-bar__xte--starboard]="route.xteNm > 0"
-          >
-            {{ route.xteNm | number: '1.2-2' }}
+    <div class="nav-route" aria-label="Active route">
+      <span class="nav-route__name" [title]="route.nextWaypointName">{{ route.nextWaypointName }}</span>
+      <div class="nav-route__data">
+        <span class="nav-cell nav-cell--sm">
+          <span class="nav-cell__label">DTW</span>
+          <span class="nav-cell__value">
+            {{ route.dtwNm | number: '1.1-2' }}<span class="nav-cell__unit">NM</span>
           </span>
-          <span class="top-bar__unit">NM</span>
         </span>
-        <span class="top-bar__datum">
-          <span class="top-bar__label">ETA</span>
-          <span class="gb-display-value--sm">{{ route.eta }}</span>
+        <span class="nav-cell nav-cell--sm">
+          <span class="nav-cell__label">BTW</span>
+          <span class="nav-cell__value">
+            {{ route.btwDeg | number: '1.0-0' }}<span class="nav-cell__unit">°</span>
+          </span>
         </span>
-        <span class="top-bar__datum">
-          <span class="top-bar__label">TTG</span>
-          <span class="gb-display-value--sm">{{ route.ttg }}</span>
+        <span
+          class="nav-cell nav-cell--sm"
+          [class.nav-cell--port]="route.xteNm < 0"
+          [class.nav-cell--starboard]="route.xteNm > 0"
+        >
+          <span class="nav-cell__label">XTE</span>
+          <span class="nav-cell__value">
+            {{ route.xteNm | number: '1.2-2' }}<span class="nav-cell__unit">NM</span>
+          </span>
+        </span>
+        <span class="nav-cell nav-cell--sm">
+          <span class="nav-cell__label">ETA</span>
+          <span class="nav-cell__value">{{ route.eta }}</span>
+        </span>
+        <span class="nav-cell nav-cell--sm">
+          <span class="nav-cell__label">TTG</span>
+          <span class="nav-cell__value">{{ route.ttg }}</span>
         </span>
         @if (route.vmgKnots !== null) {
-          <span class="top-bar__datum">
-            <span class="top-bar__label">VMG</span>
-            <span class="gb-display-value--sm" [class.top-bar__vmg--negative]="route.vmgKnots < 0">
-              {{ route.vmgKnots | number: '1.1-1' }}
+          <span class="nav-cell nav-cell--sm" [class.nav-cell--negative]="route.vmgKnots < 0">
+            <span class="nav-cell__label">VMG</span>
+            <span class="nav-cell__value">
+              {{ route.vmgKnots | number: '1.1-1' }}<span class="nav-cell__unit">kn</span>
             </span>
-            <span class="top-bar__unit">KTS</span>
           </span>
         }
       </div>
     </div>
   }
 
-  <div class="top-bar__spacer"></div>
+  <div class="nav-spacer"></div>
 
-  <div class="top-bar__group top-bar__group--status">
-    <span class="top-bar__time gb-display-value--sm">{{ vm.utcTime }}</span>
-    <span class="top-bar__time top-bar__time--local gb-display-value--sm">{{ vm.localTime }}</span>
-
-    <div
-      class="top-bar__connection"
+  <div class="nav-status">
+    <span class="nav-status__time">
+      <span class="nav-status__utc">{{ vm.utcTime }}</span>
+      <span class="nav-status__local">{{ vm.localTime }}</span>
+    </span>
+    <span
+      class="nav-status__link"
+      [class.nav-status__link--online]="vm.signalKQuality === 'online'"
+      [class.nav-status__link--degraded]="vm.signalKQuality === 'degraded'"
+      [class.nav-status__link--offline]="vm.signalKQuality === 'offline'"
+      role="status"
       [title]="vm.signalKConnected ? 'Signal K connected' : 'Signal K offline'"
       [attr.aria-label]="vm.signalKConnected ? 'Signal K connected' : 'Signal K offline'"
     >
-      <span
-        class="connection-indicator"
-        [class.connection-indicator--online]="vm.signalKQuality === 'online'"
-        [class.connection-indicator--degraded]="vm.signalKQuality === 'degraded'"
-        [class.connection-indicator--offline]="vm.signalKQuality === 'offline'"
-      >
-      </span>
-      <span class="top-bar__label">SK</span>
-    </div>
+      <span class="nav-status__dot" aria-hidden="true"></span>
+      SK
+    </span>
   </div>
 </nav>

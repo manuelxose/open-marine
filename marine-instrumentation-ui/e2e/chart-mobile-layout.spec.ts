@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('keeps chart controls and instruments inside a phone viewport', async ({ page }) => {
+test('keeps both chart control rails inside a phone viewport', async ({ page }) => {
   await page.goto('/chart');
   await expect(page.locator('.chart-page')).toBeVisible();
   const measure = () => page.evaluate(() => {
@@ -26,7 +26,7 @@ test('keeps chart controls and instruments inside a phone viewport', async ({ pa
       viewport: { width: window.innerWidth, height: window.innerHeight },
       page: rect('.chart-page'),
       controls: rect('.chart-zone--top-left'),
-      instruments: rect('.chart-zone--bottom-right'),
+      viewRail: rect('.chart-zone--right'),
       controlsDirection: controls ? getComputedStyle(controls).flexDirection : null,
       topBarOverflow: topBar ? topBar.scrollWidth - topBar.clientWidth : null,
     };
@@ -40,7 +40,8 @@ test('keeps chart controls and instruments inside a phone viewport', async ({ pa
   expect(layout.page?.height).toBeCloseTo(layout.viewport.height, 0);
   expect(layout.controls?.left).toBeGreaterThanOrEqual(0);
   expect(layout.controls?.right).toBeLessThanOrEqual(layout.viewport.width);
-  expect(layout.instruments?.left).toBeGreaterThanOrEqual(0);
-  expect(layout.instruments?.right).toBeLessThanOrEqual(layout.viewport.width);
+  expect(layout.viewRail?.left).toBeGreaterThanOrEqual(0);
+  expect(layout.viewRail?.right).toBeLessThanOrEqual(layout.viewport.width);
+  expect(layout.viewRail?.bottom).toBeLessThanOrEqual(layout.viewport.height);
   expect(layout.topBarOverflow).toBeLessThanOrEqual(1);
 });

@@ -85,6 +85,9 @@ import {
   createWindArrowIcon,
   createWindBarbIcon,
   labelElement,
+  estimateLabelWidth,
+  stackLabelOffsets,
+  VESSEL_LABEL_OFFSET_Y,
 } from './maplibre-helpers';
 
 
@@ -174,6 +177,32 @@ export class MapLibreEngineService {
       for (const update of updates) {
         update();
       }
+      this.resolveVesselLabelOverlap();
+    });
+  }
+
+  /**
+   * COG, heading and wind labels sit at their vector endpoints, which bunch up when the vectors
+   * point the same way or the chart is zoomed out: stack them so none covers another.
+   */
+  private resolveVesselLabelOverlap(): void {
+    const map = this.map;
+    if (!map) return;
+    const markers = [
+      this.headingLabelMarker,
+      this.cogLabelMarker,
+      this.apparentWindLabelMarker,
+      this.trueWindLabelMarker,
+    ].filter((marker): marker is maplibregl.Marker => marker !== null);
+    const offsets = stackLabelOffsets(
+      markers.map((marker) => {
+        const point = map.project(marker.getLngLat());
+        return { x: point.x, y: point.y, width: estimateLabelWidth(marker.getElement().textContent ?? '') };
+      }),
+    );
+    markers.forEach((marker, index) => {
+      const dy = offsets[index] ?? VESSEL_LABEL_OFFSET_Y;
+      if (marker.getOffset().y !== dy) marker.setOffset([0, dy]);
     });
   }
 
@@ -508,6 +537,9 @@ export class MapLibreEngineService {
     this.map.on('mousemove', this.handleAreaSelectionMove);
     this.map.on('dblclick', this.handleAreaSelectionDoubleClick);
     this.map.on('moveend', () => this.notifyView());
+    // Zoom and rotation change the screen distance between label endpoints.
+    this.map.on('zoomend', () => this.resolveVesselLabelOverlap());
+    this.map.on('rotateend', () => this.resolveVesselLabelOverlap());
     // S-52 symbols are named by the ENC style and drawn on demand, in the palette the name carries.
     this.map.on('styleimagemissing', ({ id }) => {
       const spec = s52SymbolSpec(id);
@@ -2567,7 +2599,7 @@ export class MapLibreEngineService {
       this.trueWindLabelMarker = new maplibregl.Marker({
         element,
         anchor: 'bottom',
-        offset: [0, -24],
+        offset: [0, VESSEL_LABEL_OFFSET_Y],
       })
         .setLngLat(endpoint)
         .addTo(this.map);
@@ -2605,7 +2637,7 @@ export class MapLibreEngineService {
       this.cogLabelMarker = new maplibregl.Marker({
         element: el,
         anchor: 'bottom',
-        offset: [0, -24],
+        offset: [0, VESSEL_LABEL_OFFSET_Y],
       })
         .setLngLat(endpoint)
         .addTo(this.map);
@@ -2633,7 +2665,7 @@ export class MapLibreEngineService {
       this.headingLabelMarker = new maplibregl.Marker({
         element: el,
         anchor: 'bottom',
-        offset: [0, -24],
+        offset: [0, VESSEL_LABEL_OFFSET_Y],
       })
         .setLngLat(endpoint)
         .addTo(this.map);
@@ -2673,7 +2705,7 @@ export class MapLibreEngineService {
       this.apparentWindLabelMarker = new maplibregl.Marker({
         element: el,
         anchor: 'bottom',
-        offset: [0, -24],
+        offset: [0, VESSEL_LABEL_OFFSET_Y],
       })
         .setLngLat(endpoint)
         .addTo(this.map);

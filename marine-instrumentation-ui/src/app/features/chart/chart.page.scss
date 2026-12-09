@@ -5,11 +5,11 @@
 }
 
 .chart-page {
-  --chart-top-bar-height: 48px;
+  --chart-top-bar-height: 56px;
   --chart-top-controls-offset: calc(
     var(--chart-top-bar-height) + (var(--chart-edge-gap) * 0.25)
   );
-  --chart-left-panel-anchor: 48px;
+  --chart-left-panel-anchor: 72px; // tools rail (64px) + gap
   --chart-left-panel-width: 340px;
 
   position: relative;
@@ -54,7 +54,7 @@
   }
 }
 
-// TOP LEFT: Map Controls
+// LEFT RAIL: chart tools
 .chart-zone--top-left {
   top: var(--chart-top-controls-offset);
   left: var(--chart-edge-gap);
@@ -66,10 +66,22 @@
 // TOP RIGHT: Alarm badge (next to fullscreen FAB)
 .chart-zone--top-right {
   top: var(--chart-top-controls-offset);
-  right: calc(var(--chart-edge-gap) + 52px);
+  right: var(--chart-edge-gap);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   z-index: calc(var(--z-chart-panels) + 2);
   animation: chart-zone-enter-right 0.35s var(--ease-out) both;
   animation-delay: 0.15s;
+}
+
+// RIGHT RAIL: chart view, below the status chips
+.chart-zone--right {
+  top: calc(var(--chart-top-controls-offset) + 60px);
+  right: var(--chart-edge-gap);
+  z-index: var(--z-chart-panels);
+  animation: chart-zone-enter-right 0.35s var(--ease-out) both;
+  animation-delay: 0.12s;
 }
 
 // TOP CENTER: Autopilot control overlay
@@ -84,9 +96,8 @@
 
 @media (max-width: 768px) {
   .chart-zone--autopilot {
-    left: auto;
-    right: var(--chart-edge-gap);
-    top: calc(var(--chart-top-controls-offset) + 44px);
+    left: var(--chart-edge-gap);
+    top: calc(var(--chart-top-controls-offset) + 112px); // tools row, then status chips, then this
     transform: none;
   }
 }
@@ -109,53 +120,14 @@
   min-height: 0;
 }
 
-// BOTTOM RIGHT: Quick Instruments
-.chart-zone--bottom-right {
-  bottom: var(--chart-edge-gap);
-  right: var(--chart-edge-gap);
-  z-index: var(--z-chart-panels);
-  animation: chart-zone-enter-bottom 0.5s var(--ease-out) both;
-  animation-delay: 0.3s;
-}
-
 // BOTTOM CENTER: Playback Bar
 .chart-zone--bottom-center {
   bottom: var(--chart-edge-gap);
   left: 50%;
   transform: translateX(-50%);
-  width: min(720px, calc(100% - 400px));
+  width: min(720px, calc(100% - 320px));
   z-index: var(--z-chart-panels);
   animation: chart-zone-enter-bottom 0.4s var(--ease-out) both;
-}
-
-// SETTINGS PANEL: Below map controls on the left
-.chart-zone--settings-panel {
-  top: var(--chart-top-controls-offset);
-  left: calc(var(--chart-edge-gap) + 48px);
-  bottom: var(--chart-edge-gap);
-  z-index: calc(var(--z-chart-panels) + 1);
-  animation: chart-zone-enter 0.3s var(--ease-out) both;
-  pointer-events: auto;
-}
-
-// ═══════════════════════════════════════════════
-// FULLSCREEN FAB
-// ═══════════════════════════════════════════════
-
-.fullscreen-fab {
-  position: absolute;
-  top: var(--chart-top-controls-offset);
-  right: var(--chart-edge-gap);
-  z-index: var(--z-chart-panels);
-  transition: all var(--duration-normal) var(--ease-out);
-  animation: chart-zone-enter 0.3s var(--ease-out) both;
-  animation-delay: 0.35s;
-
-  @media (max-width: 768px) {
-    right: var(--chart-edge-gap);
-    top: auto;
-    bottom: calc(var(--chart-edge-gap) + 200px);
-  }
 }
 
 // ═══════════════════════════════════════════════
@@ -260,113 +232,6 @@
   }
 }
 
-// ═══════════════════════════════════════════════
-// LEGEND BUTTON
-// ═══════════════════════════════════════════════
-
-.legend-btn {
-  position: absolute;
-  bottom: var(--chart-edge-gap);
-  left: var(--chart-edge-gap);
-  z-index: var(--z-chart-panels);
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1px solid var(--chart-overlay-border);
-  background: var(--chart-overlay-bg);
-  backdrop-filter: var(--chart-overlay-blur, blur(12px));
-  color: var(--gb-text-value);
-  font-size: 1.1rem;
-  font-weight: bold;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--chart-overlay-shadow);
-  transition: all 0.2s ease;
-  pointer-events: auto;
-  animation: chart-zone-enter-bottom 0.5s var(--ease-out) both;
-  animation-delay: 0.4s;
-
-  &:hover {
-    background: color-mix(
-      in srgb,
-      var(--chart-overlay-bg) 80%,
-      white
-    );
-    transform: scale(1.1);
-    border-color: var(--gb-border-active);
-  }
-}
-
-.legend-btn-icon {
-  font-family: 'Space Grotesk', sans-serif;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.weather-btn {
-  position: absolute;
-  bottom: var(--chart-edge-gap);
-  left: calc(var(--chart-edge-gap) + 48px);
-  z-index: var(--z-chart-panels);
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-full);
-  border: 1px solid var(--chart-overlay-border);
-  background: var(--chart-overlay-bg);
-  backdrop-filter: var(--chart-overlay-blur);
-  color: var(--gb-text-value);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--chart-overlay-shadow);
-  pointer-events: auto;
-  transition: all var(--duration-fast) var(--ease-out);
-
-  &:hover,
-  &.weather-btn--active {
-    color: var(--gb-data-warn);
-    border-color: var(--gb-border-active);
-    background: color-mix(in srgb, var(--chart-overlay-bg) 82%, var(--gb-data-warn));
-  }
-}
-
-.environment-btn {
-  position: absolute;
-  bottom: calc(var(--chart-edge-gap) + 144px);
-  left: var(--chart-edge-gap);
-  z-index: var(--z-chart-panels);
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--chart-overlay-border);
-  border-radius: var(--radius-full);
-  color: var(--gb-text-value);
-  background: var(--chart-overlay-bg);
-  box-shadow: var(--chart-overlay-shadow);
-  backdrop-filter: var(--chart-overlay-blur);
-  cursor: pointer;
-
-  &:hover,
-  &.environment-btn--active {
-    color: var(--gb-tick-reference);
-    border-color: var(--gb-border-active);
-    background: var(--gb-bg-glass-active);
-  }
-}
-
-.environment-panel-host {
-  position: absolute;
-  top: calc(var(--chart-top-bar-height) + var(--chart-edge-gap) + 44px);
-  right: var(--chart-edge-gap);
-  height: calc(100vh - var(--chart-top-bar-height) - var(--chart-edge-gap) - 214px);
-  z-index: calc(var(--z-chart-panels) + 4);
-  pointer-events: auto;
-}
-
 .weather-panel {
   position: absolute;
   top: calc(var(--chart-top-bar-height) + var(--chart-edge-gap));
@@ -450,62 +315,40 @@
     height: 100dvh;
   }
 
+  // Tools rail: one row under the data bar.
   .chart-zone--top-left {
     right: var(--chart-edge-gap);
     width: auto;
   }
 
-  .weather-panel {
-    top: calc(var(--chart-top-bar-height) + var(--space-1));
-    width: calc(100% - (var(--chart-edge-gap) * 2));
-    height: min(62vh, calc(100% - var(--chart-top-bar-height) - var(--space-2)));
-    overflow: auto;
-  }
-  .environment-panel-host {
-    top: auto;
-    left: var(--chart-edge-gap);
-    right: var(--chart-edge-gap);
-    bottom: calc(var(--chart-edge-gap) + 52px);
-    height: 62vh;
-  }
+  // Status chips and the view rail sit below the tools row.
   .chart-zone--top-right {
-    top: calc(var(--chart-top-controls-offset) + 52px);
-    right: var(--chart-edge-gap);
+    top: calc(var(--chart-top-controls-offset) + 56px);
+  }
+
+  .chart-zone--right {
+    top: calc(var(--chart-top-controls-offset) + 112px);
   }
 
   .chart-zone--left-panel {
     top: auto;
     left: var(--chart-edge-gap);
     right: var(--chart-edge-gap);
-    // Above the legend/weather/fullscreen row (64px up, 44px tall).
-    bottom: calc(var(--chart-edge-gap) * 2 + 108px);
+    bottom: var(--chart-edge-gap);
+    max-height: 60dvh;
   }
 
   .chart-zone--bottom-center {
     width: calc(100% - 2 * var(--chart-edge-gap));
-    bottom: calc(var(--chart-edge-gap) + 140px);
-  }
-
-  .chart-zone--bottom-right {
-    left: var(--chart-edge-gap);
-    right: var(--chart-edge-gap);
-    width: auto;
-  }
-
-  .fullscreen-fab,
-  .legend-btn,
-  .weather-btn {
-    bottom: calc(var(--chart-edge-gap) + 64px);
-  }
-
-  .fullscreen-fab {
-    top: auto;
+    bottom: calc(var(--chart-edge-gap) + 84px); // clear of the MOB button
   }
 
   .weather-panel {
     top: calc(var(--chart-top-bar-height) + var(--space-1));
+    width: calc(100% - (var(--chart-edge-gap) * 2));
     height: auto;
     max-height: calc(100% - var(--chart-top-bar-height) - var(--space-2));
+    overflow: auto;
   }
 }
 

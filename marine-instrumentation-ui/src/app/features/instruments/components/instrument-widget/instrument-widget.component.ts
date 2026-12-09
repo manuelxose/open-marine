@@ -47,7 +47,7 @@ const MISSING: TileView = { value: null, display: '---', quality: 'missing' };
 
       <div class="instrument-tile__value-group" role="status" [attr.aria-label]="config.label + ' ' + v.display + ' ' + config.unit">
         <span class="instrument-tile__value">{{ v.display }}</span>
-        <span class="instrument-tile__unit">{{ config.unit }}</span>
+        <span class="instrument-tile__unit" [class.instrument-tile__unit--deg]="config.unit.startsWith('°') && config.unit !== '°C'">{{ config.unit }}</span>
       </div>
     </div>
   `,
