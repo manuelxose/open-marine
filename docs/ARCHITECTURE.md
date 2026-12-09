@@ -24,11 +24,58 @@ gateway (AIS)   platform (:4100)    engine (:3990)      (Angular, :4200)
 | `marine-data-contract` | Shared types, `PATHS`, quality flags, unit helpers (`KNOTS_TO_METERS_PER_SECOND`, `degToRad`…) | `src/index.ts` |
 | `marine-sensor-gateway` | AIS forwarder (rtl-ais → Signal K). IMU/GPS/wind publishers are Python under `rpi/` | `src/cli.ts` |
 | `marine-simulation-platform` | Deterministic scenarios, run API, SQLite history, closed-loop client | `src/cli/index.ts` |
-| `marine-autopilot-engine` | Control loop, safety, motor backends (`sim`, `serial`, `hil`), command API; Pico 2 firmware in `pico2/` | `src/cli.ts` |
+| `marine-autopilot-engine` | Control loop, safety, motor backends (`sim`, `serial`, `hil`; only `sim` may start until the MC-32 gate is lifted), command API; Pico 2 firmware in `pico2/` | `src/cli.ts` |
 | `marine-chart-engine` | Chart registry/import, WMS/XYZ proxy + cache, MBTiles tiles, environment/weather/tides | `src/server.ts` |
 | `marine-instrumentation-ui` | Angular UI | `src/main.ts` |
 | `deploy/systemd` | Raspberry systemd units | — |
 | `scripts/` | Cross-platform launchers (`sensor-launcher.mjs`, `pico2-control.mjs`, `run-tests.mjs`, …) | — |
+
+## Processes and ports
+
+| Process | Port | Bind default | Started by | Health |
+|---|---|---|---|---|
+| Signal K server (Docker) | 3000 | all interfaces | `npm run start:signalk` | `/signalk` |
+| Autopilot command API | 3990 | `127.0.0.1` (`AP_API_HOST`) | `npm run start:autopilot` | any `GET` returns status |
+| Simulation bench API | 4100 | all interfaces | `npm run start:simulation-bench` | `/health` |
+| Chart engine | 8088 | all interfaces | `npm run start:charts` | `/health` |
+| UI (Angular dev server) | 4200 | LAN (`start:ui`) or localhost (`start:ui:local`) | `npm run start:ui` | — |
+
+`npm run status` probes Signal K, the chart engine and the bench. Configuration is `config/omi.env` (copy of
+`config/omi.env.example`); the UI keeps its endpoints per device in Settings → Connections.
+
+## Data flow
+
+```
+sensors (GPS/IMU/wind: Python under rpi/, AIS: sensor-gateway) ─┐
+simulation platform (live, or bench with SIMULATION_PUBLISH_SIGNALK≠0) ─┼─► Signal K :3000 ─► UI (WebSocket delta stream
+autopilot engine (steering state)                                ─┘          + REST snapshots)
+UI ──HTTP──► autopilot :3990 (commands)   UI ──HTTP──► chart engine :8088 (charts, tiles, weather, tides)
+UI ──HTTP──► simulation bench :4100 (scenario catalogue and runs, diagnostics page only)
+```
+
+- **Signal K is the only instrument data bus** ([ADR-004](adr/ADR-004-single-data-bus.md)). Every
+  value a gauge shows arrives as a Signal K path from `PATHS` in the contract, in SI units; the UI
+  converts for display (`siToDisplayUnits`, `core/formatting`).
+- Values carry quality (`quality.ts`); stale or missing data is shown as unavailable, never as zero.
+- The chart engine serves geodata, not instrument data. Weather and tides are environment layers,
+  not Signal K paths.
+
+## Autopilot command security
+
+[ADR-001](adr/ADR-001-autopilot-command-auth.md). Reads (`GET`) are open on the LAN. Every command
+(`POST`/`PUT`) needs `Authorization: Bearer <AP_API_TOKEN>`; the comparison is a constant-time
+digest compare. No configured token rejects every command; the CLI then prints a token valid for
+that run only. The UI stores the token per device; the simulation bench and `hil-control.sh` read it
+from `config/omi.env`. `requireSimulatedMotor` refuses any motor backend other than `sim` until an
+independent safety verification lifts the gate. An HTTP stop never replaces the physical emergency
+stop.
+
+## Test bench
+
+The simulation platform runs deterministic scenarios (`scenarios/presets.ts`). A bench run publishes
+through Signal K like a real boat, so the UI under test is the production UI. Closed-loop scenarios
+also drive the autopilot engine started with `AP_MOTOR_BACKEND=sim AP_SENSOR_BACKEND=sim` and the
+same `AP_API_TOKEN`. See [WIND_GPS_DEMO.md](WIND_GPS_DEMO.md); M3 adds a single `bench` launcher script.
 
 ## Rules
 
@@ -68,6 +115,16 @@ Allowed imports (enforced by `no-restricted-imports` in `.eslintrc.cjs`):
 Angular conventions: standalone components, `inject()`, signals for new code. Existing decorator
 `@Input/@Output` and `*ngIf` code is migrated opportunistically, not in bulk.
 
+## UI styling
+
+- Colours, glass surfaces, radii and motion come from the `--gb-*` custom properties in
+  `shared/styles/_glass-bridge-theme.scss`. `_tokens.scss` is the legacy layer, folded into `--gb-*`
+  in M4a. Day and night themes are owned by `PreferencesService`.
+- MapLibre paint properties and canvas drawing cannot read CSS variables directly; they are the only
+  places colour values may be resolved in code.
+- `npm run test:guardrails` freezes the remaining colour literals per file
+  (`scripts/color-literals-baseline.json`): a file may lose literals, never gain them.
+
 ## marine-chart-engine layout
 
 - `routes/` HTTP surface (`/charts`, `/catalog`, `/catalog/packages`, `/environment`, `/weather`,
@@ -83,3 +140,26 @@ Angular conventions: standalone components, `inject()`, signals for new code. Ex
   The unit files currently hard-code the `manu` user and `/home/manu/open-marine`; adjust before
   installing on another account.
 - Local state (`config/*.env`, `signalk-runtime/data`, chart caches, `*.local.json`) is git-ignored.
+
+## Guardrails
+
+| Check | Enforces | Command |
+|---|---|---|
+| ESLint `no-restricted-imports` | UI layer boundaries above | `npm run lint` |
+| Colour ratchet | no new colour literals outside the token files | `npm run test:guardrails` |
+| Documented commands | every `npm run …` / `node scripts/…` in README and `docs/` exists | `npm run test:guardrails` |
+| i18n key parity | en/es dictionaries match and every key used in code exists | `npm run test:ui` |
+| MC-32 inventory | SBOM matches the pinned lockfile | `npm run test:mc32` |
+
+`npm run lint` runs the guardrails too, so CI enforces them.
+
+## Known deviations (scheduled in [ROADMAP.md](ROADMAP.md))
+
+- The diagnostics page still has a mock scenario catalogue (`MOCK_SCENARIOS`) and injects samples
+  straight into the datapoint store (`injectToStore`), bypassing Signal K. Removed in M3.
+- When :3990 is unreachable the UI fakes autopilot commands locally. Removed in M3/M4.
+- 781 legacy colour literals in 69 UI files (frozen by the ratchet). Migrated in M4.
+
+## Decisions
+
+Architecture decision records live in [`docs/adr/`](adr/).

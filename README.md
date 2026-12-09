@@ -43,7 +43,8 @@ Every npm script below was executed on this workstation while consolidating the 
 | `npm run test:charts` | `marine-chart-engine` build + `node --test` | PASS, exit 0 (70 tests) |
 | `npm run test:mc32` | MC-32 npm inventory: SBOM tests + lockfile digest check (in CI) | PASS, exit 0 (7 tests) |
 | `npm run test:mc32:cross` | MC-32 contract tests against the embarcarte checkout; needs `MC32_EMBARCARTE_PATH` | Needs embarcarte (not in CI) |
-| `npm run lint` | `lint:workspaces` + `lint:scripts` | PASS, exit 0 |
+| `npm run lint` | `lint:workspaces` + `lint:scripts` + `test:guardrails` | PASS, exit 0 |
+| `npm run test:guardrails` | Colour-literal ratchet for the UI + every command documented in README/`docs/` exists | PASS, exit 0 (3 tests) |
 | `npm run lint:workspaces` | ESLint per workspace, `tsc --noEmit` for charts | PASS, exit 0 |
 | `npm run lint:scripts` | `node --check` over every `.mjs` in `scripts/` | PASS, exit 0 |
 | `npm run format` | Prettier across workspaces | PASS (rewrites files; not run for verification) |
@@ -147,7 +148,9 @@ A workspace declares its test policy in its own `package.json`: `test:headless` 
 
 ## Documentation
 
-- [Architecture](docs/ARCHITECTURE.md) — modules, layers and dependency rules
+- [Architecture](docs/ARCHITECTURE.md) — modules, ports, data flow, command security, layers and guardrails
+- [Roadmap](docs/ROADMAP.md) — milestones M0–M8 and their status
+- [Architecture decisions](docs/adr/) — ADR-001…004
 - [Raspberry deployment](docs/RASPBERRY_DEPLOYMENT.md)
 - [Nautical charts](docs/CHARTS.md)
 - [Chart engine](marine-chart-engine/README.md)
