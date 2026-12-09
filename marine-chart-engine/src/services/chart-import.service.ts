@@ -67,6 +67,10 @@ export interface EncCellInfo {
 // Apply .001… update files (GDAL's default, stated so a changed default cannot silently drop them).
 const S57_OPEN_OPTIONS = ['-oo', 'UPDATES=APPLY'];
 
+/** Object classes in a cell, from `ogrinfo -q` ("1: DSID (None)"). ogr2ogr fails on a class the cell lacks. */
+export const parseOgrinfoLayers = (output: string): Set<string> =>
+  new Set([...output.matchAll(/^\d+: (\w+)/gm)].map((match) => match[1]!));
+
 export const encManifestPath = (chartId: string): string =>
   path.join(config.dataDir, 'charts', `${chartId}.mbtiles.enc-manifest.json`);
 
@@ -123,13 +127,19 @@ export class ChartImportService {
     await fs.rm(workDir, { recursive: true, force: true });
     await fs.mkdir(geojsonDir, { recursive: true });
 
+    await this.runner.assertToolAvailable('ogrinfo');
     await this.runner.assertToolAvailable('ogr2ogr');
     await this.runner.assertToolAvailable('tippecanoe');
 
     const cell = await this.readCellInfo(request.sourceFile, workDir, updateFiles.length);
     const geojsonFiles: string[] = [];
     const indexFeatures: EncIndexFeature[] = [];
+    const cellLayers = parseOgrinfoLayers(await this.runner.capture({
+      command: 'ogrinfo',
+      args: ['-q', ...S57_OPEN_OPTIONS, request.sourceFile],
+    }));
     for (const [s57Layer, targetLayer] of Object.entries(S57_LAYER_MAP)) {
+      if (!cellLayers.has(s57Layer)) continue;
       const output = path.join(geojsonDir, `${targetLayer}-${s57Layer}.geojson`);
       await this.runner.run({
         command: 'ogr2ogr',

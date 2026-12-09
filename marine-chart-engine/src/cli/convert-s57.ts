@@ -6,7 +6,7 @@ const usage = [
   'Usage:',
   '  npm run convert:s57 -- --input <chart.000> --output <chart.mbtiles> [--dry-run]',
   '',
-  'The real conversion requires ogr2ogr and tippecanoe on PATH.',
+  'The real conversion requires ogrinfo, ogr2ogr and tippecanoe on PATH.',
   'Encrypted S-63/oeSENC charts are not supported.',
 ].join('\n');
 
@@ -14,6 +14,7 @@ const args = parseArgs(process.argv.slice(2));
 
 // Same layers and options as the managed import (POST /charts/import/s57).
 const commands = [
+  `ogrinfo -q -oo UPDATES=APPLY ${quote(args.input)}   # classes absent from the cell are skipped`,
   `ogr2ogr -f GeoJSON -oo UPDATES=APPLY <workdir>/dsid.geojson ${quote(args.input)} DSID`,
   ...Object.entries(S57_LAYER_MAP).map(
     ([objectClass, layer]) =>

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { S57_LAYER_MAP, normalizeEncProperties, readDsidInfo } from './chart-import.service.js';
+import { S57_LAYER_MAP, normalizeEncProperties, parseOgrinfoLayers, readDsidInfo } from './chart-import.service.js';
 
 test('S57_LAYER_MAP imports the classes chart symbology needs', () => {
   for (const objectClass of [
@@ -33,4 +33,10 @@ test('readDsidInfo reads edition, update, dates and compilation scale', () => {
   });
   assert.deepEqual(info, { edition: 7, update: 2, issueDate: '20260105', updateDate: '20250601', compilationScale: 22000 });
   assert.deepEqual(readDsidInfo({ features: [] }), {});
+});
+
+test('parseOgrinfoLayers lists the object classes a cell contains', () => {
+  const layers = parseOgrinfoLayers('1: DSID (None)\n2: ADMARE (Polygon)\n3: ACHBRT\n5: BCNLAT (Point)\n');
+  assert.deepEqual([...layers], ['DSID', 'ADMARE', 'ACHBRT', 'BCNLAT']);
+  assert.equal(layers.has('BOYCAR'), false);
 });

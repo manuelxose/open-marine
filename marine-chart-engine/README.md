@@ -142,9 +142,12 @@ npm run charts:convert-raster -- --input C:\charts\source.tif --output C:\charts
 Only unencrypted, legal S-57 `.000` files are supported. Conversion requires:
 
 ```txt
-ogr2ogr
+ogrinfo, ogr2ogr   (GDAL; ogrinfo lists the cell's classes so absent ones are skipped)
 tippecanoe
 ```
+
+Verified end to end with NOAA cell US5LGBCF (edition 2, updates .001–.005) using Debian trixie's
+`gdal-bin` 3.10 and `tippecanoe` 2.53.
 
 Layer mapping (`S57_LAYER_MAP` in `src/services/chart-import.service.ts` is the source):
 
