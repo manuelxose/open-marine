@@ -12,8 +12,8 @@ import {
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { catchError, combineLatest, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { EnvironmentApiService } from '../../data-access/chart/environment-api.service';
 import { WeatherApiService } from '../../data-access/weather/weather-api.service';
 import { EnvironmentTimelineComponent } from './components/environment-timeline/environment-timeline.component';
@@ -187,6 +187,19 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   readonly selectedPackageGeometry = signal<AreaGeometry | null>(null);
   /** Map view [west, south, east, north] after the last move, for "cells in view" lookups. */
   readonly viewBounds = signal<[number, number, number, number] | null>(null);
+  /** Tide stations in view when the layer is on; null hides it. */
+  private readonly tideStationsSignal = toSignal(
+    combineLatest([
+      toObservable(this.viewBounds),
+      this.chartSettings.settings$.pipe(map((settings) => settings.showTideStations), distinctUntilChanged()),
+    ]).pipe(
+      debounceTime(500),
+      switchMap(([bounds, show]) => show && bounds
+        ? this.environmentApi.getTideStations(bounds).pipe(map((result) => result.stations), catchError(() => of([])))
+        : of(null)),
+    ),
+    { initialValue: null },
+  );
   readonly areaSelectionMode = signal<Exclude<AreaSelectionMode, 'viewport'> | null>(null);
   readonly areaSelectionPurpose = signal<'package' | 'weather'>('package');
   readonly showWeather = signal(false);
@@ -521,6 +534,11 @@ export class ChartPage implements AfterViewInit, OnDestroy {
       this.handleOpenChartManager();
     }
 
+    effect(() => {
+      const stations = this.tideStationsSignal();
+      const selected = this.chartSettingsSignal().tideStationId;
+      this.runMapUpdate(() => this.engine.setTideStations(stations, selected));
+    });
     // Click modes need the map position even over weather cells, which cover the whole map.
     effect(() => this.engine.setRawClicks(this.pickingForecastPoint() || this.addWaypointMode() || this.measurementActive()));
     effect(() => {
@@ -665,6 +683,12 @@ export class ChartPage implements AfterViewInit, OnDestroy {
         }
         if (event.layerId === 'chart-ais-layer' && event.properties?.mmsi) {
           this.selectedAisMmsi.set(event.properties.mmsi);
+        }
+        if (event.layerId === 'chart-tide-stations-layer' && typeof event.properties?.id === 'string') {
+          this.chartSettings.setTideStation(event.properties.id);
+          this.chartManagerStartSection.set('environment');
+          this.chartManagerOpen.set(true);
+          this.showWeather.set(false);
         }
       });
     });

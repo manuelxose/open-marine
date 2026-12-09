@@ -150,28 +150,55 @@
     <app-grib-manager (changed)="refresh()" />
   </section>
 
-  <section class="tides">
+  <section class="tides" [attr.aria-label]="'chart.tides.title' | translate">
     <div class="section-title">
-      <strong>Vigo tides</strong>
+      <strong>{{ tides()?.station?.name ?? ('chart.tides.title' | translate) }}</strong>
       <span class="state" [class.is-stale]="tides()?.state === 'stale' || tideError()">
-        {{ tides()?.state ?? (tideError() ? 'unavailable' : 'loading') }}
+        @switch (tides()?.state) {
+          @case ('forecast') { {{ 'chart.tides.state_forecast' | translate }} }
+          @case ('cached') { {{ 'chart.tides.state_cached' | translate }} }
+          @case ('stale') { {{ 'chart.tides.state_stale' | translate }} }
+          @default { {{ (tideError() ? 'chart.tides.unavailable' : 'chart.tides.loading') | translate }} }
+        }
       </span>
     </div>
-    @if (tides(); as day) {
-      <div class="tide-strip">
-        @for (event of day.events; track event.time) {
-          <div class="tide-event">
-            <span aria-hidden="true">{{ event.type === 'high' ? 'HIGH' : 'LOW' }}</span>
-            <strong>{{ event.time }}</strong>
-            <small>{{ event.heightMeters | number: '1.2-2' }} m</small>
-          </div>
+    <label class="tides__toggle">
+      <input type="checkbox" [checked]="settings.snapshot.showTideStations" (change)="setShowTideStations($event)">
+      <span>{{ 'chart.tides.show_stations' | translate }}</span>
+    </label>
+    @if (tides(); as window) {
+      @if (tideChart(); as chart) {
+        @if (chart.heightNow !== null) {
+          <p class="tides__now">
+            <strong>{{ chart.heightNow | number: '1.2-2' }} m</strong>
+            <span>{{ (chart.rising ? 'chart.tides.rising' : 'chart.tides.falling') | translate }}</span>
+          </p>
         }
-      </div>
-      <p class="attribution">{{ day.attribution }} / Europe-Madrid / {{ day.date }}</p>
+        <svg class="tides__curve" [attr.viewBox]="'0 0 ' + tideChartWidth + ' ' + tideChartHeight" role="img"
+          [attr.aria-label]="'chart.tides.curve' | translate">
+          <path class="tides__line" [attr.d]="chart.path" />
+          @if (chart.nowX !== null) {
+            <line class="tides__now-line" [attr.x1]="chart.nowX" [attr.x2]="chart.nowX" y1="0" [attr.y2]="tideChartHeight" />
+          }
+          @for (extreme of chart.extremes; track extreme.at) {
+            <circle class="tides__dot" [attr.cx]="extreme.x" [attr.cy]="extreme.y" r="2.5" />
+          }
+        </svg>
+        <div class="tide-strip">
+          @for (extreme of chart.extremes; track extreme.at) {
+            <div class="tide-event">
+              <span>{{ (extreme.type === 'high' ? 'chart.tides.high' : 'chart.tides.low') | translate }}</span>
+              <strong>{{ extreme.at | date: 'HH:mm' }}</strong>
+              <small>{{ extreme.heightMeters | number: '1.2-2' }} m</small>
+            </div>
+          }
+        </div>
+      }
+      <p class="attribution">{{ window.attribution }} · {{ 'chart.tides.datum' | translate }}: {{ window.datum }} · {{ 'chart.tides.local_time' | translate }}</p>
     } @else if (tideError()) {
-      <p class="status status--error">{{ tideError() }}</p>
+      <p class="status status--error">{{ 'chart.tides.error' | translate }}</p>
     } @else {
-      <p class="muted">Loading official Vigo tide extrema...</p>
+      <p class="muted">{{ 'chart.tides.loading' | translate }}</p>
     }
   </section>
 </aside>

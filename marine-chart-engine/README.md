@@ -88,7 +88,8 @@ journalctl -u omi-charts -f
 - `POST /catalog/enc/hazards/query`
 - `POST /catalog/enc/route/check`
 - `GET /catalog/ihm/feature-info?lng=&lat=&zoom=`
-- `GET /tides/vigo?date=YYYY-MM-DD`
+- `GET /tides/stations?bbox=w,s,e,n` — IHM (Spain) and NOAA CO-OPS tide stations in the box, nearest first (max 300); a source that fails is listed in `errors`
+- `GET /tides/stations/:id?from=ISO&hours=24` — `ihm:<port>` or `noaa:<station>`: highs and lows (UTC) and a 10-minute height curve interpolated between them; Vigo falls back to MeteoGalicia. IHM times are UTC, not local
 
 The marine mask prefers indexed geometry from authorised vector ENC imports (`DEPARE` minus
 `LNDARE`), then the detailed bundled coastal mask, and finally Natural Earth’s global land

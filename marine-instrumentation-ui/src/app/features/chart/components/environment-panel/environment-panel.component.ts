@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EnvironmentApiService, type EnvironmentalLayerDescriptor, type VigoTideDay } from '../../../../data-access/chart/environment-api.service';
+import { catchError, distinctUntilChanged, map, of, switchMap, timer } from 'rxjs';
+import { EnvironmentApiService, type EnvironmentalLayerDescriptor, type TideWindow } from '../../../../data-access/chart/environment-api.service';
+import { TIDE_CHART_HEIGHT, TIDE_CHART_WIDTH, tideChartView } from './tide-chart';
 import { boundsContain, ChartSettingsService, type EnvironmentalLayerId } from '../../../../state/chart/chart-settings.service';
 import type { ChartSourceOptionVm } from '../../types/chart-vm';
 import { GribManagerComponent } from '../grib-manager/grib-manager.component';
@@ -26,8 +28,14 @@ export class EnvironmentPanelComponent {
   readonly layers = signal<EnvironmentalLayerDescriptor[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
-  readonly tides = signal<VigoTideDay | null>(null);
-  readonly tideError = signal<string | null>(null);
+  readonly tides = signal<TideWindow | null>(null);
+  readonly tideError = signal(false);
+  readonly tideChart = computed(() => {
+    const window = this.tides();
+    return window ? tideChartView(window, Date.now()) : null;
+  });
+  readonly tideChartWidth = TIDE_CHART_WIDTH;
+  readonly tideChartHeight = TIDE_CHART_HEIGHT;
   readonly activeLayer = signal<EnvironmentalLayerId | null>(this.detectActiveLayer());
   readonly currentsActive = signal(this.settings.snapshot.showCurrents);
   readonly legendLayer = signal<EnvironmentalLayerId | null>(null);
@@ -45,12 +53,27 @@ export class EnvironmentPanelComponent {
     this.api.layers$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((layers) => this.layers.set(layers));
     this.api.loading$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((loading) => this.loading.set(loading));
     this.api.error$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((error) => this.error.set(error));
+    // Today (local) at the selected station, refreshed so "now" and the trend stay current.
+    this.settings.settings$.pipe(
+      map((settings) => settings.tideStationId),
+      distinctUntilChanged(),
+      switchMap((stationId) => timer(0, 10 * 60_000).pipe(
+        switchMap(() => {
+          const midnight = new Date();
+          midnight.setHours(0, 0, 0, 0);
+          return this.api.getTideWindow(stationId, midnight, 24).pipe(catchError(() => of(null)));
+        }),
+      )),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((window) => {
+      this.tides.set(window);
+      this.tideError.set(window === null);
+    });
     this.refresh();
   }
 
   refresh(): void {
     this.api.refresh().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
-    this.loadTides();
   }
 
   selectLayer(layer: EnvironmentalLayerId | null): void {
@@ -152,13 +175,8 @@ export class EnvironmentPanelComponent {
       && (!layer.coverage || boundsContain(layer.coverage, this.settings.snapshot.weatherBounds));
   }
 
-  private loadTides(): void {
-    this.tideError.set(null);
-    const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-    this.api.getVigoTides(date).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (day) => this.tides.set(day),
-      error: () => this.tideError.set('Official tide service unavailable and no cached prediction exists.'),
-    });
+  setShowTideStations(event: Event): void {
+    this.settings.setShowTideStations((event.target as HTMLInputElement).checked);
   }
 
   private detectActiveLayer(): EnvironmentalLayerId | null {

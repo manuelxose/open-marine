@@ -111,6 +111,9 @@ export interface ChartSettings {
   weatherBounds: WeatherBounds;
   /** Weather area = the chart view (up to 12° per axis) instead of the active saved zone. */
   weatherFollowView: boolean;
+  /** Tide station shown in Weather & sea: `ihm:<id>` or `noaa:<id>`. */
+  tideStationId: string;
+  showTideStations: boolean;
   weatherZones: WeatherZone[];
   activeWeatherZoneId: string;
   showMarineSourceGrid: boolean;
@@ -231,6 +234,8 @@ const DEFAULT_SETTINGS: ChartSettings = {
   environmentTime: 'latest',
   weatherBounds: [...VIGO_BOUNDS],
   weatherFollowView: true,
+  tideStationId: 'ihm:29',
+  showTideStations: false,
   weatherZones: [DEFAULT_VIGO_ZONE],
   activeWeatherZoneId: DEFAULT_VIGO_ZONE.id,
   showMarineSourceGrid: false,
@@ -589,6 +594,14 @@ export class ChartSettingsService {
     this.selectEnvironmentalLayer(layer);
   }
 
+  setTideStation(id: string): void {
+    if (/^(ihm|noaa):[A-Za-z0-9]{1,12}$/.test(id)) this.update({ tideStationId: id });
+  }
+
+  setShowTideStations(show: boolean): void {
+    this.update({ showTideStations: show });
+  }
+
   setEnvironmentTime(time: string): void {
     this.update({ environmentTime: time || 'latest' });
   }
@@ -783,6 +796,10 @@ export class ChartSettingsService {
     normalized.weatherFollowView = typeof saved.weatherFollowView === 'boolean'
       ? saved.weatherFollowView
       : DEFAULT_SETTINGS.weatherFollowView;
+    normalized.tideStationId = typeof saved.tideStationId === 'string' && /^(ihm|noaa):[A-Za-z0-9]{1,12}$/.test(saved.tideStationId)
+      ? saved.tideStationId
+      : DEFAULT_SETTINGS.tideStationId;
+    normalized.showTideStations = saved.showTideStations === true;
     // Following the view keeps the last view until the map reports a new one.
     if (!normalized.weatherFollowView) {
       normalized.weatherBounds = normalized.weatherZones.find(
