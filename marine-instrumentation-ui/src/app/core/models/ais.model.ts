@@ -97,12 +97,6 @@ function normalizeMmsi(mmsi: string | undefined | null): string {
   return typeof mmsi === 'string' && /^\d{9}$/.test(mmsi.trim()) ? mmsi.trim() : '';
 }
 
-export interface AisState {
-  targets: Map<string, AisTarget>; // Keyed by MMSI
-  closestTargetId?: string;
-  dangerousTargetIds: string[];
-}
-
 /**
  * A single recorded position point for an AIS target historical trail.
  * Stored separately from AisTarget to keep target signal payload compact.

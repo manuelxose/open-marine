@@ -1,7 +1,6 @@
 export type ChartFixState = 'no-fix' | 'fix' | 'stale';
 
 export type MapOrientation = 'north-up' | 'course-up';
-export type ChartLayerMode = 'osm' | 'satellite' | 'nautical' | 'enc' | 'local-raster' | 'bathymetry' | 'enc-vector';
 
 export interface ChartPosition {
   lat: number;

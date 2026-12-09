@@ -19,7 +19,6 @@ export const es: Translations = {
       chart: 'Carta',
       safety: 'Seguridad',
       connections: 'Conexiones',
-      experiments: 'Experimentos',
       dashboard: 'Widgets del Dashboard',
       tour: 'Tour Guiado',
     },

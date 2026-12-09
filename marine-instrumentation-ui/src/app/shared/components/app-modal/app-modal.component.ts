@@ -31,7 +31,8 @@ export type ModalSize = 'sm' | 'md' | 'lg' | 'fullscreen';
           [class]="sizeClass"
           role="dialog"
           [attr.aria-modal]="true"
-          [attr.aria-labelledby]="titleId"
+          [attr.aria-labelledby]="showHeader ? titleId : null"
+          [attr.aria-label]="showHeader ? null : title || null"
           [@slideUp]
           tabindex="-1"
           #modalContent

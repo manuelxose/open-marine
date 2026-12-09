@@ -1,4 +1,4 @@
-import { InjectionToken, Provider } from '@angular/core';
+import { InjectionToken } from '@angular/core';
 
 export interface VesselEnrichmentConfig {
   vesselObserverBaseUrl: string;
@@ -16,15 +16,3 @@ export const DEFAULT_VESSEL_ENRICHMENT_CONFIG: VesselEnrichmentConfig = {
 export const VESSEL_ENRICHMENT_CONFIG = new InjectionToken<VesselEnrichmentConfig>(
   'VESSEL_ENRICHMENT_CONFIG',
 );
-
-export function provideVesselEnrichmentConfig(
-  config: Partial<VesselEnrichmentConfig>,
-): Provider {
-  return {
-    provide: VESSEL_ENRICHMENT_CONFIG,
-    useValue: {
-      ...DEFAULT_VESSEL_ENRICHMENT_CONFIG,
-      ...config,
-    },
-  };
-}

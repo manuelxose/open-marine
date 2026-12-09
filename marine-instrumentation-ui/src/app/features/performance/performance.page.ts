@@ -2,6 +2,7 @@ import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PerformanceService } from './performance.service';
 import { parsePolarCSV } from './utils/polar-parser';
+import { AppToastService } from '../../shared/components/app-toast/app-toast.service';
 
 @Component({
   selector: 'app-performance-page',
@@ -13,6 +14,7 @@ import { parsePolarCSV } from './utils/polar-parser';
 })
 export class PerformancePage {
   private readonly perfService = inject(PerformanceService);
+  private readonly toast = inject(AppToastService);
 
   readonly perf$ = this.perfService.performance$;
   readonly polar$ = this.perfService.polar$;
@@ -36,10 +38,13 @@ export class PerformancePage {
         const polar = parsePolarCSV(content, file.name.replace(/\.[^.]+$/, ''));
         this.perfService.setPolar(polar);
       } catch (err) {
-        console.error('[Performance] Failed to parse polar file:', err);
+        const reason = err instanceof Error ? err.message : String(err);
+        this.toast.show({ message: `Could not read ${file.name}: ${reason}`, type: 'error' });
       }
     };
+    reader.onerror = () => this.toast.show({ message: `Could not read ${file.name}`, type: 'error' });
     reader.readAsText(file);
+    input.value = ''; // let the same file be picked again after fixing it
   }
 
   clearPolar(): void {

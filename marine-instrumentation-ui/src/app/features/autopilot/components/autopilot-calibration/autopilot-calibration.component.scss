@@ -1,46 +1,4 @@
-.cal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-40, 40);
-  background: var(--overlay-backdrop);
-  backdrop-filter: var(--overlay-blur, blur(4px));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-4);
-}
-.cal {
-  width: 100%;
-  max-width: 560px;
-  max-height: 90vh;
-  overflow: auto;
-  background: var(--gb-bg-panel);
-  border: 1px solid var(--gb-border-panel);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--chart-overlay-shadow);
-}
-.cal__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-4);
-  border-bottom: 1px solid var(--gb-border-panel);
-}
-.cal__head h2 {
-  margin: 0;
-  font-size: 1.1rem;
-  color: var(--gb-text-value);
-}
-.cal__x {
-  background: transparent;
-  border: none;
-  color: var(--gb-text-muted);
-  font-size: 1.1rem;
-  cursor: pointer;
-}
-
 .cal__body {
-  padding: var(--space-4);
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -111,7 +69,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--gb-border-panel);
   flex-wrap: wrap;
 }

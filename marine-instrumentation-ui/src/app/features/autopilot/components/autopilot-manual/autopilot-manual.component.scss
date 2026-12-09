@@ -1,20 +1,10 @@
-.man {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-chart-modals, 1000);
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  padding: var(--space-3);
-  background: var(--overlay-backdrop);
-  backdrop-filter: blur(3px);
-}
 .man__box {
   display: flex;
   flex-direction: column;
   width: 100%;
   max-width: 1100px;
-  max-height: 100%;
+  height: 100%;
+  margin: 0 auto;
   border-radius: var(--radius-lg);
   background: var(--gb-bg-bezel);
   border: 1px solid var(--gb-border-active);

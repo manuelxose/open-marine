@@ -95,11 +95,6 @@ export const LIBRARY_GROUPS: LibraryGroup[] = [
   })),
 ];
 
-/** Lookup a library item by kind + refId. */
-export function getLibraryItem(kind: WidgetKind, refId: string): LibraryItem | undefined {
-  return LIBRARY_ITEMS.find((i) => i.kind === kind && i.refId === refId);
-}
-
 /** Case-insensitive search across labels and descriptions. */
 export function searchLibrary(query: string): LibraryItem[] {
   const q = query.trim().toLowerCase();

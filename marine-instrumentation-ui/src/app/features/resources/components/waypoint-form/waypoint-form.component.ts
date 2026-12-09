@@ -49,7 +49,7 @@ export interface WaypointFormValue {
       }
       .input-control {
         padding: 0.75rem;
-        border: 1px solid var(--border);
+        border: 1px solid var(--gb-border-panel);
         background: var(--gb-bg-panel);
         color: var(--gb-text-value);
         border-radius: 4px;
@@ -68,7 +68,7 @@ export interface WaypointFormValue {
         margin-top: 1rem;
       }
       .error {
-        color: var(--warn);
+        color: var(--gb-data-warn);
         font-size: 0.75rem;
       }
     `,

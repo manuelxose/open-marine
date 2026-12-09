@@ -132,6 +132,10 @@ export function siToDisplayUnits(value: number, displayUnit: string, wrap360 = f
     case 'kt':
     case 'kn':
       return value * 1.94384; // m/s
+    case 'km/h':
+      return value * 3.6; // m/s
+    case 'ft':
+      return value * 3.28084; // m
     case 'rpm':
       return value * 60; // Hz
     case 'hpa':

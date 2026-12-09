@@ -31,18 +31,6 @@ export interface SKTrack extends SKResourceBase {
   feature?: any; // GeoJSON LineString or MultiLineString
 }
 
-export interface SKNote extends SKResourceBase {
-  position?: SKPosition;
-  region?: string;
-  geohash?: string;
-  mimeType?: string;
-  url?: string;
-}
-
-export interface SKRegion extends SKResourceBase {
-  feature?: any; // GeoJSON Polygon/MultiPolygon
-}
-
 export type ResourceType = 'waypoints' | 'routes' | 'notes' | 'regions' | 'tracks';
 
 export interface ResourceMap<T> {

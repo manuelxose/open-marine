@@ -17,7 +17,6 @@ export const en = {
       chart: 'Chart',
       safety: 'Safety',
       connections: 'Connections',
-      experiments: 'Experiments',
       dashboard: 'Dashboard Widgets',
       tour: 'Guided Tour',
     },

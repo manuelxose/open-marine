@@ -1,18 +1,18 @@
 // Utility Classes
 
 // Text Colors
-.text-muted { color: var(--text-muted) !important; }
+.text-muted { color: var(--gb-text-muted) !important; }
 .text-primary { color: var(--gb-text-value) !important; }
 .text-secondary { color: var(--gb-text-muted) !important; }
 .text-tertiary { color: var(--gb-text-muted) !important; }
 .text-accent { color: var(--gb-needle-secondary) !important; }
-.text-danger { color: var(--danger) !important; }
-.text-warn { color: var(--warn) !important; }
-.text-success { color: var(--success) !important; }
+.text-danger { color: var(--gb-data-stale) !important; }
+.text-warn { color: var(--gb-data-warn) !important; }
+.text-success { color: var(--gb-data-good) !important; }
 
 // Backgrounds
 .bg-surface-1 { background-color: var(--gb-bg-panel); }
-.bg-surface-2 { background-color: var(--bg-surface-secondary); }
+.bg-surface-2 { background-color: var(--gb-bg-glass-active); }
 
 // Layout
 .flex { display: flex; }
@@ -62,9 +62,9 @@
 .shadow-inner { box-shadow: var(--shadow-inner); }
 
 // Borders
-.border { border: 1px solid var(--border-default); }
-.border-b { border-bottom: 1px solid var(--border-default); }
-.border-t { border-top: 1px solid var(--border-default); }
+.border { border: 1px solid var(--gb-border-panel); }
+.border-b { border-bottom: 1px solid var(--gb-border-panel); }
+.border-t { border-top: 1px solid var(--gb-border-panel); }
 
 .rounded-none { border-radius: var(--radius-none); }
 .rounded-sm { border-radius: var(--radius-sm); }
@@ -75,8 +75,8 @@
 
 // Card Pattern
 .card {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
+  background: var(--gb-bg-panel);
+  border: 1px solid var(--gb-border-panel);
   border-radius: var(--radius-md); // Updated to token
   box-shadow: var(--shadow-md); 
   overflow: hidden;

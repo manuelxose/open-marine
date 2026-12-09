@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
+import { AppModalComponent } from '../../../../shared/components/app-modal/app-modal.component';
 import { AutopilotFacadeService } from '../../autopilot.facade';
 import { AutopilotTuning } from '../../../../data-access/signalk/autopilot/signalk-autopilot.service';
 
@@ -39,7 +40,7 @@ interface Field {
 @Component({
   selector: 'app-autopilot-calibration',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, AppModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './autopilot-calibration.component.html',
   styleUrl: './autopilot-calibration.component.scss',
