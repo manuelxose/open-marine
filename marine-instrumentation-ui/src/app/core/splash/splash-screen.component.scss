@@ -1,11 +1,11 @@
 // ─── Modern Splash Screen ────────────────────
-// Clean white background, soft blue accents, polished animations
+// Follows the theme: a white flash at night would ruin dark adaptation.
 
-$accent: #4a90d9;
-$accent-light: rgba(74, 144, 217, 0.08);
-$text-primary: #1a2233;
-$text-secondary: #8895a7;
-$wave-color: rgba(74, 144, 217, 0.04);
+$accent: var(--gb-tick-reference);
+$accent-light: color-mix(in srgb, var(--gb-tick-reference) 8%, transparent);
+$text-primary: var(--gb-text-value);
+$text-secondary: var(--gb-text-unit);
+$wave-color: color-mix(in srgb, var(--gb-tick-reference) 4%, transparent);
 
 :host {
   position: fixed;
@@ -15,7 +15,7 @@ $wave-color: rgba(74, 144, 217, 0.04);
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
+  background: var(--gb-bg-canvas);
   color: $text-primary;
   overflow: hidden;
   transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1),
@@ -85,15 +85,16 @@ $wave-color: rgba(74, 144, 217, 0.04);
   inset: 6px;
   border-radius: 50%;
   border: 1px solid transparent;
-  border-bottom-color: rgba($accent, 0.3);
+  border-bottom-color: color-mix(in srgb, $accent 30%, transparent);
   animation: ring-spin 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite reverse;
 }
 
 .splash-logo {
+  color: $accent;
   width: 80px;
   height: 80px;
   animation: logo-breathe 3s ease-in-out infinite;
-  filter: drop-shadow(0 2px 12px rgba($accent, 0.2));
+  filter: drop-shadow(0 2px 12px color-mix(in srgb, $accent 20%, transparent));
 }
 
 /* ── Brand text ───────────────────────────── */
@@ -133,7 +134,7 @@ $wave-color: rgba(74, 144, 217, 0.04);
 .splash-progress-track {
   width: 100%;
   height: 3px;
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--gb-bg-well);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -169,7 +170,7 @@ $wave-color: rgba(74, 144, 217, 0.04);
   font-family: 'JetBrains Mono', 'SF Mono', monospace;
   font-size: 0.65rem;
   font-weight: 500;
-  color: rgba(0, 0, 0, 0.2);
+  color: var(--gb-text-muted);
   letter-spacing: 0.08em;
 }
 

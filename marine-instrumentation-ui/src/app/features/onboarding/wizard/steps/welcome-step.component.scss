@@ -9,7 +9,7 @@
 .welcome-logo {
   width: 100px;
   height: 100px;
-  color: var(--gb-accent, #4a90d9);
+  color: var(--gb-tick-reference);
   animation: logo-enter 0.8s ease-out;
 }
 
@@ -22,14 +22,14 @@
   font-family: 'Space Grotesk', sans-serif;
   font-size: 1.4rem;
   font-weight: 700;
-  color: var(--gb-text-value, #eceff4);
+  color: var(--gb-text-value);
   margin-top: 1.25rem;
   letter-spacing: 0.05em;
 }
 
 .welcome-desc {
   font-size: 0.875rem;
-  color: var(--gb-text-muted, #7b88a0);
+  color: var(--gb-text-muted);
   margin-top: 0.5rem;
   line-height: 1.5;
   max-width: 380px;
@@ -50,7 +50,7 @@
   align-items: center;
   gap: 0.75rem;
   font-size: 0.875rem;
-  color: var(--gb-text-value, #eceff4);
+  color: var(--gb-text-value);
 }
 
 .feature-icon {
@@ -63,7 +63,7 @@
 }
 
 .btn-primary {
-  background: var(--gb-accent, #4a90d9);
+  background: var(--gb-tick-reference);
   color: white;
   border: none;
   padding: 0.75rem 2rem;
@@ -85,7 +85,7 @@
   margin-top: 1rem;
   background: none;
   border: none;
-  color: var(--gb-text-muted, #7b88a0);
+  color: var(--gb-text-muted);
   font-size: 0.8rem;
   cursor: pointer;
   opacity: 0.6;

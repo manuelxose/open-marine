@@ -53,8 +53,8 @@
 }
 
 .toggle-switch.checked .slider {
-  background-color: var(--gb-needle-secondary, #4a90d9);
-  border-color: var(--gb-needle-secondary, #4a90d9);
+  background-color: var(--gb-needle-secondary);
+  border-color: var(--gb-needle-secondary);
 }
 
 .toggle-switch.checked .slider:before {
@@ -64,7 +64,7 @@
 
 /* Focus styles */
 .toggle-switch input:focus + .slider {
-  box-shadow: 0 0 1px var(--gb-needle-secondary, #4a90d9);
+  box-shadow: 0 0 1px var(--gb-needle-secondary);
 }
 
 .label-text {

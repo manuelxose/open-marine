@@ -54,6 +54,7 @@
   --gb-tick-major: #52667a;
   --gb-tick-minor: #2a3744;
   --gb-tick-reference: #4a90d9;
+  --gb-fill-accent: #2f6fb3; // accent behind white text (5.2:1); tick-reference is for lines
   --gb-needle-primary: #ff5722;
   --gb-needle-primary-rgb: 255, 87, 34;
   --gb-needle-secondary: #4a90d9;
@@ -95,6 +96,7 @@
   --chart-overlay-border: rgba(140, 170, 200, 0.2);
   --chart-overlay-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --chart-overlay-blur: blur(18px) saturate(140%);
+  --gb-text-on-warn: #11161c; // dark on bright yellow
 }
 
 // ----------------------------------------------------------------------------
@@ -132,6 +134,7 @@
   --gb-tick-major: #182029;
   --gb-tick-minor: #8b9bb4;
   --gb-tick-reference: #0369a1;
+  --gb-fill-accent: #0369a1;
   --gb-needle-primary: #d83b01;
   --gb-needle-primary-rgb: 216, 59, 1;
   --gb-needle-secondary: #0369a1;
@@ -148,23 +151,24 @@
   --gb-shadow-active: 0 0 12px rgba(2, 132, 199, 0.2);
 
   // --- DATA SEMANTICS ---
-  --gb-data-good: #00a659;
-  --gb-data-good-rgb: 0, 166, 89;
-  --gb-data-warn: #c97b00;
-  --gb-data-warn-rgb: 201, 123, 0;
-  --gb-data-stale: #c0392b;
-  --gb-data-stale-rgb: 192, 57, 43;
-  --gb-connection-active: #00a659;
-  --gb-connection-lost: #c0392b;
-  --gb-connection-stale: #c97b00;
+  // Darkened for >=4.4:1 as text on the light glass and on its own 15% tint.
+  --gb-data-good: #006e3a;
+  --gb-data-good-rgb: 0, 110, 58;
+  --gb-data-warn: #8f5600;
+  --gb-data-warn-rgb: 143, 86, 0;
+  --gb-data-stale: #b0301f;
+  --gb-data-stale-rgb: 176, 48, 31;
+  --gb-connection-active: #006e3a;
+  --gb-connection-lost: #b0301f;
+  --gb-connection-stale: #8f5600;
 
   // --- ALARMS ---
-  --gb-alarm-emergency-bg: rgba(192, 57, 43, 0.1);
-  --gb-alarm-emergency-border: #c0392b;
+  --gb-alarm-emergency-bg: rgba(176, 48, 31, 0.1);
+  --gb-alarm-emergency-border: #b0301f;
   --gb-alarm-critical-bg: rgba(180, 60, 0, 0.1);
   --gb-alarm-critical-border: #d83b01;
-  --gb-alarm-warning-bg: rgba(201, 123, 0, 0.1);
-  --gb-alarm-warning-border: #c97b00;
+  --gb-alarm-warning-bg: rgba(143, 86, 0, 0.1);
+  --gb-alarm-warning-border: #8f5600;
   --gb-alarm-info-bg: rgba(2, 132, 199, 0.08);
   --gb-alarm-info-border: #0369a1;
 
@@ -173,6 +177,7 @@
   --chart-overlay-border: rgba(255, 255, 255, 0.85);
   --chart-overlay-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --chart-overlay-blur: blur(16px) saturate(160%);
+  --gb-text-on-warn: #ffffff; // white reads on the dark day amber (6:1)
 }
 
 // ----------------------------------------------------------------------------
@@ -201,7 +206,7 @@
   // --- TYPOGRAPHY & DATA ---
   --gb-text-value: #f1f5f9;
   --gb-text-unit: #9fb4c8;
-  --gb-text-muted: #7a8fa6;
+  --gb-text-muted: #8a9db4; // >=4.5:1 on dusk glass
   --gb-text-cardinal: #b3c6d8;
   --gb-text-stale: #4f5e70;
 
@@ -209,6 +214,7 @@
   --gb-tick-major: #6a7f94;
   --gb-tick-minor: #33424f;
   --gb-tick-reference: #5aa0e6;
+  --gb-fill-accent: #2a65a8;
   --gb-needle-primary: #ff6a3d;
   --gb-needle-primary-rgb: 255, 106, 61;
   --gb-needle-secondary: #5aa0e6;
@@ -250,6 +256,7 @@
   --chart-overlay-border: rgba(150, 180, 210, 0.22);
   --chart-overlay-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --chart-overlay-blur: blur(18px) saturate(140%);
+  --gb-text-on-warn: #11161c; // dark on bright yellow
 }
 
 // ----------------------------------------------------------------------------

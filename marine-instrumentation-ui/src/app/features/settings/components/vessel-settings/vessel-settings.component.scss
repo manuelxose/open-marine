@@ -54,7 +54,6 @@
   background: var(--gb-bg-bezel);
   border: 1px solid var(--gb-border-panel);
   border-radius: 8px;
-  outline: none;
   transition: border-color 150ms ease;
 }
 
@@ -71,5 +70,5 @@
 
 .setting-input:focus,
 .setting-select:focus {
-  border-color: var(--gb-border-active, rgba(82, 152, 220, 0.6));
+  border-color: var(--gb-border-active);
 }

@@ -28,33 +28,33 @@
 
 /* Variants using official tokens */
 .badge-neutral {
-  background-color: var(--bg-surface-secondary);
+  background-color: var(--gb-bg-glass-active);
   color: var(--gb-text-value);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--gb-border-panel);
 }
 
 .badge-info {
-  background-color: rgba(14, 165, 233, 0.1);
-  color: var(--info);
-  border: 1px solid rgba(14, 165, 233, 0.2);
+  background-color: color-mix(in srgb, var(--gb-needle-secondary) 10%, transparent);
+  color: var(--gb-needle-secondary);
+  border: 1px solid color-mix(in srgb, var(--gb-needle-secondary) 20%, transparent);
 }
 
 .badge-success {
   background-color: var(--success-bg);
-  color: var(--success-text);
-  border: 1px solid rgba(5, 150, 105, 0.2);
+  color: var(--gb-data-good);
+  border: 1px solid color-mix(in srgb, var(--gb-data-good) 20%, transparent);
 }
 
 .badge-warning {
   background-color: var(--warn-bg);
-  color: var(--warn-text);
-  border: 1px solid rgba(217, 119, 6, 0.2);
+  color: var(--gb-data-warn);
+  border: 1px solid color-mix(in srgb, var(--gb-data-warn) 20%, transparent);
 }
 
 .badge-danger {
   background-color: var(--danger-bg);
-  color: var(--danger-text);
-  border: 1px solid rgba(220, 38, 38, 0.2);
+  color: var(--gb-data-stale);
+  border: 1px solid color-mix(in srgb, var(--gb-data-stale) 20%, transparent);
 }
 
 /* Dots */

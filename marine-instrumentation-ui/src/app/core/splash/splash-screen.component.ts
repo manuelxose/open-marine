@@ -29,18 +29,18 @@ import { SplashService } from './splash.service';
         <div class="splash-logo-ring"></div>
         <svg class="splash-logo" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
           <!-- Outer ring -->
-          <circle cx="40" cy="40" r="36" stroke="#4a90d9" stroke-width="1.2" opacity="0.25"/>
+          <circle cx="40" cy="40" r="36" stroke="currentColor" stroke-width="1.2" opacity="0.25"/>
           <!-- Tick marks at cardinal points -->
-          <line x1="40" y1="4" x2="40" y2="11" stroke="#4a90d9" stroke-width="2.2" stroke-linecap="round"/>
-          <line x1="40" y1="69" x2="40" y2="76" stroke="#4a90d9" stroke-width="1.4" stroke-linecap="round" opacity="0.4"/>
-          <line x1="4" y1="40" x2="11" y2="40" stroke="#4a90d9" stroke-width="1.4" stroke-linecap="round" opacity="0.4"/>
-          <line x1="69" y1="40" x2="76" y2="40" stroke="#4a90d9" stroke-width="1.4" stroke-linecap="round" opacity="0.4"/>
+          <line x1="40" y1="4" x2="40" y2="11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="40" y1="69" x2="40" y2="76" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity="0.4"/>
+          <line x1="4" y1="40" x2="11" y2="40" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity="0.4"/>
+          <line x1="69" y1="40" x2="76" y2="40" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity="0.4"/>
           <!-- North needle (solid blue) -->
-          <polygon points="40,14 43.5,37 40,35 36.5,37" fill="#4a90d9"/>
+          <polygon points="40,14 43.5,37 40,35 36.5,37" fill="currentColor"/>
           <!-- South needle (light) -->
-          <polygon points="40,66 43.5,43 40,45 36.5,43" fill="#4a90d9" opacity="0.15"/>
+          <polygon points="40,66 43.5,43 40,45 36.5,43" fill="currentColor" opacity="0.15"/>
           <!-- Center -->
-          <circle cx="40" cy="40" r="3" fill="#4a90d9"/>
+          <circle cx="40" cy="40" r="3" fill="currentColor"/>
           <circle cx="40" cy="40" r="1.5" fill="white"/>
         </svg>
       </div>

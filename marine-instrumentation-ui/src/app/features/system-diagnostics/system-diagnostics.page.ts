@@ -71,8 +71,8 @@ import { SystemDiagnosticsFacadeService } from './system-diagnostics-facade.serv
     .panel { min-width: 0; min-height: 0; background: var(--gb-bg-panel); border: 1px solid var(--gb-border-panel); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
     .data-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
     .data-toolbar { min-height: 58px; padding: var(--space-2) var(--space-3); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border-bottom: 1px solid var(--gb-border-panel); }
-    .data-toolbar input { width: min(420px, 100%); min-height: 40px; padding: 0 var(--space-3); color: var(--gb-text-value); background: var(--gb-bg-face); border: 1px solid var(--gb-border-panel); border-radius: var(--radius-md); }
-    .data-toolbar input:focus { outline: none; border-color: var(--gb-border-active); }
+    .data-toolbar input { width: min(420px, 100%); min-height: 44px; padding: 0 var(--space-3); color: var(--gb-text-value); background: var(--gb-bg-face); border: 1px solid var(--gb-border-panel); border-radius: var(--radius-md); }
+    .data-toolbar input:focus { border-color: var(--gb-border-active); }
     .data-stats { display: flex; gap: var(--space-2); color: var(--gb-text-muted); font: 0.66rem var(--font-mono, monospace); }
     .table-container { flex: 1; min-height: 0; overflow: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }

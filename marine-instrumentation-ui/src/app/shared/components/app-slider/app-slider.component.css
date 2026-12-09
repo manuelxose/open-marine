@@ -20,7 +20,7 @@
   align-items: center;
   font-family: var(--font-body);
   font-size: 0.9rem;
-  color: var(--text-primary, #f3f4f6);
+  color: var(--gb-text-value);
 }
 
 .slider-label {
@@ -29,7 +29,7 @@
 
 .slider-value {
   font-family: var(--font-mono);
-  color: var(--text-secondary, #9ca3af);
+  color: var(--gb-text-unit);
 }
 
 .slider-track-container {
@@ -44,7 +44,6 @@
   width: 100%;
   height: 100%;
   background: transparent;
-  outline: none;
   margin: 0;
   padding: 0;
   z-index: 2; /* Above fill */
@@ -57,11 +56,11 @@
   height: 20px;
   width: 20px;
   border-radius: 50%;
-  background: var(--surface-100, #ffffff);
-  border: 2px solid var(--primary-500, #0ea5e9);
+  background: var(--gb-text-on-fill);
+  border: 2px solid var(--gb-tick-reference);
   cursor: pointer;
   margin-top: -8px; /* Offset for track */
-  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  box-shadow: var(--shadow-sm);
   transition: transform 0.1s;
 }
 
@@ -69,21 +68,21 @@
   height: 20px;
   width: 20px;
   border-radius: 50%;
-  background: var(--surface-100, #ffffff);
-  border: 2px solid var(--primary-500, #0ea5e9);
+  background: var(--gb-text-on-fill);
+  border: 2px solid var(--gb-tick-reference);
   cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  box-shadow: var(--shadow-sm);
   transition: transform 0.1s;
 }
 
 .slider-input:active::-webkit-slider-thumb {
   transform: scale(1.1);
-  background: var(--primary-500, #0ea5e9);
+  background: var(--gb-tick-reference);
 }
 
 .slider-input:active::-moz-range-thumb {
   transform: scale(1.1);
-  background: var(--primary-500, #0ea5e9);
+  background: var(--gb-tick-reference);
 }
 
 /* Track Styling (Default Gray) */
@@ -91,7 +90,7 @@
   width: 100%;
   height: 4px;
   cursor: pointer;
-  background: var(--surface-300, #4b5563);
+  background: var(--gb-tick-major);
   border-radius: 2px;
 }
 
@@ -99,7 +98,7 @@
   width: 100%;
   height: 4px;
   cursor: pointer;
-  background: var(--surface-300, #4b5563);
+  background: var(--gb-tick-major);
   border-radius: 2px;
 }
 
@@ -110,7 +109,7 @@
   left: 0;
   height: 4px;
   transform: translateY(-50%);
-  background-color: var(--primary-500, #0ea5e9);
+  background-color: var(--gb-tick-reference);
   border-radius: 2px;
   pointer-events: none;
   z-index: 1; /* Below thumb, above default track? No thumb is inside input. 
@@ -145,7 +144,7 @@
   right: 0;
   height: 4px;
   transform: translateY(-50%);
-  background-color: var(--surface-300, #4b5563);
+  background-color: var(--gb-tick-major);
   border-radius: 2px;
   z-index: 0;
 }

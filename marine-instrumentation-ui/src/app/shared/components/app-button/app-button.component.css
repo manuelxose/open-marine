@@ -82,48 +82,48 @@
 
 /* Primary – accent action (needle-secondary blue) */
 .btn-primary {
-  background: var(--gb-needle-secondary, #4a90d9);
-  color: #fff;
-  border-color: var(--gb-needle-secondary, #4a90d9);
+  background: var(--gb-fill-accent);
+  color: var(--gb-text-on-fill);
+  border-color: var(--gb-fill-accent);
 }
 
 .btn-primary:hover:not(:disabled) {
   filter: brightness(1.15);
-  box-shadow: 0 0 8px rgba(74, 144, 217, 0.35);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--gb-tick-reference) 35%, transparent);
 }
 
 .btn-primary:active, .btn-primary.active {
   filter: brightness(0.9);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-inner);
 }
 
 /* Secondary – glass panel button */
 .btn-secondary {
-  background: var(--gb-bg-glass, rgba(255, 255, 255, 0.03));
-  color: var(--gb-text-unit, #8ba4bc);
-  border-color: var(--gb-border-panel, rgba(82, 102, 122, 0.35));
+  background: var(--gb-bg-glass);
+  color: var(--gb-text-unit);
+  border-color: var(--gb-border-panel);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--gb-bg-glass-active, rgba(255, 255, 255, 0.06));
-  border-color: var(--gb-border-active, rgba(82, 152, 220, 0.6));
-  color: var(--gb-text-value, #fff);
+  background: var(--gb-bg-glass-active);
+  border-color: var(--gb-border-active);
+  color: var(--gb-text-value);
 }
 
 .btn-secondary:active, .btn-secondary.active {
-  background: rgba(74, 144, 217, 0.12);
+  background: color-mix(in srgb, var(--gb-tick-reference) 12%, transparent);
 }
 
 /* Danger – alarm red */
 .btn-danger {
-  background: var(--gb-data-stale, #ff1744);
-  color: #fff;
-  border-color: var(--gb-data-stale, #ff1744);
+  background: var(--gb-data-stale);
+  color: var(--gb-text-on-fill);
+  border-color: var(--gb-data-stale);
 }
 
 .btn-danger:hover:not(:disabled) {
   filter: brightness(1.15);
-  box-shadow: 0 0 8px rgba(255, 23, 68, 0.35);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--gb-data-stale) 35%, transparent);
 }
 
 .btn-danger:active, .btn-danger.active {
@@ -132,9 +132,9 @@
 
 /* Warning – caution amber */
 .btn-warning {
-  background: var(--gb-data-warn, #ffea00);
-  color: #1a1a1a;
-  border-color: var(--gb-data-warn, #ffea00);
+  background: var(--gb-data-warn);
+  color: var(--gb-text-on-warn);
+  border-color: var(--gb-data-warn);
 }
 
 .btn-warning:hover:not(:disabled) {
@@ -148,40 +148,40 @@
 /* Ghost – transparent, text only */
 .btn-ghost {
   background: transparent;
-  color: var(--gb-text-unit, #8ba4bc);
+  color: var(--gb-text-unit);
   border-color: transparent;
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: var(--gb-bg-glass, rgba(255, 255, 255, 0.03));
-  color: var(--gb-text-value, #fff);
+  background: var(--gb-bg-glass);
+  color: var(--gb-text-value);
 }
 
 .btn-ghost:active, .btn-ghost.active {
-  background: var(--gb-bg-glass-active, rgba(255, 255, 255, 0.06));
+  background: var(--gb-bg-glass-active);
 }
 
 /* Outline – bordered glass */
 .btn-outline {
   background: transparent;
-  border-color: var(--gb-border-panel, rgba(82, 102, 122, 0.35));
-  color: var(--gb-text-value, #fff);
+  border-color: var(--gb-border-panel);
+  color: var(--gb-text-value);
 }
 
 .btn-outline:hover:not(:disabled) {
-  background: var(--gb-bg-glass, rgba(255, 255, 255, 0.03));
-  border-color: var(--gb-border-active, rgba(82, 152, 220, 0.6));
+  background: var(--gb-bg-glass);
+  border-color: var(--gb-border-active);
 }
 
 .btn-outline:active, .btn-outline.active {
-  background: var(--gb-bg-glass-active, rgba(255, 255, 255, 0.06));
+  background: var(--gb-bg-glass-active);
 }
 
 /* Link – text-only, no chrome */
 .btn-link {
   background: transparent;
   border-color: transparent;
-  color: var(--gb-needle-secondary, #4a90d9);
+  color: var(--gb-needle-secondary);
   text-decoration: none;
   padding: 0;
   height: auto;

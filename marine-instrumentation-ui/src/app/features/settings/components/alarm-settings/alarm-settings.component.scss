@@ -40,7 +40,7 @@
 }
 
 .preset-card:hover {
-  border-color: var(--gb-border-active, rgba(82, 152, 220, 0.6));
+  border-color: var(--gb-border-active);
   background: var(--gb-bg-bezel);
 }
 
@@ -95,11 +95,10 @@
   background: var(--gb-bg-bezel);
   border: 1px solid var(--gb-border-panel);
   border-radius: 8px;
-  outline: none;
   text-align: right;
   transition: border-color 150ms ease;
 }
 
 .setting-input:focus {
-  border-color: var(--gb-border-active, rgba(82, 152, 220, 0.6));
+  border-color: var(--gb-border-active);
 }

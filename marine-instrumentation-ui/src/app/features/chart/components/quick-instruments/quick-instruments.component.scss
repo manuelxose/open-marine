@@ -127,7 +127,7 @@
   transition: all var(--duration-fast) var(--ease-out);
 
   &:hover {
-    background: var(--gb-needle-secondary);
+    background: var(--gb-fill-accent);
     color: var(--gb-text-on-fill);
     .expand-handle__dots span {
       background: var(--gb-text-on-fill);

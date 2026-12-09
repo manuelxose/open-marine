@@ -28,7 +28,7 @@
 }
 
 .dws-item:hover {
-  background: var(--gb-bg-glass-active, rgba(255, 255, 255, 0.03));
+  background: var(--gb-bg-glass-active);
 }
 
 .dws-item__drag {
@@ -118,8 +118,8 @@
   border-color: var(--gb-text-muted);
 }
 .toggle-btn.active {
-  background: var(--gb-accent, #4a90d9);
-  border-color: var(--gb-accent, #4a90d9);
+  background: var(--gb-tick-reference);
+  border-color: var(--gb-tick-reference);
 }
 .toggle-slider {
   position: absolute;
@@ -139,15 +139,15 @@
 /* ── CDK Drag styles ─────────────── */
 .cdk-drag-preview {
   background: var(--gb-bg-panel);
-  border: 1px solid var(--gb-accent, #4a90d9);
+  border: 1px solid var(--gb-tick-reference);
   border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-xl);
   opacity: 0.95;
 }
 
 .cdk-drag-placeholder {
-  background: rgba(74, 144, 217, 0.06);
-  border: 1px dashed var(--gb-accent, #4a90d9);
+  background: color-mix(in srgb, var(--gb-tick-reference) 6%, transparent);
+  border: 1px dashed var(--gb-tick-reference);
   border-radius: 10px;
   opacity: 0.5;
 }
@@ -180,9 +180,9 @@
   transition: all 150ms ease;
 }
 .dws-reset:hover {
-  background: rgba(240, 99, 82, 0.06);
-  color: #f06352;
-  border-color: #f06352;
+  background: color-mix(in srgb, var(--gb-data-stale) 6%, transparent);
+  color: var(--gb-data-stale);
+  border-color: var(--gb-data-stale);
 }
 
 @media (max-width: 640px) {

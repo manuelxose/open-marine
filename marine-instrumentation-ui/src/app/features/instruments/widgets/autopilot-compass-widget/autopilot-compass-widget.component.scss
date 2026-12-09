@@ -21,7 +21,8 @@
   stroke-width: 2;
 }
 .apw__face {
-  fill: var(--instrument-face);
+  // --instrument-face is a gradient, which SVG fill cannot take (it fell back to black).
+  fill: var(--gb-bg-bezel);
 }
 .apw__tick {
   stroke: var(--instrument-tick-minor);

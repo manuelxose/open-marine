@@ -2,7 +2,7 @@
   display: block;
   height: 100%;
   overflow-y: auto;
-  background: var(--bg);
+  background: var(--gb-bg-canvas);
 }
 
 .perf-page {
@@ -18,12 +18,12 @@
 h1 {
   font-size: 1.75rem;
   font-weight: 700;
-  color: var(--text-1);
+  color: var(--gb-text-value);
   margin-bottom: 0.25rem;
 }
 
 .subtitle {
-  color: var(--text-2);
+  color: var(--gb-text-unit);
   font-size: 0.95rem;
 }
 
@@ -38,7 +38,7 @@ h1 {
 
 .empty-card {
   background: var(--gb-bg-bezel);
-  border: 1px dashed var(--border);
+  border: 1px dashed var(--gb-border-panel);
   border-radius: 16px;
   padding: 3rem 2rem;
   text-align: center;
@@ -54,12 +54,12 @@ h1 {
 
 .empty-card h2 {
   font-size: 1.25rem;
-  color: var(--text-1);
+  color: var(--gb-text-value);
   margin-bottom: 0.5rem;
 }
 
 .empty-card p {
-  color: var(--text-2);
+  color: var(--gb-text-unit);
   font-size: 0.9rem;
   line-height: 1.5;
   margin-bottom: 1.5rem;
@@ -69,8 +69,8 @@ h1 {
 .action-btn {
   display: inline-block;
   padding: 0.6rem 1.5rem;
-  background: var(--accent, #5ba4cf);
-  color: #fff;
+  background: var(--gb-fill-accent);
+  color: var(--gb-text-on-fill);
   border: none;
   border-radius: 8px;
   font-weight: 600;
@@ -85,7 +85,7 @@ h1 {
 }
 
 .action-btn--danger {
-  background: var(--status-offline, #f06352);
+  background: var(--gb-text-muted);
 }
 
 /* ── Grid ─────────────────────────────────────── */
@@ -98,7 +98,7 @@ h1 {
 
 .perf-card {
   background: var(--gb-bg-bezel);
-  border: 1px solid var(--border);
+  border: 1px solid var(--gb-border-panel);
   border-radius: 16px;
   padding: 1.5rem;
   box-shadow: var(--shadow);
@@ -109,10 +109,10 @@ h1 {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: var(--text-2);
+  color: var(--gb-text-unit);
   margin-bottom: 1rem;
   padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--gb-border-panel);
 }
 
 /* ── VMG ──────────────────────────────────────── */
@@ -132,7 +132,7 @@ h1 {
 .vmg-label {
   font-size: 0.7rem;
   text-transform: uppercase;
-  color: var(--text-2);
+  color: var(--gb-text-unit);
   letter-spacing: 0.08em;
 }
 
@@ -141,12 +141,12 @@ h1 {
   font-weight: 700;
   font-family: var(--font-mono, monospace);
   font-variant-numeric: tabular-nums;
-  color: var(--text-1);
+  color: var(--gb-text-value);
 }
 
 .vmg-unit {
   font-size: 0.7rem;
-  color: var(--text-2);
+  color: var(--gb-text-unit);
 }
 
 /* ── Ratio ────────────────────────────────────── */
@@ -163,24 +163,24 @@ h1 {
   font-weight: 700;
   font-family: var(--font-mono, monospace);
   font-variant-numeric: tabular-nums;
-  color: var(--text-1);
+  color: var(--gb-text-value);
 }
 
 .ratio-value[data-level='good'] {
-  color: var(--status-online, #2ec25c);
+  color: var(--gb-data-good);
 }
 
 .ratio-value[data-level='ok'] {
-  color: var(--accent, #5ba4cf);
+  color: var(--gb-tick-reference);
 }
 
 .ratio-value[data-level='low'] {
-  color: #f3b13f;
+  color: var(--gb-data-warn);
 }
 
 .ratio-unit {
   font-size: 1rem;
-  color: var(--text-2);
+  color: var(--gb-text-unit);
 }
 
 .ratio-bar-track {
@@ -195,20 +195,20 @@ h1 {
   height: 100%;
   border-radius: 3px;
   transition: width 0.3s ease;
-  background: var(--accent, #5ba4cf);
+  background: var(--gb-tick-reference);
 }
 
 .ratio-bar-fill[data-level='good'] {
-  background: var(--status-online, #2ec25c);
+  background: var(--gb-data-good);
 }
 
 .ratio-bar-fill[data-level='low'] {
-  background: #f3b13f;
+  background: var(--gb-data-warn);
 }
 
 .ratio-meta {
   font-size: 0.8rem;
-  color: var(--text-2);
+  color: var(--gb-text-unit);
 }
 
 /* ── Target TWA ───────────────────────────────── */
@@ -222,16 +222,16 @@ h1 {
   font-size: 2.5rem;
   font-weight: 700;
   font-family: var(--font-mono, monospace);
-  color: var(--text-1);
+  color: var(--gb-text-value);
 }
 
 .recommendation {
   padding: 0.75rem 1rem;
-  background: rgba(91, 164, 207, 0.1);
-  border: 1px solid rgba(91, 164, 207, 0.3);
+  background: color-mix(in srgb, var(--gb-needle-secondary) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gb-needle-secondary) 30%, transparent);
   border-radius: 8px;
   font-size: 0.9rem;
-  color: var(--text-1);
+  color: var(--gb-text-value);
   text-align: center;
 }
 
@@ -242,7 +242,7 @@ h1 {
 }
 
 .polar-info p {
-  color: var(--text-2);
+  color: var(--gb-text-unit);
   font-size: 0.85rem;
   margin: 0.25rem 0;
 }
@@ -255,7 +255,7 @@ h1 {
 
 .metrics-card {
   background: var(--gb-bg-bezel);
-  border: 1px solid var(--border);
+  border: 1px solid var(--gb-border-panel);
   border-radius: 16px;
   padding: 1.5rem;
   width: 100%;
@@ -268,7 +268,7 @@ h1 {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: var(--text-2);
+  color: var(--gb-text-unit);
   margin-bottom: 0.75rem;
 }
 
@@ -283,12 +283,12 @@ h1 {
   font-weight: 700;
   font-family: var(--font-mono, monospace);
   font-variant-numeric: tabular-nums;
-  color: var(--text-1);
+  color: var(--gb-text-value);
 }
 
 .metric-unit {
   font-size: 0.8rem;
-  color: var(--text-2);
+  color: var(--gb-text-unit);
 }
 
 @media (max-width: 768px) {

@@ -94,7 +94,6 @@ import { PreferencesService } from '../../../../core/preferences/preferences.ser
         background: var(--gb-bg-bezel);
         border: 1px solid var(--gb-border-panel);
         border-radius: 8px;
-        outline: none;
         cursor: pointer;
         appearance: none;
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23687d97' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
@@ -105,7 +104,7 @@ import { PreferencesService } from '../../../../core/preferences/preferences.ser
 
       .setting-select:focus,
       .setting-select:hover {
-        border-color: var(--gb-border-active, rgba(82, 152, 220, 0.6));
+        border-color: var(--gb-border-active);
       }
     `,
   ],

@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-40, 40);
-  background: var(--overlay-backdrop, rgba(0, 0, 0, 0.5));
+  background: var(--overlay-backdrop);
   backdrop-filter: var(--overlay-blur, blur(4px));
   display: flex;
   align-items: center;

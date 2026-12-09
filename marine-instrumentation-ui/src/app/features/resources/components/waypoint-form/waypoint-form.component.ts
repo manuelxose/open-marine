@@ -56,7 +56,6 @@ export interface WaypointFormValue {
         font-family: inherit;
       }
       .input-control:focus {
-        outline: none;
         border-color: var(--gb-needle-secondary);
       }
       textarea.input-control {

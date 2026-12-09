@@ -60,7 +60,7 @@ interface LimitLine {
         width: 100%;
         height: 100%;
         min-height: 220px;
-        background: #0b1116;
+        background: var(--gb-bg-well);
         position: relative;
         overflow: hidden;
       }
@@ -179,16 +179,10 @@ export class UplotChartComponent implements OnInit, OnDestroy {
     const axes: uPlot.Axis[] = [];
     const series: uPlot.Series[] = [{ label: this._config.xLabel ?? 'Time (s)' }];
     const limitLines: LimitLine[] = [];
-    const axisColor =
-      this._config.mode === 'scope'
-        ? 'rgba(0, 230, 118, 0.6)'
-        : this.cssVar('--gb-text-muted', '#888888');
-    const gridColor =
-      this._config.mode === 'scope'
-        ? 'rgba(0, 230, 118, 0.16)'
-        : this.cssVar('--gb-border-panel', '#444444');
-    const warnColor = this.cssVar('--gb-data-warn', 'orange');
-    const dangerColor = this.cssVar('--gb-data-stale', 'red');
+    const axisColor = this.cssVar(this._config.mode === 'scope' ? '--gb-data-good' : '--gb-text-muted');
+    const gridColor = this.cssVar(this._config.mode === 'scope' ? '--gb-tick-minor' : '--gb-border-panel');
+    const warnColor = this.cssVar('--gb-data-warn');
+    const dangerColor = this.cssVar('--gb-data-stale');
 
     // Group series by scale (unit)
     const scaleMap = new Map<string, { config: UplotSeriesConfig; side: number }>();
@@ -241,12 +235,12 @@ export class UplotChartComponent implements OnInit, OnDestroy {
       const seriesEntry: uPlot.Series = {
         label: `${s.label} (${s.unit})`,
         scale,
-        stroke: resolvedStroke || '#00e676',
+        stroke: resolvedStroke,
         width: this._config.mode === 'scope' ? 2.2 : 2,
         points: { show: false },
       };
       if (this._config.mode === 'scope') {
-        seriesEntry.fill = `${resolvedStroke || '#00e676'}22`;
+        seriesEntry.fill = `${resolvedStroke}22`;
       }
       if (s.stepped && uPlot.paths.stepped) {
         seriesEntry.paths = uPlot.paths.stepped({ align: 1 });
@@ -323,28 +317,12 @@ export class UplotChartComponent implements OnInit, OnDestroy {
 
   private resolveColor(color: string): string {
     const match = color.match(/^var\((--[^),]+)(?:,\s*([^)]+))?\)$/);
-    if (!match) return color;
-    const varName = match[1] ?? '';
-    const fallback = match[2]?.trim() || '#00e676';
-    // Try container element first, fall back to document.documentElement
-    let el: HTMLElement | null = this.containerRef?.nativeElement ?? null;
-    if (el) {
-      const val = getComputedStyle(el).getPropertyValue(varName).trim();
-      if (val) return val;
-    }
-    // Last resort: query against :root / <html>
-    const val = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
-    return val || fallback;
+    return match ? this.cssVar(match[1]!, match[2]?.trim()) : color;
   }
 
-  private cssVar(name: string, fallback: string): string {
-    if (!name) return fallback;
-    let el: HTMLElement | null = this.containerRef?.nativeElement ?? null;
-    if (el) {
-      const val = getComputedStyle(el).getPropertyValue(name).trim();
-      if (val) return val;
-    }
-    const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-    return val || fallback;
+  private cssVar(name: string, fallback?: string): string {
+    const style = getComputedStyle(this.containerRef?.nativeElement ?? document.documentElement);
+    // An undefined token falls back to the theme's text colour, never a fixed hue.
+    return style.getPropertyValue(name).trim() || fallback || style.color;
   }
 }
