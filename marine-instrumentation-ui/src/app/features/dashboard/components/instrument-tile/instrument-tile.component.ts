@@ -9,7 +9,6 @@ import { RudderWidgetComponent } from '../../../instruments/widgets/rudder-widge
 import { EngineRpmWidgetComponent } from '../../../instruments/widgets/engine-rpm-widget/engine-rpm-widget.component';
 import { TankWidgetComponent } from '../../../instruments/widgets/tank-widget/tank-widget.component';
 import { BatteryWidgetComponent } from '../../../instruments/widgets/battery-widget/battery-widget.component';
-import { CogInstrumentComponent } from '../../../instruments/widgets/cog-instrument/cog-instrument.component';
 import { AutopilotCompassComponent } from '../../../autopilot/components/autopilot-compass/autopilot-compass.component';
 import type { InstrumentDefinition } from '../../../instruments/data/instrument-catalog';
 import { getVisualWidgetType } from '../../../instruments/data/visual-widget-map';
@@ -34,7 +33,6 @@ import { getVisualWidgetType } from '../../../instruments/data/visual-widget-map
     EngineRpmWidgetComponent,
     TankWidgetComponent,
     BatteryWidgetComponent,
-    CogInstrumentComponent,
     AutopilotCompassComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,7 +57,6 @@ import { getVisualWidgetType } from '../../../instruments/data/visual-widget-map
           @case ('engine-rpm') { <app-engine-rpm-widget visual /> }
           @case ('tank') { <app-tank-widget visual /> }
           @case ('battery') { <app-battery-widget visual /> }
-          @case ('cog') { <app-cog-instrument visual /> }
           @case ('autopilot-compass') { <app-autopilot-compass visual /> }
         }
       </app-instrument-container>

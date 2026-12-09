@@ -13,8 +13,7 @@
 
 .gb-bezel,
 .gb-face,
-.gb-glass-overlay,
-.gb-center-pin {
+.gb-glass-overlay {
   transition:
     fill var(--gb-anim-theme) ease,
     stroke var(--gb-anim-theme) ease,
@@ -65,4 +64,11 @@
 :host-context([data-theme='night']) .gb-glass-overlay,
 :host-context([data-theme='dusk']) .gb-glass-overlay {
   opacity: 0.04;
+}
+
+// The needle's transform attribute is rotate(angle, cx, cy) and already carries its centre; the
+// global `.gb-needle-wrapper { transform-origin: center }` would apply a second origin on top and
+// swing the pointer off the dial (it was never visible).
+.gb-needle-wrapper {
+  transform-origin: 0 0;
 }

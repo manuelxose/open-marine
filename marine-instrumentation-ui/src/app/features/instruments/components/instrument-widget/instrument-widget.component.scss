@@ -183,3 +183,12 @@
 .instrument-tile--compact .instrument-tile__label {
   font-size: 0.5rem;
 }
+
+// A degree sign sits at the top of the digits like on a dial, not on the baseline where it reads as a dot.
+// Last in the file so it wins over the compact unit size.
+.instrument-tile__unit.instrument-tile__unit--deg {
+  align-self: flex-start;
+  font-size: 1.25rem;
+  letter-spacing: 0;
+  line-height: 1;
+}

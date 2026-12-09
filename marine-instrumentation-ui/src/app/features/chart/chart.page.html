@@ -9,41 +9,66 @@
   }
 
   @if (topBarVm$ | async; as vm) {
-    <app-chart-top-bar class="chart-top-bar-host" [vm]="vm" />
+    <app-chart-top-bar
+      class="chart-top-bar-host"
+      [vm]="vm"
+      [sog]="sog()"
+      [depth]="depth()"
+      [aws]="aws()"
+      [awa]="awa()"
+      [speedUnit]="speedUnit()"
+      [depthUnit]="depthUnit()"
+      [shallowThreshold]="shallowThreshold()"
+    />
   }
 
-  <!-- ZONA: Top Left - Map Controls -->
+  <!-- Left rail: chart tools -->
   <div class="chart-zone chart-zone--top-left">
     <app-map-controls
-      [orientation]="orientation()"
-      [canCenter]="(controlsVm$ | async)?.canCenter ?? false"
-      [autoCenter]="(controlsVm$ | async)?.autoCenter ?? false"
-      [mapSourceId]="(controlsVm$ | async)?.sourceId ?? 'osm-raster'"
+      rail="tools"
       [anchorWatchActive]="anchorWatchActive()"
-      [showOpenSeaMap]="(controlsVm$ | async)?.showOpenSeaMap ?? false"
-      [showAisTracks]="showAisTracksSignal()"
       [measureActive]="measurementActive()"
       [addWaypointModeActive]="addWaypointMode()"
       [hasActiveWaypoint]="hasActiveWaypoint()"
       [panelOpen]="leftPanelOpen()"
+      [weatherOpen]="showWeather()"
+      [legendOpen]="showLegend()"
+      (togglePanel)="handleToggleLeftPanel()"
+      (openInstruments)="handleOpenInstruments()"
+      (addWaypoint)="handleAddWaypoint()"
+      (deleteActiveWaypoint)="handleDeleteActiveWaypoint()"
+      (toggleMeasure)="handleToggleMeasure()"
+      (toggleAnchorWatch)="handleToggleAnchorWatch()"
+      (toggleQuickWeather)="toggleWeather()"
+      (toggleLegend)="showLegend.set(!showLegend())"
+    />
+  </div>
+
+  <!-- Right rail: chart view -->
+  <div class="chart-zone chart-zone--right">
+    <app-map-controls
+      rail="view"
+      [orientation]="orientation()"
+      [canCenter]="(controlsVm$ | async)?.canCenter ?? false"
+      [autoCenter]="(controlsVm$ | async)?.autoCenter ?? false"
+      [mapSourceId]="(controlsVm$ | async)?.sourceId ?? 'osm-raster'"
+      [showOpenSeaMap]="(controlsVm$ | async)?.showOpenSeaMap ?? false"
+      [showAisTracks]="showAisTracksSignal()"
       [settingsPanelOpen]="chartManagerOpen()"
       [environmentPanelActive]="
         chartManagerOpen() && chartManagerStartSection() === 'environment'
       "
+      [isFullscreen]="isFullscreen()"
       (zoomIn)="handleZoomIn()"
       (zoomOut)="handleZoomOut()"
       (centerOnVessel)="handleCenterAndFollow()"
       (toggleOrientation)="handleToggleOrientation()"
-      (addWaypoint)="handleAddWaypoint()"
       (toggleBaseLayer)="handleToggleBaseLayer()"
       (toggleOpenSeaMap)="handleToggleOpenSeaMap()"
       (toggleAisTracks)="handleToggleAisTracks()"
-      (toggleMeasure)="handleToggleMeasure()"
-      (deleteActiveWaypoint)="handleDeleteActiveWaypoint()"
-      (toggleAnchorWatch)="handleToggleAnchorWatch()"
-      (togglePanel)="handleToggleLeftPanel()"
-      (toggleSettingsPanel)="handleToggleSettingsPanel()"
       (openEnvironmentPanel)="handleOpenEnvironmentPanel()"
+      (toggleSettingsPanel)="handleToggleSettingsPanel()"
+      (toggleFullscreen)="handleToggleFullscreen()"
     />
   </div>
 
@@ -92,22 +117,6 @@
     />
   </div>
 
-  <!-- ZONA: Bottom Right - Quick Instruments -->
-  <div class="chart-zone chart-zone--bottom-right">
-    <app-quick-instruments
-      [sog]="sog() ?? null"
-      [cog]="cog() ?? null"
-      [hdg]="hdg() ?? null"
-      [depth]="depth() ?? null"
-      [aws]="aws() ?? null"
-      [awa]="awa() ?? null"
-      [depthUnit]="depthUnit()"
-      [speedUnit]="speedUnit()"
-      [shallowThreshold]="shallowThreshold()"
-      (openDrawer)="handleOpenInstruments()"
-    />
-  </div>
-
   <!-- ZONA: Bottom Center - Playback (M8), else the forecast timeline -->
   @if (!isPlaybackActive()) {
     <div class="chart-zone chart-zone--bottom-center">
@@ -127,13 +136,6 @@
       />
     </div>
   }
-
-  <!-- Fullscreen Toggle (FAB) -->
-  <app-fullscreen-toggle
-    class="fullscreen-fab"
-    [isFullscreen]="isFullscreen()"
-    (toggle)="handleToggleFullscreen()"
-  />
 
   <!-- Instruments Drawer (M6) -->
   <app-instruments-drawer
@@ -157,17 +159,6 @@
       />
     </div>
   }
-
-  <button
-    class="weather-btn"
-    [class.weather-btn--active]="showWeather()"
-    [attr.aria-expanded]="showWeather()"
-    (click)="toggleWeather()"
-    aria-label="Open quick weather forecast"
-    title="Weather"
-  >
-    <app-icon name="sun" [size]="20" />
-  </button>
 
   @if (showWeather()) {
     <section class="weather-panel" aria-label="Quick weather forecast">
@@ -240,16 +231,6 @@
     </div>
   }
 
-  <!-- Chart Legend: "?" button + fullscreen modal -->
-  <button
-    class="legend-btn"
-    (click)="showLegend.set(!showLegend())"
-    [attr.aria-label]="'legend.open_button' | translate"
-    [attr.aria-expanded]="showLegend()"
-    title="Chart Legend"
-  >
-    <app-icon name="info" [size]="22" class="legend-btn-icon" />
-  </button>
-
+  <!-- Chart legend (opened from the tools rail) -->
   <app-chart-legend [isOpen]="showLegend()" (close)="showLegend.set(false)" />
 </div>

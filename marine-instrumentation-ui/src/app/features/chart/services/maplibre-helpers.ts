@@ -306,3 +306,40 @@ export function labelElement(borderColor: string): HTMLDivElement {
   el.style.borderColor = borderColor;
   return el;
 }
+
+/** Vertical offset of a vessel label above its vector endpoint (marker anchor: bottom). */
+export const VESSEL_LABEL_OFFSET_Y = -24;
+const VESSEL_LABEL_HEIGHT = 24; // 12px/1.3 text + 4px padding + borders
+const VESSEL_LABEL_GAP = 4;
+
+/** Width of a `labelElement` estimated from its text, so placement needs no DOM read (no reflow). */
+export function estimateLabelWidth(text: string): number {
+  return Math.ceil(text.length * 7.2) + 24;
+}
+
+/**
+ * Vertical offsets that keep vessel labels (COG, HDG, wind) from covering each other.
+ * `anchors` are the endpoints in screen pixels, in priority order: each label takes the first
+ * slot (above, further above, below, …) that is clear of the labels placed before it.
+ */
+export function stackLabelOffsets(anchors: readonly { x: number; y: number; width: number }[]): number[] {
+  const step = VESSEL_LABEL_HEIGHT + VESSEL_LABEL_GAP;
+  const base = VESSEL_LABEL_OFFSET_Y;
+  // Mirrored below the endpoint: the label's top sits the same gap under the point as above it.
+  const below = -base + VESSEL_LABEL_HEIGHT;
+  const candidates = [base, base - step, below, base - 2 * step, below + step, base - 3 * step];
+  const placed: { left: number; right: number; top: number; bottom: number }[] = [];
+  return anchors.map(({ x, y, width }) => {
+    const boxAt = (dy: number) => ({
+      left: x - width / 2,
+      right: x + width / 2,
+      top: y + dy - VESSEL_LABEL_HEIGHT,
+      bottom: y + dy,
+    });
+    const clear = (box: ReturnType<typeof boxAt>) =>
+      placed.every((p) => box.right <= p.left || box.left >= p.right || box.bottom <= p.top || box.top >= p.bottom);
+    const dy = candidates.find((c) => clear(boxAt(c))) ?? candidates[0]!;
+    placed.push(boxAt(dy));
+    return dy;
+  });
+}

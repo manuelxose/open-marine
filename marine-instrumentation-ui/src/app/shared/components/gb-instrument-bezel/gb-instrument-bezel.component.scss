@@ -34,8 +34,10 @@
   }
 }
 
-/* ── Transparent passthrough when nested inside panel-card (dashboard) ── */
-:host-context(app-shared-panel-card) .gb-bezel-wrapper {
+/* ── Transparent passthrough inside a card that already draws the frame and title
+      (dashboard panel-card, instrument tiles): no card inside a card. ── */
+:host-context(app-shared-panel-card) .gb-bezel-wrapper,
+:host-context(app-instrument-container) .gb-bezel-wrapper {
   background: transparent;
   border: none;
   border-radius: 0;
@@ -50,7 +52,8 @@
 }
 
 /* Also strip the header when inside panel-card (panel-card already has its own title) */
-:host-context(app-shared-panel-card) .gb-bezel-header {
+:host-context(app-shared-panel-card) .gb-bezel-header,
+:host-context(app-instrument-container) .gb-bezel-header {
   display: none;
 }
 

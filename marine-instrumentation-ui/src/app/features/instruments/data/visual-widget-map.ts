@@ -14,7 +14,6 @@ export type VisualWidgetType =
   | 'engine-rpm'
   | 'tank'
   | 'battery'
-  | 'cog'
   | 'autopilot-compass';
 
 // Each visual widget is hard-wired to its own Signal K paths, so it is mapped
@@ -23,7 +22,6 @@ export type VisualWidgetType =
 // heading dial on "Heading Magnetic" or the online forecast on sensor temps).
 export const VISUAL_WIDGET_MAP: Record<string, VisualWidgetType> = {
   hdg_true: 'compass',
-  cog: 'cog',
   sog: 'speedometer',
   depth_transducer: 'depth',
   awa: 'wind',

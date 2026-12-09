@@ -85,18 +85,25 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: center;
+  justify-content: flex-start;
+  align-items: flex-start;
+  padding: var(--space-2);
   pointer-events: none;
 }
 
+// The reading sits on a plate in the top-left corner, clear of the bottom trace and the
+// range labels on the right edge (it used to be centred over both).
 .primary-readout {
-  text-align: center;
-  margin-bottom: 0.5rem;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--gb-bg-bezel) 85%, transparent);
 
   .value {
-    display: block;
-    line-height: 0.9;
+    font-size: 2.25rem;
+    line-height: 1;
     letter-spacing: -0.02em;
     color: var(--gb-text-value);
     text-shadow:
@@ -129,13 +136,13 @@
 .status-badges {
   display: flex;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: var(--space-1);
 
   .badge {
     padding: 3px 10px;
     border-radius: 5px;
     box-shadow: 0 2px 6px color-mix(in srgb, var(--gb-bg-canvas) 55%, transparent);
-    font-size: 0.55rem;
+    font-size: 0.6875rem;
     letter-spacing: 0.06em;
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);

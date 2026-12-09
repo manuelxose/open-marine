@@ -1,10 +1,13 @@
+// Opens beside the view rail it is launched from (right edge, below the status chips),
+// leaving the rail's buttons usable to switch sections or close it.
 .cm-overlay {
   position: fixed;
-  top: calc(var(--chart-top-controls-offset) + 2px);
-  left: calc(var(--chart-edge-gap) + 52px);
+  top: calc(var(--chart-top-controls-offset) + 60px);
+  right: calc(var(--chart-edge-gap) + 56px);
   z-index: var(--z-chart-modals);
-  width: min(560px, calc(100vw - var(--chart-edge-gap) - 64px));
-  max-height: calc(100vh - var(--chart-top-controls-offset) - var(--chart-edge-gap));
+  width: min(560px, calc(100vw - (var(--chart-edge-gap) * 2) - 128px));
+  // Ends above the MOB button (fixed: 64px tall, 88px from the bottom), which always stays on top.
+  max-height: calc(100vh - var(--chart-top-controls-offset) - 60px - 160px);
   pointer-events: none;
 }
 .cm-dialog {
@@ -493,10 +496,10 @@
 
 @media (max-width: 640px) {
   .cm-overlay {
-    top: calc(var(--chart-top-controls-offset) + 48px);
-    left: var(--chart-edge-gap);
-    width: calc(100vw - (var(--chart-edge-gap) * 2));
-    max-height: calc(100vh - var(--chart-top-controls-offset) - 58px);
+    top: calc(var(--chart-top-controls-offset) + 56px);
+    right: calc(var(--chart-edge-gap) + 52px);
+    width: calc(100vw - (var(--chart-edge-gap) * 2) - 52px);
+    max-height: calc(100dvh - var(--chart-top-controls-offset) - 56px - 160px);
   }
   .cm-body {
     flex-direction: column;

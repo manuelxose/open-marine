@@ -35,8 +35,8 @@ export class SpeedometerWidgetComponent {
   private readonly store = inject(DatapointStoreService);
   private readonly quality = inject(DataQualityService);
   private readonly ticker$ = timer(0, 1000);
-  private sogRotationState = initNeedleState(180);
-  private stwRotationState = initNeedleState(180);
+  private sogRotationState = initNeedleState(0);
+  private stwRotationState = initNeedleState(0);
 
   private readonly MAX_SPEED = 15;
   private readonly RADIUS = 80;
@@ -78,7 +78,8 @@ export class SpeedometerWidgetComponent {
 
       const calcRotation = (value: number): number => {
         const clamped = Math.min(Math.max(value, 0), this.MAX_SPEED);
-        return 180 + (clamped / this.MAX_SPEED) * 180;
+        // The needle is drawn pointing left (0 kn); clockwise rotation sweeps it over the top arc.
+        return (clamped / this.MAX_SPEED) * 180;
       };
 
       const clampedSog = Math.min(Math.max(sogVal, 0), this.MAX_SPEED);
@@ -120,8 +121,8 @@ export class SpeedometerWidgetComponent {
       isStale: true,
       age: null,
       source: '',
-      sogRotation: 180,
-      stwRotation: 180,
+      sogRotation: 0,
+      stwRotation: 0,
       sogArcDash: '0 251',
       ariaLabel: 'Speed gauge. Data unavailable.',
     } satisfies SpeedView,

@@ -103,15 +103,15 @@
     [attr.transform]="'translate(' + cx + ',' + cy + ')'"
   >
     <rect
-      x="-32"
-      y="-22"
-      width="64"
-      height="44"
+      [attr.x]="readoutPlate.x"
+      [attr.y]="readoutPlate.y"
+      [attr.width]="readoutPlate.width"
+      [attr.height]="readoutPlate.height"
       rx="4"
       fill="color-mix(in srgb, var(--gb-bg-canvas) 70%, transparent)"
     ></rect>
 
-    <text x="0" y="-4" class="gb-svg-value gb-display-value--lg" [attr.font-size]="displayFontSize">
+    <text x="0" y="-4" class="gb-svg-value gb-display-value--lg" [style.font-size.px]="displayFontSize">
       {{ formattedValue }}
     </text>
 
@@ -130,23 +130,7 @@
       [attr.fill]="'url(#' + needleGradientId + ')'"
       class="gb-needle-shape"
     ></polygon>
-    <polygon
-      [attr.points]="needleCounterweightPoints"
-      fill="var(--gb-bg-bezel)"
-      opacity="0.8"
-    ></polygon>
   </g>
-
-  <!-- CAPA 6: PIN CENTRAL -->
-  <circle
-    [attr.cx]="cx"
-    [attr.cy]="cy"
-    r="5"
-    fill="var(--gb-needle-pin)"
-    stroke="var(--gb-needle-pin-border)"
-    stroke-width="1.5"
-    class="gb-center-pin"
-  ></circle>
 
   <!-- CAPA 7: GLASS OVERLAY -->
   <ellipse

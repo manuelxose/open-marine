@@ -42,11 +42,14 @@
 }
 
 /* ── Header ────────────────────────────────────── */
+// Fixed height so every tile's title row lines up, with or without the view toggle.
 .instrument-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-2, 8px) var(--space-3, 12px);
+  gap: var(--space-2);
+  height: 48px;
+  padding: 0 var(--space-1) 0 var(--space-3);
   border-bottom: 1px solid var(--widget-border);
   background: var(--widget-header-bg);
   flex-shrink: 0;
@@ -208,4 +211,13 @@
   to {
     opacity: 1;
   }
+}
+
+/* ── Gauges: the source id is a diagnostics detail (Diagnostics → Data); the tile keeps the data age ── */
+.visual-view ::ng-deep .meta-row .gb-instrument-label {
+  display: none;
+}
+
+.visual-view ::ng-deep .meta-row {
+  justify-content: flex-end;
 }

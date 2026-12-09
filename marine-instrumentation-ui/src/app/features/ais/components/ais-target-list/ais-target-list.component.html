@@ -7,6 +7,7 @@
         (ngModelChange)="onFilterChange($event)"
         class="ais-filter-select"
         title="Filter by vessel type"
+        aria-label="Filter by vessel type"
       >
         <option value="all">All Types</option>
         <option value="cargo">Cargo</option>
@@ -21,6 +22,7 @@
         [ngModel]="sortBy"
         (ngModelChange)="sortChange.emit($event)"
         class="ais-sort-select"
+        aria-label="Sort targets"
       >
         <option value="cpa">Sort by CPA</option>
         <option value="distance">Sort by Distance</option>
