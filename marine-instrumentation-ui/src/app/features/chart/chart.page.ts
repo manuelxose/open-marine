@@ -71,8 +71,9 @@ import {
   selectAws,
   selectAwa,
 } from '../../state/datapoints/datapoint.selectors';
-import { bearingDistanceNm, toDegrees } from '../../core/calculations/navigation';
+import { toDegrees } from '../../core/calculations/navigation';
 import { PreferencesService } from '../../core/preferences/preferences.service';
+import { sortAisTargets, type AisSortBy } from '../ais/sort-ais-targets';
 import { siToDisplayUnits } from '../instruments/components/instrument-widget/instrument-widget.component';
 import { ChartImportRequestVm, ChartLeftPanelTab, MapOrientation } from './types/chart-vm';
 import { FeatureCollection, LineString, Point } from 'geojson';
@@ -82,7 +83,6 @@ import {
   PLAYBACK_POSITION_LON_PATH,
   PlaybackState,
 } from '../../state/playback/playback.models';
-import { AisTarget } from '../../core/models/ais.model';
 import {
   DEFAULT_CHART_SOURCE_ID,
   IHM_WMS_CHART_SOURCE_ID,
@@ -176,7 +176,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   readonly showWeather = signal(false);
   readonly leftPanelOpen = signal(true);
   readonly leftPanelTab = signal<ChartLeftPanelTab>('ais');
-  readonly aisSortBy = signal<'distance' | 'cpa' | 'name'>('distance');
+  readonly aisSortBy = signal<AisSortBy>('distance');
   readonly addWaypointMode = signal(false);
 
   // Anchor Watch State (wired to service in M4)
@@ -207,14 +207,12 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   private readonly ownPositionSignal = toSignal(selectPosition(this.datapointStore), {
     initialValue: null,
   });
-  readonly aisTargets = computed(() =>
-    this.sortAisTargets(
-      Array.from(this.aisStore.targets().values()),
-      this.aisSortBy(),
-      this.ownPositionSignal()?.value?.latitude ?? null,
-      this.ownPositionSignal()?.value?.longitude ?? null,
-    ),
-  );
+  readonly aisTargets = computed(() => {
+    const v = this.ownPositionSignal()?.value;
+    const ownShip = v?.latitude != null && v?.longitude != null ? { lat: v.latitude, lon: v.longitude } : null;
+    // The chart panel shows the 50 most relevant targets.
+    return sortAisTargets(this.aisStore.targets().values(), this.aisSortBy(), ownShip).slice(0, 50);
+  });
   readonly selectedAisMmsi = signal<string | null>(null);
   readonly selectedAisTarget = computed(() => {
     const mmsi = this.selectedAisMmsi();
@@ -991,7 +989,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     return `${base}/${layerId}?${params.toString()}`;
   }
 
-  handleAisSortChange(sortBy: 'distance' | 'cpa' | 'name') {
+  handleAisSortChange(sortBy: AisSortBy) {
     this.aisSortBy.set(sortBy);
   }
 
@@ -1155,45 +1153,5 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   handlePlaybackSkipBackward() {
     const state = this.playbackState();
     this.playbackStore.seek(state.currentTime - 30_000); // -30 seconds
-  }
-
-  private sortAisTargets(
-    targets: AisTarget[],
-    sortBy: 'distance' | 'cpa' | 'name',
-    ownLat: number | null,
-    ownLon: number | null,
-  ): AisTarget[] {
-    const distance = (target: AisTarget): number => {
-      if (ownLat === null || ownLon === null) {
-        return Number.POSITIVE_INFINITY;
-      }
-      return bearingDistanceNm(
-        { lat: ownLat, lon: ownLon },
-        { lat: target.latitude, lon: target.longitude },
-      ).distanceNm;
-    };
-
-    const cpa = (target: AisTarget): number =>
-      typeof target.cpa === 'number' ? target.cpa : Number.POSITIVE_INFINITY;
-
-    return [...targets]
-      .sort((left, right) => {
-        const leftDanger = left.isDangerous ? 1 : 0;
-        const rightDanger = right.isDangerous ? 1 : 0;
-        if (leftDanger !== rightDanger) {
-          return rightDanger - leftDanger;
-        }
-
-        if (sortBy === 'name') {
-          return (left.name ?? left.mmsi).localeCompare(right.name ?? right.mmsi);
-        }
-
-        if (sortBy === 'cpa') {
-          return cpa(left) - cpa(right);
-        }
-
-        return distance(left) - distance(right);
-      })
-      .slice(0, 50);
   }
 }

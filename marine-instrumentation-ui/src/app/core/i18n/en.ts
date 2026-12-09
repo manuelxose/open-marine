@@ -439,20 +439,6 @@ export const en = {
       title: 'Reports and reproducibility',
       empty: 'No test runs have been recorded.',
     },
-    page: {
-      search_placeholder: 'Filter paths...',
-      stats: {
-        showing: 'Showing',
-        of: 'of',
-        points: 'points',
-      },
-      table: {
-        path: 'Path',
-        value: 'Value',
-        age: 'Age',
-        source: 'Source',
-      },
-    },
   },
   simulation: {
     title: 'Simulation Lab',
@@ -513,6 +499,7 @@ export const en = {
         value: 'Value',
         unit: 'Unit',
         quality: 'Quality',
+        age: 'Age',
         source: 'Source',
       },
     },
