@@ -1,6 +1,7 @@
 import { openSync, closeSync, writeSync, createReadStream, type ReadStream } from "node:fs";
 import type { Logger } from "../../app/logger.js";
 import type { DriveCommand, MotorController, MotorFeedback } from "../../types.js";
+import { requireSimulatedMotor } from "../../config.js";
 
 export interface SerialBackendConfig {
   /** Serial device path, e.g. /dev/ttyAMA0. Configure baud with `stty` first. */
@@ -89,6 +90,7 @@ export class SerialMotor implements MotorController {
   ) {}
 
   async init(): Promise<void> {
+    requireSimulatedMotor("serial");
     try {
       this.fd = openSync(this.config.port, "r+");
       this.log.info(`serial motor backend on ${this.config.port} @ ${this.config.baud}`);
@@ -106,6 +108,7 @@ export class SerialMotor implements MotorController {
   }
 
   async enable(): Promise<void> {
+    requireSimulatedMotor("serial");
     const requiredProfile = this.config.requiredProfile ?? "production";
     if (!isPicoPreflightReady(this.feedback, requiredProfile)) {
       this.enabled = false;

@@ -61,6 +61,35 @@
 
   <div class="setting-item">
     <div class="setting-info">
+      <label class="setting-label" for="autopilot-token">{{ 'settings.autopilot_token.label' | translate }}</label>
+      <span class="setting-description" id="autopilot-token-desc">
+        {{ 'settings.autopilot_token.description' | translate }}
+      </span>
+    </div>
+    <form class="input-action-group" (ngSubmit)="saveAutopilotToken()">
+      <input
+        id="autopilot-token"
+        name="autopilotToken"
+        type="password"
+        class="setting-input setting-input--wide"
+        [(ngModel)]="autopilotToken"
+        [placeholder]="'settings.autopilot_token.placeholder' | translate"
+        aria-describedby="autopilot-token-desc"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button type="submit" class="action-btn">{{ 'settings.autopilot_token.save' | translate }}</button>
+    </form>
+  </div>
+  @if (tokenStatusKey()) {
+    <div class="test-result" data-status="success" role="status">
+      <span class="test-dot"></span>
+      <span>{{ tokenStatusKey() | translate }}</span>
+    </div>
+  }
+
+  <div class="setting-item">
+    <div class="setting-info">
       <span class="setting-label">Auto Reconnect</span>
       <span class="setting-description">Automatically reconnect if connection drops.</span>
     </div>

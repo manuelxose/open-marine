@@ -1,4 +1,4 @@
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
 import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import type { IhmFeatureInfoFeature } from '../../../data-access/chart/chart-engine-api.service';
 import type { WaypointFeatureCollection } from '../types/chart-geojson';
@@ -358,6 +358,7 @@ export class MapLibreEngineService {
 
     const style = this.baseSource?.style ?? DEFAULT_STYLE;
 
+    maplibregl.setWorkerUrl(new URL('assets/maplibre-gl-worker.mjs', document.baseURI).href);
     this.map = new maplibregl.Map({
       container: containerEl,
       style,
@@ -925,7 +926,7 @@ export class MapLibreEngineService {
     );
   }
 
-  private handleMapError(event: { error?: Error; sourceId?: unknown }): void {
+  private handleMapError(event: { error?: { message: string }; sourceId?: unknown }): void {
     const message = event.error?.message ?? 'Map source failed to load.';
     if (!/Failed to fetch|404|glyph|tile/i.test(message)) {
       return;

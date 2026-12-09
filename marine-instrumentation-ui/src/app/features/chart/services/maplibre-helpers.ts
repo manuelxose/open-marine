@@ -1,4 +1,4 @@
-import type maplibregl from 'maplibre-gl';
+import type * as maplibregl from 'maplibre-gl';
 import type { Position } from 'geojson';
 import type { IhmFeatureInfoFeature } from '../../../data-access/chart/chart-engine-api.service';
 import { METERS_PER_NM, projectDestination } from '../../../core/calculations/navigation';

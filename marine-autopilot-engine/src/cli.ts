@@ -1,4 +1,5 @@
-import { getConfig } from "./config.js";
+import { randomBytes } from "node:crypto";
+import { getConfig, requireSimulatedMotor } from "./config.js";
 import { Logger } from "./app/logger.js";
 import { Engine } from "./engine.js";
 import { CommandApi } from "./app/command-api.js";
@@ -17,6 +18,7 @@ const log = new Logger("autopilot", process.env.AP_LOG_LEVEL === "debug" ? "debu
 
 const main = async (): Promise<void> => {
   const config = getConfig();
+  requireSimulatedMotor(config.motorBackend);
   if (config.motorBackend === "hil") {
     if (config.sensorBackend !== "sim") {
       throw new Error("HIL requires AP_SENSOR_BACKEND=sim");
@@ -89,7 +91,13 @@ const main = async (): Promise<void> => {
     log,
     config.sensorBackend === "sim" ? simWorld : undefined,
   );
-  const api = new CommandApi(config.apiPort, engine, log.child("api"), config.apiHost);
+  let apiToken = config.apiToken;
+  if (!apiToken) {
+    // shortcut: a per-run token printed once (pairing code); set AP_API_TOKEN to keep it across restarts.
+    apiToken = randomBytes(16).toString("hex");
+    log.warn(`AP_API_TOKEN not set; command token for this run: ${apiToken}`);
+  }
+  const api = new CommandApi(config.apiPort, engine, log.child("api"), config.apiHost, apiToken);
 
   // Bench-only: pick up a destination set live from the UI's chart (Signal K
   // Course API) so TRACK actually steers the bench boat without requiring any
@@ -107,8 +115,8 @@ const main = async (): Promise<void> => {
       )
     : undefined;
 
-  await engine.start();
   await api.start();
+  await engine.start();
   await courseBridge?.start();
 
   const shutdown = (signal: string): void => {

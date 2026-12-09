@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BehaviorSubject } from 'rxjs';
@@ -17,11 +17,13 @@ const TEST_MESSAGES: Record<ConnectionTestResult, string> = {
 import { SignalKClientService } from '../../../../data-access/signalk/signalk-client.service';
 import { NetworkStatusService } from '../../../../core/services/network-status.service';
 import { APP_ENVIRONMENT } from '../../../../core/config/app-environment.token';
+import { SignalKAutopilotService } from '../../../../data-access/signalk/autopilot/signalk-autopilot.service';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-connection-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './connection-settings.component.html',
   styleUrl: './connection-settings.component.scss',
@@ -38,6 +40,16 @@ export class ConnectionSettingsComponent {
   readonly activeHost = this.extractHostname(this.env.signalKWsUrl);
 
   testUrl = this.activeUrl;
+
+  private readonly autopilot = inject(SignalKAutopilotService);
+  autopilotToken = this.autopilot.getCommandToken();
+  readonly tokenStatusKey = signal('');
+
+  saveAutopilotToken(): void {
+    const token = this.autopilotToken.trim();
+    this.autopilot.setCommandToken(token);
+    this.tokenStatusKey.set(token ? 'settings.autopilot_token.saved' : 'settings.autopilot_token.cleared');
+  }
 
   readonly testStatus$ = new BehaviorSubject<TestStatus>('idle');
   readonly testMessage$ = new BehaviorSubject<string>('');

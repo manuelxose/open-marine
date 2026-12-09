@@ -1,6 +1,6 @@
 import type { FeatureCollection, LineString, Point } from 'geojson';
 
-import type maplibregl from 'maplibre-gl';
+import type * as maplibregl from 'maplibre-gl';
 import { getAisVesselIconId } from '../../../core/models/chart-vessel-types';
 
 export const DEFAULT_STYLE: maplibregl.StyleSpecification = {

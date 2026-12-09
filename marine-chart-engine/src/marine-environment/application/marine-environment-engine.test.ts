@@ -61,6 +61,7 @@ test('samples a regular source grid bilinearly and preserves temporal provenance
 
 test('samples irregular source nodes with four-node inverse distance weighting', () => {
   const { temporalInterpolation: _temporalInterpolation, ...metadataWithoutTemporalInterpolation } = metadata;
+  void _temporalInterpolation;
   const field: MarineField = {
     variable: 'currents',
     metadata: { ...metadataWithoutTemporalInterpolation, directionConvention: 'vector-to' },

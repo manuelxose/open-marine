@@ -10,6 +10,8 @@ PID_FILE="/tmp/omi-autopilot-hil.pid"
 LOCK_FILE="/tmp/omi-pico2-control.lock"
 LOG_FILE="${HOME}/.local/state/omi/autopilot-hil.log"
 API_PORT=43990
+# Same command token the engine reads from config/omi.env (start-autopilot.sh).
+AP_API_TOKEN="${AP_API_TOKEN:-$(sed -n 's/^AP_API_TOKEN=\([^[:space:]#]*\).*/\1/p' "${OMI_CONFIG_FILE:-${PROJECT_ROOT}/config/omi.env}" 2>/dev/null | tail -n 1)}"
 DEVICE_GLOB="/dev/serial/by-id/usb-MicroPython_Board_in_FS_mode_*-if00"
 
 resolve_device() {
@@ -35,6 +37,7 @@ api() {
   local body="${2:-{}}"
   curl --fail --silent --show-error \
     -H "Content-Type: application/json" \
+    -H "Authorization: Bearer ${AP_API_TOKEN:?AP_API_TOKEN must be set}" \
     -X POST \
     -d "${body}" \
     "http://127.0.0.1:${API_PORT}/vessels/self/autopilots/_default/${endpoint}"

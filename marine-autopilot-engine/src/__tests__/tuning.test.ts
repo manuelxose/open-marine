@@ -6,6 +6,7 @@ import { Logger } from "../app/logger.js";
 import { SimWorld } from "../sim/sim-world.js";
 import { SimMotor } from "../actuators/backends/sim-backend.js";
 import { SimSensorSource } from "../sim/sim-sensor-source.js";
+import { SerialMotor } from "../actuators/backends/serial-backend.js";
 
 const silent = new Logger("test", "error");
 
@@ -42,4 +43,29 @@ test("setTuning ignores non-finite / unknown fields", () => {
 test("drive test is allowed in STANDBY", () => {
   const engine = makeEngine();
   assert.equal(engine.driveTest("stbd", 1).ok, true);
+});
+
+test("physical and HIL backends are denied before motor initialization", async () => {
+  for (const motorBackend of ["serial", "hil"] as const) {
+    const world = new SimWorld({ startLat: 43, startLon: -3 });
+    const motor = new SimMotor(world, silent);
+    let initialized = false;
+    motor.init = async () => { initialized = true; };
+    const engine = new Engine(
+      { ...getConfig(), motorBackend },
+      new SimSensorSource(world),
+      motor,
+      silent,
+      world,
+    );
+    await assert.rejects(engine.start(), /Physical actuator operation is disabled/);
+    assert.equal(initialized, false);
+  }
+});
+
+test("sim configuration cannot inject a physical motor", async () => {
+  const world = new SimWorld({ startLat: 0, startLon: 0 });
+  const motor = new SerialMotor({ port: "unused", baud: 9600 }, silent);
+  const engine = new Engine({ ...getConfig(), motorBackend: "sim" }, new SimSensorSource(world), motor, silent, world);
+  await assert.rejects(engine.start(), /requires the simulated motor/);
 });

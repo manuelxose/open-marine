@@ -6,7 +6,7 @@ import type {
   MarineVariable,
   ProviderCandidate,
 } from '../domain/marine-field.js';
-import { knotsToMetersPerSecond, meteorologicalFromToVector } from '../domain/marine-math.js';
+import { knotsToMetersPerSecond } from '../domain/marine-math.js';
 import { MarineProviderError, type MarineProvider } from '../application/marine-provider.js';
 
 interface Manifest {

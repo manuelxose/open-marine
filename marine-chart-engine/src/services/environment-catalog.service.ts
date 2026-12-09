@@ -11,7 +11,7 @@ export class EnvironmentCatalogService {
     private readonly baseUrl: string,
     private readonly hasWeatherKey: boolean,
     _copernicusSyncEnabled = false,
-  ) {}
+  ) { void _copernicusSyncEnabled; }
 
   list(): EnvironmentalLayerDescriptor[] {
     const copernicusManifest = this.readCopernicusManifest();

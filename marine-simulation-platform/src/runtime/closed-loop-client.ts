@@ -1,7 +1,10 @@
 import { type SimulationBenchResetRequest } from "@omi/marine-data-contract";
 
 export class ClosedLoopClient {
-  constructor(private readonly baseUrl: string) {}
+  constructor(
+    private readonly baseUrl: string,
+    private readonly token = process.env["AP_API_TOKEN"] ?? "",
+  ) {}
 
   async reset(request: SimulationBenchResetRequest): Promise<void> {
     await this.post("/sim/reset", request);
@@ -14,7 +17,7 @@ export class ClosedLoopClient {
   private async post(path: string, body: unknown): Promise<void> {
     const response = await fetch(`${this.baseUrl}${path}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${this.token}` },
       body: JSON.stringify(body),
     });
     if (!response.ok) {

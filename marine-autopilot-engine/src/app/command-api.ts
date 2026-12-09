@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AutopilotMode, AutopilotStatus, SimulationBenchResetRequest } from "@omi/marine-data-contract";
 import type { Logger } from "./logger.js";
@@ -43,6 +44,9 @@ const isMode = (value: unknown): value is AutopilotMode =>
  * calls (`/vessels/self/autopilots/_default/{mode,engage,disengage,target}`)
  * plus `dodge`, `clearFault` and a status/health endpoint, so the UI only needs
  * to repoint its base URL. CORS-open for the LAN dev server.
+ *
+ * Reads (GET) are open; every command needs `Authorization: Bearer <AP_API_TOKEN>`.
+ * An empty token rejects all commands (fail closed).
  */
 export class CommandApi {
   private server: Server | null = null;
@@ -51,7 +55,8 @@ export class CommandApi {
     private readonly port: number,
     private readonly commands: AutopilotCommands,
     private readonly log: Logger,
-    private readonly host = "0.0.0.0",
+    private readonly host = "127.0.0.1",
+    private readonly token = "",
   ) {}
 
   start(): Promise<void> {
@@ -76,7 +81,7 @@ export class CommandApi {
   private handle(req: IncomingMessage, res: ServerResponse): void {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "GET, PUT, POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
     if (req.method === "OPTIONS") {
       res.writeHead(204).end();
@@ -92,6 +97,11 @@ export class CommandApi {
         return;
       }
       this.sendJson(res, 200, { ok: true, autopilot: this.commands.getStatus() });
+      return;
+    }
+
+    if (!this.authorized(req)) {
+      this.sendJson(res, 401, { error: "autopilot token required" });
       return;
     }
 
@@ -111,6 +121,14 @@ export class CommandApi {
     this.readBody(req)
       .then((body) => this.dispatch(action, body, res))
       .catch(() => this.sendJson(res, 400, { error: "bad request" }));
+  }
+
+  private authorized(req: IncomingMessage): boolean {
+    const match = /^Bearer (.+)$/.exec(req.headers.authorization ?? "");
+    if (!this.token || !match?.[1]) return false;
+    // Compare digests so neither length nor content leaks through timing.
+    const digest = (value: string): Buffer => createHash("sha256").update(value).digest();
+    return timingSafeEqual(digest(match[1]), digest(this.token));
   }
 
   private matchAction(url: string): Action | null {

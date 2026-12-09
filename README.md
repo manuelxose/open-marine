@@ -8,7 +8,7 @@ Open Marine Instrumentation is a local/LAN marine navigation stack for a Raspber
 |---|---:|---|
 | Signal K | 3000 | Marine data bus and WebSocket stream |
 | UI | 4200 in dev, systemd/nginx in Raspberry deployments | Angular chart and instruments UI |
-| Autopilot engine | 3990 | Autopilot command API and state machine |
+| Autopilot engine | 3990 | Autopilot command API and state machine. Reads are open; commands need `Authorization: Bearer $AP_API_TOKEN` (set it in `config/omi.env` and in the UI under Settings > Connections) |
 | Simulation platform | 4100 | Isolated simulation and scenario orchestration (`bench` mode) |
 | Chart engine | 8088 | Local nautical chart catalog, import jobs, raster/vector tiles |
 
@@ -41,6 +41,8 @@ Every npm script below was executed on this workstation while consolidating the 
 | `npm run test:ui` | `marine-instrumentation-ui` headless vitest run | PASS, exit 0 (96 passed, 2 skipped) |
 | `npm run test:autopilot` | `marine-autopilot-engine` PID, safety, HIL, serial tests | PASS, exit 0 (56 tests) |
 | `npm run test:charts` | `marine-chart-engine` build + `node --test` | PASS, exit 0 (70 tests) |
+| `npm run test:mc32` | MC-32 npm inventory: SBOM tests + lockfile digest check (in CI) | PASS, exit 0 (7 tests) |
+| `npm run test:mc32:cross` | MC-32 contract tests against the embarcarte checkout; needs `MC32_EMBARCARTE_PATH` | Needs embarcarte (not in CI) |
 | `npm run lint` | `lint:workspaces` + `lint:scripts` | PASS, exit 0 |
 | `npm run lint:workspaces` | ESLint per workspace, `tsc --noEmit` for charts | PASS, exit 0 |
 | `npm run lint:scripts` | `node --check` over every `.mjs` in `scripts/` | PASS, exit 0 |
@@ -80,7 +82,7 @@ Windows `npm run start:ais|gps|imu|wind` now exits 2 (hardware unavailable) with
 
 ### Pico 2 / motor / HIL (one runner, `scripts/pico2-control.mjs`)
 
-All Pico 2, motor, bench, HIL and production-hardware actions are subcommands of `npm run pico2 -- <area> <action> [--flags]`. From Windows the runner speaks SSH to the Raspberry Pi (`--ssh-host`, default `omi-raspberry-lan`); on the Pi it runs the bash controllers in `scripts/pico2/` directly. Full table: [marine-autopilot-engine/pico2/README.md](marine-autopilot-engine/pico2/README.md).
+All Pico 2, motor, bench, HIL and production-hardware actions are subcommands of `npm run pico2 -- <area> <action> [--flags]`. From Windows the runner speaks SSH to the Raspberry Pi (`--ssh-host`, default `omi-raspberry-lan`); on the Pi it runs the bash controllers in `scripts/pico2/` directly. Full table: [marine-autopilot-engine/pico2/README.md](marine-autopilot-engine/pico2/README.md). Since MC-32 the engine refuses every non-`sim` motor backend ("Physical actuator operation is disabled pending independent safety verification"), so `hil start`, `production start` and `motor live --motor serial` stop at startup until that gate is lifted.
 
 | Command | What it does | Status |
 |---|---|---|
