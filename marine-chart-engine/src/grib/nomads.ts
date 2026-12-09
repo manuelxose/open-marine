@@ -70,9 +70,10 @@ export const downloadNomads = async (
   model: GribModel,
   bbox: BoundingBox,
   hours: number,
-  fetcher: typeof fetch = fetch,
-  now: Date = new Date(),
+  options: { fetcher?: typeof fetch; now?: Date; onProgress?: (done: number, total: number) => void } = {},
 ): Promise<NomadsDownload> => {
+  const { fetcher = fetch, now = new Date(), onProgress = () => {} } = options;
+  const total = Math.floor(hours / 3) + 1;
   const get = async (url: string): Promise<Uint8Array | null> => {
     const response = await fetcher(url, {
       headers: { 'User-Agent': 'OpenMarine-ChartEngine/0.1' },
@@ -88,11 +89,13 @@ export const downloadNomads = async (
     if (!first) continue;
     const chunks = [first];
     const leads = [0];
+    onProgress(1, total);
     for (let lead = 3; lead <= hours; lead += 3) {
       const chunk = await get(nomadsUrl(model, cycle, lead, bbox));
       if (!chunk) break; // run still being published: keep what is there
       chunks.push(chunk);
       leads.push(lead);
+      onProgress(leads.length, total);
     }
     return { model, cycle, bytes: Buffer.concat(chunks), leads };
   }

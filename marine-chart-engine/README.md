@@ -68,7 +68,8 @@ journalctl -u omi-charts -f
 - `GET /charts/jobs/:jobId`
 - `GET /grib` — imported GRIB files (grid, forecast times, variables, `expiresAt`)
 - `POST /grib/import` — multipart `file` (GRIB1/2 with 10 m `UGRD`/`VGRD` and/or `HTSGW`)
-- `POST /grib/download` — `{ model: 'gfs' | 'gfswave', bbox: [w,s,e,n], hours }` from NOAA NOMADS
+- `POST /grib/download` — `{ model: 'gfs' | 'gfswave', bbox: [w,s,e,n], hours }` from NOAA NOMADS → 202 job
+- `GET /grib/jobs/:id` — download progress and result
 - `DELETE /grib/:id`
 - `DELETE /charts/:chartId`
 - `GET /charts/:chartId/raster/{z}/{x}/{y}.png`
@@ -210,9 +211,14 @@ Copernicus Marine IBI synchronization needs a free Copernicus Marine account and
 
 GRIB files are read with GDAL (`gdalinfo`, `gdal_translate`; the same install as raster import) and
 stored under `$CHART_ENGINE_DATA_DIR/grib` as the original file plus a float32 grid. The `grib` marine
-provider serves 10 m wind and GFS-Wave fields, interpolating linearly between forecast frames; the
-chart wind layer (`/weather/wind-field.geojson?time=`) uses the newest GRIB that covers the view and
-time, and falls back to Open-Meteo. Imported wind times become the wind layer's forecast timeline.
+provider serves 10 m wind and GFS-Wave fields, interpolating linearly between forecast frames. An
+imported GRIB that covers the view and time is preferred over automatic sources for wind and waves.
+The chart wind layer (`/weather/wind-field.geojson?time=`) resamples it bilinearly onto a 16–40 node
+grid over the view (so a ría gets arrows from a 0.25° model) plus speed cells for the background, and
+falls back to Open-Meteo. Imported times are added to the wind and wave timelines.
+
+`POST /grib/download` answers 202 with a job; `GET /grib/jobs/:id` reports `downloading` with steps
+done/total, then `converting`, then the imported GRIB or the error.
 
 Downloads use NOMADS grib-filter (GFS 0.25° and GFS-Wave 0.25°, every 3 h, up to 120 h, areas up to
 30° per axis) and need internet; the files then work offline until their last forecast time.

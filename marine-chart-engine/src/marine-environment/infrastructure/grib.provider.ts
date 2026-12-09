@@ -54,6 +54,32 @@ const lerpDirection = (a: number | null, b: number | null, w: number) => {
   return ((Math.atan2(y, x) / rad) % 360 + 360) % 360;
 };
 
+/** Bilinear value of one component at a point; missing corners are skipped, all missing → null. */
+export const sampleRegularGrid = (
+  grid: { width: number; height: number; origin: [number, number]; spacing: [number, number] },
+  values: Array<number | null>,
+  longitude: number,
+  latitude: number,
+): number | null => {
+  const fx = Math.max(0, Math.min(grid.width - 1, (longitude - grid.origin[0]) / grid.spacing[0]));
+  const fy = Math.max(0, Math.min(grid.height - 1, (latitude - grid.origin[1]) / grid.spacing[1]));
+  const x0 = Math.floor(fx);
+  const y0 = Math.floor(fy);
+  const x1 = Math.min(grid.width - 1, x0 + 1);
+  const y1 = Math.min(grid.height - 1, y0 + 1);
+  const tx = fx - x0;
+  const ty = fy - y0;
+  let sum = 0;
+  let weight = 0;
+  for (const [x, y, w] of [[x0, y0, (1 - tx) * (1 - ty)], [x1, y0, tx * (1 - ty)], [x0, y1, (1 - tx) * ty], [x1, y1, tx * ty]] as const) {
+    const value = values[y * grid.width + x];
+    if (value === null || value === undefined || w === 0) continue;
+    sum += value * w;
+    weight += w;
+  }
+  return weight > 0 ? sum / weight : null;
+};
+
 export class GribProvider implements MarineProvider {
   readonly id = 'grib';
   readonly label = 'Imported GRIB';
@@ -79,6 +105,8 @@ export class GribProvider implements MarineProvider {
       observation: false,
       missingVariables: [],
       latencyMs: null,
+      // The user downloaded or imported this forecast on purpose: it wins over automatic sources.
+      preferred: manifest !== null,
     };
   }
 

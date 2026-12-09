@@ -13,6 +13,8 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
+import { EnvironmentApiService } from '../../data-access/chart/environment-api.service';
 import { Router } from '@angular/router';
 // Services
 import { ChartFacadeService } from './services/chart-facade.service';
@@ -133,6 +135,12 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   private readonly facade = inject(ChartFacadeService);
   private readonly chartSettings = inject(ChartSettingsService);
   private readonly environment = inject(APP_ENVIRONMENT);
+  private readonly environmentApi = inject(EnvironmentApiService);
+  // GRIB wind brings its own speed cells; OpenWeatherMap tiles are always "now" and would contradict them.
+  private readonly gribWindSignal = toSignal(
+    this.environmentApi.layers$.pipe(map((layers) => layers.some((layer) => layer.id === 'wind' && layer.provider === 'GRIB'))),
+    { initialValue: false },
+  );
   private readonly fullscreenService = inject(ChartFullscreenService);
   private readonly anchorWatchService = inject(AnchorWatchService);
   private readonly measurementService = inject(MeasurementService);
@@ -505,6 +513,8 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   readonly waypointCount = computed(() => this.waypointsSignal().features.length);
 
   constructor() {
+    // Layer catalogue at start, so a saved GRIB wind layer is drawn right before the panel is opened.
+    this.environmentApi.refresh().subscribe();
     if (this.route.snapshot.queryParamMap.get('manager') === 'maps') {
       this.handleOpenChartManager();
     }
@@ -910,6 +920,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
       waves: 'waves',
     };
     const layer = layerId[providerId];
+    if (layer === 'wind' && this.gribWindSignal()) return null;
     return layer
       ? `${base}/environment/${layer}/${encodeURIComponent(this.environmentTimeSignal())}/{z}/{x}/{y}.png`
       : null;

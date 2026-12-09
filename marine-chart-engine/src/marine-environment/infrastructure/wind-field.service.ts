@@ -38,7 +38,7 @@ export interface WindFieldFeatureCollection {
       modelLatitude: number | null;
       modelLongitude: number | null;
       nearestSourceDistanceKm: number;
-      interpolation: 'none';
+      interpolation: 'none' | 'bilinear-source-grid';
     };
   }>;
   properties: {

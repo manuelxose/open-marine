@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseGribInfo, readBand, type GribManifest, type GribStore } from './grib-store.js';
 import { candidateCycles, nomadsUrl } from './nomads.js';
-import { bracketFrames, GribProvider, pickGrib } from '../marine-environment/infrastructure/grib.provider.js';
+import { bracketFrames, GribProvider, pickGrib, sampleRegularGrid } from '../marine-environment/infrastructure/grib.provider.js';
 import { parseGribDownload } from '../routes/grib.routes.js';
 import { gribToWindFeatures } from '../routes/weather.routes.js';
-import type { MarineFieldRequest } from '../marine-environment/domain/marine-field.js';
+import type { MarineFieldRequest, ProviderCandidate } from '../marine-environment/domain/marine-field.js';
+import { ModelSelector } from '../marine-environment/application/model-selector.js';
 
 const T0 = Date.parse('2026-12-09T12:00:00Z') / 1000;
 const band = (n: number, element: string, validSeconds: number, level = '10-HTGL') => ({
@@ -97,10 +98,17 @@ test('GribProvider returns a regular wind field with meteorological direction', 
   assert.equal(later.dataGrid.components['directionFrom']![0], 0);
   assert.equal(later.metadata.forecastLeadTimeHours, 3);
 
-  const features = gribToWindFeatures(field, [-10, 42.75, -9.75, 43]);
-  assert.equal(features.features.length, 4, 'nodes outside the view are dropped');
-  assert.equal(features.features[0]!.properties.directionDeg, 270);
-  assert.equal(features.features[0]!.properties.flowDirectionDeg, 90);
+  // A view smaller than one GRIB cell still gets a 16×16 render grid, with a speed cell per arrow.
+  const wind = gribToWindFeatures(field, [-9.9, 42.8, -9.6, 42.95]);
+  assert.equal(wind.field.features.length, 256);
+  assert.equal(wind.cells.length, 256);
+  assert.equal(wind.field.features[0]!.properties.directionDeg, 270);
+  assert.equal(wind.field.features[0]!.properties.flowDirectionDeg, 90);
+  assert.ok(Math.abs(wind.cells[0]!.properties.speedKnots - 9.72) < 0.01, '5 m/s ≈ 9.72 kn');
+  // Nothing past the GRIB's last node.
+  const partial = gribToWindFeatures(field, [-10.5, 42.75, -9.5, 43]);
+  assert.ok(partial.field.features.every((f) => f.geometry.coordinates[0] >= -10));
+  assert.ok(partial.field.features.length > 0 && partial.field.features.length < 256);
   await assert.rejects(provider.getField({ ...request, time: '2027-01-01T00:00:00Z' }), /No imported GRIB/);
 });
 
@@ -124,4 +132,25 @@ test('parseGribDownload validates model, area and hours', () => {
   assert.equal(parseGribDownload({ model: 'gfs', bbox: [-8, 41, -10, 43], hours: 48 }), null);
   assert.equal(parseGribDownload({ model: 'gfs', bbox: [-50, 0, 0, 10], hours: 48 }), null);
   assert.equal(parseGribDownload({ model: 'gfs', bbox: [-10, 41, -8, 43], hours: 500 }), null);
+});
+
+test('sampleRegularGrid interpolates bilinearly and skips missing corners', () => {
+  const grid = { width: 2, height: 2, origin: [0, 0] as [number, number], spacing: [1, 1] as [number, number] };
+  assert.equal(sampleRegularGrid(grid, [0, 10, 20, 30], 0.5, 0.5), 15);
+  assert.equal(sampleRegularGrid(grid, [0, 10, 20, 30], 1, 0), 10);
+  assert.equal(sampleRegularGrid(grid, [null, 10, 20, 30], 0.5, 0.5), 20);
+  assert.equal(sampleRegularGrid(grid, [null, null, null, null], 0.5, 0.5), null);
+});
+
+test('an imported GRIB outranks automatic sources, but not when it does not cover the view', () => {
+  const candidate = (providerId: string, extra: Partial<ProviderCandidate>): ProviderCandidate => ({
+    providerId, providerLabel: providerId, variable: 'waves', health: 'available', coversViewport: true,
+    spatialResolutionMeters: 3000, temporalResolutionMinutes: 60, ageMinutes: null, coastalSuitability: 0.8,
+    observation: false, missingVariables: [], latencyMs: null, ...extra,
+  });
+  const copernicus = candidate('copernicus', {});
+  const grib = candidate('grib', { spatialResolutionMeters: 27830, temporalResolutionMinutes: 180, ageMinutes: 300, coastalSuitability: 0.3, preferred: true });
+  const selector = new ModelSelector();
+  assert.equal(selector.rank([copernicus, grib], false).selected, 'grib');
+  assert.equal(selector.rank([copernicus, { ...grib, coversViewport: false }], false).selected, 'copernicus');
 });

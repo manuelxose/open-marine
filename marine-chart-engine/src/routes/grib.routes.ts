@@ -1,9 +1,10 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Router } from 'express';
 import multer from 'multer';
 import type { BoundingBox } from '../marine-environment/domain/marine-field.js';
-import type { GribModel, GribStore } from '../grib/grib-store.js';
+import type { GribManifest, GribModel, GribStore } from '../grib/grib-store.js';
 import { downloadNomads } from '../grib/nomads.js';
 
 const MODELS: GribModel[] = ['gfs', 'gfswave'];
@@ -22,8 +23,22 @@ export const parseGribDownload = (body: unknown): { model: GribModel; bbox: Boun
   return { model: model as GribModel, bbox: [west!, south!, east!, north!], hours: h };
 };
 
+export interface GribJob {
+  id: string;
+  status: 'running' | 'completed' | 'failed';
+  stage: 'downloading' | 'converting';
+  /** Forecast steps fetched out of `total`. */
+  done: number;
+  total: number;
+  result?: GribManifest;
+  error?: string;
+}
+
+const JOB_TTL_MS = 10 * 60_000;
+
 export const createGribRouter = (store: GribStore, uploadDir: string, uploadMaxBytes: number): Router => {
   const router = Router();
+  const jobs = new Map<string, GribJob>();
   const upload = multer({ dest: uploadDir, limits: { fileSize: uploadMaxBytes } });
 
   router.get('/', async (_req, res, next) => {
@@ -49,7 +64,7 @@ export const createGribRouter = (store: GribStore, uploadDir: string, uploadMaxB
     }
   });
 
-  router.post('/download', async (req, res, next) => {
+  router.post('/download', async (req, res) => {
     const request = parseGribDownload(req.body);
     if (!request) {
       res.status(400).json({
@@ -58,19 +73,37 @@ export const createGribRouter = (store: GribStore, uploadDir: string, uploadMaxB
       });
       return;
     }
-    const file = path.join(uploadDir, `nomads-${Date.now()}.grb2`);
+    const job: GribJob = {
+      id: crypto.randomUUID(), status: 'running', stage: 'downloading', done: 0, total: Math.floor(request.hours / 3) + 1,
+    };
+    jobs.set(job.id, job);
+    res.status(202).json(job);
+    // Runs after the response; the client polls GET /grib/jobs/:id.
+    const file = path.join(uploadDir, `nomads-${job.id}.grb2`);
     try {
-      const run = await downloadNomads(request.model, request.bbox, request.hours);
+      const run = await downloadNomads(request.model, request.bbox, request.hours, {
+        onProgress: (done, total) => Object.assign(job, { done, total }),
+      });
+      job.stage = 'converting';
       await fs.mkdir(uploadDir, { recursive: true });
       await fs.writeFile(file, run.bytes);
       const name = request.model === 'gfs' ? 'GFS wind' : 'GFS-Wave';
       const cycle = `${run.cycle.toISOString().slice(0, 13).replace('T', ' ')}Z`;
-      res.status(201).json(await store.import(file, `${name} ${cycle} +${run.leads.at(-1)}h`, request.model));
+      job.result = await store.import(file, `${name} ${cycle} +${run.leads.at(-1)}h`, request.model);
+      job.status = 'completed';
     } catch (error) {
-      next(error);
+      job.status = 'failed';
+      job.error = error instanceof Error ? error.message : String(error);
     } finally {
       await fs.rm(file, { force: true });
+      setTimeout(() => jobs.delete(job.id), JOB_TTL_MS).unref();
     }
+  });
+
+  router.get('/jobs/:id', (req, res) => {
+    const job = jobs.get(req.params.id);
+    if (job) res.json(job);
+    else res.status(404).json({ error: 'grib_job_not_found' });
   });
 
   router.delete('/:id', async (req, res, next) => {

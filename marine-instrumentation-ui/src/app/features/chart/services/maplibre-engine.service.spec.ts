@@ -162,6 +162,12 @@ describe('MapLibre style generation guards', () => {
       'chart-weather-wind-barb-5',
     ]));
 
+    // GRIB speed cells sit under the barbs.
+    const windCells = map.addedLayers.find((layer) => layer.id === 'environment-wind-layer-samples');
+    expect(windCells?.type).toBe('fill');
+    expect(windCells?.filter).toEqual(['==', ['get', 'featureType'], 'windCell']);
+    expect(map.addedLayers.indexOf(windCells!)).toBeLessThan(map.addedLayers.indexOf(wind!));
+
     const waves = map.addedLayers.find((layer) => layer.id === 'environment-waves-layer-direction');
     expect(waves?.type).toBe('symbol');
     expect(waves?.layout?.['icon-image']).toEqual([

@@ -25,6 +25,26 @@
     </label>
   </div>
 
+  @if (progress(); as p) {
+    <div class="grib__progress" role="status" aria-live="polite">
+      <span>
+        @switch (p.stage) {
+          @case ('downloading') { {{ 'chart.grib.stage_downloading' | translate }} }
+          @case ('uploading') { {{ 'chart.grib.stage_uploading' | translate }} }
+          @default { {{ 'chart.grib.stage_converting' | translate }} }
+        }
+        @if (p.total > 0) {
+          · {{ p.stage === 'downloading' ? p.done + '/' + p.total : percent(p) + ' %' }}
+        }
+      </span>
+      @if (p.total > 0) {
+        <progress [value]="p.done" [max]="p.total"></progress>
+      } @else {
+        <progress></progress>
+      }
+    </div>
+  }
+
   @if (error(); as error) {
     <p class="grib__error" role="alert">{{ error | translate }}</p>
   }

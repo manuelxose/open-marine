@@ -109,7 +109,7 @@ export const en = {
     overzoom_hint: "Zoomed beyond the ENC cell's compilation scale: the chart shows no more detail than at its own scale",
     grib: {
       title: 'GRIB forecasts',
-      description: 'Wind and waves for the weather area, kept for use offline. The wind layer and its forecast times use the newest GRIB that covers the view.',
+      description: 'Wind and waves for the weather area, kept for use offline. The wind and wave layers use the newest GRIB that covers the view and time, ahead of automatic sources, and add its forecast times to the timeline.',
       hours: 'Hours ahead',
       download_wind: 'Download GFS wind',
       download_waves: 'Download GFS waves',
@@ -121,6 +121,9 @@ export const en = {
       waves: 'waves',
       expired: 'Expired',
       delete: 'Delete',
+      stage_downloading: 'Downloading forecast steps from NOAA',
+      stage_uploading: 'Uploading file',
+      stage_converting: 'Converting with GDAL',
       error_list: 'Could not list GRIB files.',
       error_download: 'The download failed. NOAA NOMADS may be unreachable, or the area is too large.',
       error_import: 'This file could not be read as GRIB with 10 m wind or wave height.',

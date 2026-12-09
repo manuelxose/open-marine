@@ -4,6 +4,9 @@ import { WAVE_ICON_HIGH_ID, WAVE_ICON_LOW_ID, WAVE_ICON_MODERATE_ID, windBarbIco
 import { environmentPopupDetails, type EnvironmentPopupKind } from './environment-popup';
 import { orderEnvironmentLayers } from './maplibre-helpers';
 
+// MapLibre paint cannot read CSS tokens: one cool → warm ramp shared by the speed and height fills.
+const RAMP = { deep: '#0e7490', cool: '#38bdf8', mid: '#facc15', warm: '#f97316', hot: '#ef4444' } as const;
+
 /** What the overlay manager needs from the engine that owns the map. */
 export interface EnvironmentOverlayHost {
   map(): maplibregl.Map | null;
@@ -116,6 +119,7 @@ export class MapLibreEnvironmentOverlays {
       }
       if (id === 'wind') {
         map.setPaintProperty(layerId, 'icon-opacity', opacity);
+        if (map.getLayer(`${layerId}-samples`)) map.setPaintProperty(`${layerId}-samples`, 'fill-opacity', opacity * 0.5);
         continue;
       }
       const fillOpacity = id === 'currents'
@@ -348,6 +352,25 @@ export class MapLibreEnvironmentOverlays {
           },
         });
       } else if (id === 'wind') {
+        // Speed background, only sent with GRIB wind (Beaufort 3 / 4 / 6 / 8 at the stops).
+        map.addLayer({
+          id: samplesLayerId,
+          type: 'fill',
+          source: sourceId,
+          filter: ['==', ['get', 'featureType'], 'windCell'],
+          paint: {
+            'fill-color': [
+              'interpolate', ['linear'], ['get', 'speedKnots'],
+              0, RAMP.deep,
+              8, RAMP.cool,
+              16, RAMP.mid,
+              25, RAMP.warm,
+              34, RAMP.hot,
+            ],
+            'fill-opacity': this.weatherOpacity * 0.5,
+            'fill-antialias': false,
+          },
+        });
         map.addLayer({
           id: layerId,
           type: 'symbol',
@@ -400,10 +423,10 @@ export class MapLibreEnvironmentOverlays {
             // Marine current scale; WebGL paint cannot read Glass Bridge tokens.
             'fill-color': [
               'interpolate', ['linear'], ['get', 'speedKnots'],
-              0, '#0e7490',
-              0.5, '#38bdf8',
-              1, '#facc15',
-              2, '#ef4444',
+              0, RAMP.deep,
+              0.5, RAMP.cool,
+              1, RAMP.mid,
+              2, RAMP.hot,
             ],
             'fill-opacity': this.weatherOpacity * 0.48,
             'fill-antialias': false,
@@ -463,11 +486,11 @@ export class MapLibreEnvironmentOverlays {
             // Glass Bridge blue/yellow/red scale for modeled wave height.
             'fill-color': [
               'interpolate', ['linear'], ['get', 'heightMeters'],
-              0, '#0e7490',
-              0.5, '#38bdf8',
-              1.5, '#facc15',
-              3, '#f97316',
-              5, '#ef4444',
+              0, RAMP.deep,
+              0.5, RAMP.cool,
+              1.5, RAMP.mid,
+              3, RAMP.warm,
+              5, RAMP.hot,
             ],
             'fill-opacity': this.weatherOpacity * 0.58,
             'fill-antialias': false,

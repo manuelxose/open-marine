@@ -142,6 +142,17 @@ export interface GribFile {
   expiresAt: string;
 }
 
+export interface GribJob {
+  id: string;
+  status: 'running' | 'completed' | 'failed';
+  stage: 'downloading' | 'converting';
+  /** Forecast steps fetched out of `total`. */
+  done: number;
+  total: number;
+  result?: GribFile;
+  error?: string;
+}
+
 export interface EncRouteCheckResponse {
   coverage: 'available' | 'unavailable';
   advisoryOnly: true;
@@ -209,12 +220,17 @@ export class ChartEngineApiService {
     const form = new FormData();
     form.append('file', file);
     form.append('label', file.name);
-    return this.http.post<GribFile>(`${this.baseUrl}/grib/import`, form);
+    // Events, so the caller can show upload progress.
+    return this.http.post<GribFile>(`${this.baseUrl}/grib/import`, form, { reportProgress: true, observe: 'events' });
   }
 
-  /** Downloads one model run for the area from NOAA NOMADS (takes 10–60 s). */
+  /** Starts downloading one model run for the area from NOAA NOMADS; poll the job with getGribJob. */
   downloadGrib(request: { model: GribFile['source']; bbox: [number, number, number, number]; hours: number }) {
-    return this.http.post<GribFile>(`${this.baseUrl}/grib/download`, request);
+    return this.http.post<GribJob>(`${this.baseUrl}/grib/download`, request);
+  }
+
+  getGribJob(id: string) {
+    return this.http.get<GribJob>(`${this.baseUrl}/grib/jobs/${encodeURIComponent(id)}`);
   }
 
   deleteGrib(id: string) {

@@ -81,6 +81,8 @@ export interface ProviderCandidate {
   observation: boolean;
   missingVariables: string[];
   latencyMs: number | null;
+  /** Data the user chose (an imported GRIB): ranked above automatic sources. */
+  preferred?: boolean;
   score?: number;
   reasons?: string[];
 }

@@ -39,6 +39,10 @@ export class ModelSelector {
         reasons.push(`missing ${candidate.missingVariables.join(', ')}`);
       }
       if (candidate.latencyMs !== null) score -= Math.min(15, candidate.latencyMs / 1000);
+      if (candidate.preferred && candidate.coversViewport) {
+        score += 100;
+        reasons.push('imported by the user');
+      }
       return { ...candidate, score: Number(score.toFixed(2)), reasons };
     }).sort((left, right) => (right.score ?? -Infinity) - (left.score ?? -Infinity));
 

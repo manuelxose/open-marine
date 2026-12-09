@@ -35,14 +35,25 @@ export const createEnvironmentRouter = (
   const router = Router();
   router.get('/catalog', async (_req, res, next) => {
     try {
-      // Imported wind GRIBs give the wind layer its forecast times (the vector field follows them).
-      const gribTimes = [...new Set((await gribs?.list() ?? [])
-        .filter((grib) => grib.variables.includes('wind'))
-        .flatMap((grib) => grib.frames.map((frame) => frame.validTime)))].sort();
+      // Imported GRIBs add their forecast times to the wind and wave layers.
+      const imported = await gribs?.list() ?? [];
+      const times = (variable: 'wind' | 'waves') => imported
+        .filter((grib) => grib.variables.includes(variable))
+        .flatMap((grib) => grib.frames.map((frame) => frame.validTime));
+      const merge = (...lists: string[][]) => [...new Set(lists.flat())].sort();
+      const windTimes = times('wind');
+      const waveTimes = times('waves');
       res.json({
-        layers: catalog.list().map((layer) => layer.id === 'wind' && gribTimes.length > 0
-          ? { ...layer, available: true, state: 'forecast', validTimes: gribTimes, message: undefined }
-          : layer),
+        layers: catalog.list().map((layer) => {
+          if (layer.id === 'wind' && windTimes.length > 0) {
+            // provider 'GRIB' tells the UI to draw speed from the GRIB, not the time-less OpenWeatherMap tiles.
+            return { ...layer, provider: 'GRIB', attribution: 'NOAA NCEP GFS via NOMADS', available: true, state: 'forecast', validTimes: merge(windTimes), message: undefined };
+          }
+          if (layer.id === 'waves' && waveTimes.length > 0) {
+            return { ...layer, validTimes: merge(layer.validTimes, waveTimes) };
+          }
+          return layer;
+        }),
       });
     } catch (error) { next(error); }
   });
