@@ -393,14 +393,3 @@ export const resolveChartSource = (id?: string): ChartSourceDefinition => {
   }
   return CHART_SOURCES.find((source) => source.id === id) ?? DEFAULT_CHART_SOURCE;
 };
-
-export const resolveChartStyle = (id?: string): StyleSpecification | string => {
-  const source = resolveChartSource(id);
-  if (source.style) {
-    return source.style;
-  }
-  if (source.styleUrl) {
-    return source.styleUrl;
-  }
-  return DEFAULT_CHART_SOURCE.style ?? OSM_RASTER_STYLE;
-};

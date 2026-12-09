@@ -14,7 +14,6 @@ import { DisplaySettingsComponent } from '../components/display-settings/display
 import { UnitsSettingsComponent } from '../components/units-settings/units-settings.component';
 import { AlarmSettingsComponent } from '../components/alarm-settings/alarm-settings.component';
 import { DataSettingsComponent } from '../components/data-settings/data-settings.component';
-import { ExperimentsSettingsComponent } from '../components/experiments-settings/experiments-settings.component';
 import { DashboardWidgetsSettingsComponent } from '../components/dashboard-widgets-settings/dashboard-widgets-settings.component';
 
 type SettingsSection =
@@ -26,7 +25,6 @@ type SettingsSection =
   | 'connection'
   | 'dashboard'
   | 'data'
-  | 'experiments'
   | 'tour';
 
 interface SectionMeta {
@@ -48,7 +46,6 @@ interface SectionMeta {
     UnitsSettingsComponent,
     AlarmSettingsComponent,
     DataSettingsComponent,
-    ExperimentsSettingsComponent,
     DashboardWidgetsSettingsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -326,7 +323,6 @@ export class SettingsPage {
     { id: 'connection', label: 'Connection', icon: 'satellite' },
     { id: 'dashboard', label: 'Dashboard', icon: 'layers' },
     { id: 'data', label: 'Data', icon: 'download' },
-    { id: 'experiments', label: 'Experiments', icon: 'activity' },
     { id: 'tour', label: 'Tour', icon: 'compass' },
   ];
 

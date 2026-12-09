@@ -15,7 +15,7 @@
 
 .modal-content {
   background-color: var(--gb-bg-panel);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--gb-border-panel);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xl);
   display: flex;
@@ -45,7 +45,7 @@
   justify-content: space-between;
   align-items: center;
   flex-shrink: 0;
-  background-color: var(--bg-surface-secondary);
+  background-color: var(--gb-bg-glass-active);
 }
 
 .modal-header h2 {
@@ -70,7 +70,7 @@
 
 .close-btn:hover {
   color: var(--gb-text-value);
-  background-color: var(--bg-hover);
+  background-color: var(--gb-bg-glass-active);
 }
 
 .modal-body {
@@ -82,7 +82,7 @@
 .modal-footer {
   padding: 1.25rem;
   border-top: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface-secondary);
+  background-color: var(--gb-bg-glass-active);
   border-bottom-left-radius: var(--radius-lg);
   border-bottom-right-radius: var(--radius-lg);
   display: flex;

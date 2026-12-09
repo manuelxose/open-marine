@@ -12,7 +12,7 @@
   box-shadow:
     var(--gb-glass-shine),
     var(--gb-glass-shine),
-    var(--glass-depth-shadow);
+    var(--shadow-lg);
   padding: var(--space-5);
   height: 100%;
   display: flex;
@@ -247,7 +247,7 @@
     var(--gb-glass-shine),
     0 0 0 1px color-mix(in srgb, var(--gb-data-stale) 15%, transparent),
     0 0 24px color-mix(in srgb, var(--gb-data-stale) 10%, transparent),
-    var(--glass-depth-shadow);
+    var(--shadow-lg);
 }
 
 .error-message {

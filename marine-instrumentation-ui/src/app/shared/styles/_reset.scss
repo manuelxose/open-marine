@@ -12,7 +12,7 @@ html, body {
 body {
   margin: 0;
   font-variant-numeric: tabular-nums;
-  background-color: var(--bg-app);
+  background-color: var(--gb-bg-canvas);
   color: var(--gb-text-value);
   transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: hidden; /* App-like feel */
@@ -29,9 +29,9 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--surface-3); // using compat var for now which maps to nord-4
+  background: var(--gb-bg-glass-active); // using compat var for now which maps to nord-4
   border-radius: 5px;
-  border: 2px solid var(--bg-app);
+  border: 2px solid var(--gb-bg-canvas);
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--gb-text-muted);

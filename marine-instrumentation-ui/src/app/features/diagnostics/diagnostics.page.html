@@ -624,6 +624,7 @@
                   <th>{{ 'simulation.data.table.value' | translate }}</th>
                   <th>{{ 'simulation.data.table.unit' | translate }}</th>
                   <th>{{ 'simulation.data.table.quality' | translate }}</th>
+                  <th>{{ 'simulation.data.table.age' | translate }}</th>
                   <th>{{ 'simulation.data.table.source' | translate }}</th>
                 </tr>
               </thead>
@@ -643,11 +644,15 @@
                         row.quality | uppercase
                       }}</span>
                     </td>
+                    <!-- bench samples carry quality, not age -->
+                    <td [class]="row.ageClass">
+                      {{ row.mapped ? '—' : (row.ageSeconds | number: '1.1-1') + ' s' }}
+                    </td>
                     <td>{{ row.source }}</td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td colspan="6" class="empty-message">
+                    <td colspan="7" class="empty-message">
                       {{ 'simulation.data.empty' | translate }}
                     </td>
                   </tr>

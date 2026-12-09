@@ -33,7 +33,7 @@
   box-shadow:
     var(--gb-glass-shine),
     var(--gb-glass-shine),
-    var(--glass-depth-shadow);
+    var(--shadow-lg);
   padding: var(--space-3) var(--space-4);
   display: flex;
   flex-direction: column;

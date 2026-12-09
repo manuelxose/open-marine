@@ -1,4 +1,4 @@
-<div class="man" role="dialog" aria-modal="true" (click)="onBackdrop($event)">
+<app-modal [isOpen]="true" [title]="doc().title" size="fullscreen" [showHeader]="false" [showFooter]="false" (close)="close.emit()">
   <div class="man__box">
     <header class="man__hd">
       <div class="man__title">
@@ -93,4 +93,4 @@
       </div>
     </div>
   </div>
-</div>
+</app-modal>

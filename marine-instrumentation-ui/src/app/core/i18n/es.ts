@@ -19,7 +19,6 @@ export const es: Translations = {
       chart: 'Carta',
       safety: 'Seguridad',
       connections: 'Conexiones',
-      experiments: 'Experimentos',
       dashboard: 'Widgets del Dashboard',
       tour: 'Tour Guiado',
     },
@@ -442,20 +441,6 @@ export const es: Translations = {
       title: 'Informes y reproducibilidad',
       empty: 'Todavía no hay ejecuciones registradas.',
     },
-    page: {
-      search_placeholder: 'Filtrar rutas...',
-      stats: {
-        showing: 'Mostrando',
-        of: 'de',
-        points: 'puntos',
-      },
-      table: {
-        path: 'Ruta',
-        value: 'Valor',
-        age: 'Edad',
-        source: 'Fuente',
-      },
-    },
   },
   simulation: {
     title: 'Laboratorio de simulación',
@@ -516,6 +501,7 @@ export const es: Translations = {
         value: 'Valor',
         unit: 'Unidad',
         quality: 'Calidad',
+        age: 'Antigüedad',
         source: 'Fuente',
       },
     },

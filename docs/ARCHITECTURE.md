@@ -132,10 +132,9 @@ Angular conventions: standalone components, `inject()`, signals for new code. Ex
   `shared/styles/_glass-bridge-theme.scss`: one complete block per theme, `day`, `dusk` and `night`,
   each defining the same tokens. `PreferencesService` owns the theme (`data-theme` on the document);
   the top-bar toggle cycles day → dusk → night.
-- `_tokens.scss` holds layout tokens (spacing, radius, z-index) and legacy colour names (`--primary`,
-  `--bg-surface`, `--text-muted`, …) that are aliases of `--gb-*` with no colour of their own, so
-  unmigrated pages follow every theme. New code uses `--gb-*`; M4b–M4e move pages over and delete
-  the aliases left unused.
+- `_tokens.scss` holds layout tokens (spacing, radius, z-index, shadows) and a few mixes derived
+  from `--gb-*` (status tints, category gradients, glows). The legacy colour aliases are gone (M4e):
+  components name `--gb-*` directly.
 - `prefers-reduced-motion` stops animations and transitions globally (`_utilities.scss`).
 - MapLibre paint properties and canvas drawing cannot read CSS variables directly; they are the only
   places colour values may be resolved in code.

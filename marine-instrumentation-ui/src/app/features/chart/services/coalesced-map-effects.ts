@@ -46,7 +46,6 @@ export function createCoalescedMapEffect(
     cpaLinesSignal: () => any;
     measurementStateSignal: () => any;
     anchorWatchState: () => any;
-    ownPositionSignal: () => any;
   },
   // Engine methods
   engine: {
@@ -77,10 +76,6 @@ export function createCoalescedMapEffect(
   },
   // Zone runner
   runOutsideAngular: (fn: () => void) => void,
-  // Anchor watch service (optional)
-  anchorWatchService?: {
-    updateVesselPosition: (lon: number, lat: number) => void;
-  }
 ): void {
   // Previous values for equality checking
   let prevVessel: any = null;
@@ -128,7 +123,6 @@ export function createCoalescedMapEffect(
     const cpaLines = signals.cpaLinesSignal();
     const measurement = signals.measurementStateSignal();
     const anchorWatch = signals.anchorWatchState();
-    const ownPosition = signals.ownPositionSignal();
 
     // Run all updates outside Angular in a single batch
     runOutsideAngular(() => {
@@ -274,11 +268,6 @@ export function createCoalescedMapEffect(
         }
       }
     });
-
-    // Anchor watch service (runs inside Angular, no need for runOutsideAngular)
-    if (anchorWatchService && ownPosition?.value?.longitude != null && ownPosition?.value?.latitude != null) {
-      anchorWatchService.updateVesselPosition(ownPosition.value.longitude, ownPosition.value.latitude);
-    }
   });
 }
 

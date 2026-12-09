@@ -17,7 +17,7 @@ import { Router } from '@angular/router';
 // Services
 import { ChartFacadeService } from './services/chart-facade.service';
 import { ChartFullscreenService } from './services/chart-fullscreen.service';
-import { AnchorWatchService } from './services/anchor-watch.service';
+import { AnchorWatchService } from '../../state/alarms/anchor-watch.service';
 import { MeasurementService } from './services/measurement.service';
 import { GpxExportService } from './services/gpx-export.service';
 import { ResourcesFacadeService } from '../resources/resources-facade.service';
@@ -71,11 +71,10 @@ import {
   selectAws,
   selectAwa,
 } from '../../state/datapoints/datapoint.selectors';
-import {
-  bearingDistanceNm,
-  metersPerSecondToKnots,
-  toDegrees,
-} from '../../core/calculations/navigation';
+import { toDegrees } from '../../core/calculations/navigation';
+import { PreferencesService } from '../../core/preferences/preferences.service';
+import { sortAisTargets, type AisSortBy } from '../ais/sort-ais-targets';
+import { siToDisplayUnits } from '../instruments/components/instrument-widget/instrument-widget.component';
 import { ChartImportRequestVm, ChartLeftPanelTab, MapOrientation } from './types/chart-vm';
 import { FeatureCollection, LineString, Point } from 'geojson';
 import { RouteFeatureCollection, WaypointFeatureCollection } from './types/chart-geojson';
@@ -84,7 +83,6 @@ import {
   PLAYBACK_POSITION_LON_PATH,
   PlaybackState,
 } from '../../state/playback/playback.models';
-import { AisTarget } from '../../core/models/ais.model';
 import {
   DEFAULT_CHART_SOURCE_ID,
   IHM_WMS_CHART_SOURCE_ID,
@@ -178,7 +176,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   readonly showWeather = signal(false);
   readonly leftPanelOpen = signal(true);
   readonly leftPanelTab = signal<ChartLeftPanelTab>('ais');
-  readonly aisSortBy = signal<'distance' | 'cpa' | 'name'>('distance');
+  readonly aisSortBy = signal<AisSortBy>('distance');
   readonly addWaypointMode = signal(false);
 
   // Anchor Watch State (wired to service in M4)
@@ -209,14 +207,12 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   private readonly ownPositionSignal = toSignal(selectPosition(this.datapointStore), {
     initialValue: null,
   });
-  readonly aisTargets = computed(() =>
-    this.sortAisTargets(
-      Array.from(this.aisStore.targets().values()),
-      this.aisSortBy(),
-      this.ownPositionSignal()?.value?.latitude ?? null,
-      this.ownPositionSignal()?.value?.longitude ?? null,
-    ),
-  );
+  readonly aisTargets = computed(() => {
+    const v = this.ownPositionSignal()?.value;
+    const ownShip = v?.latitude != null && v?.longitude != null ? { lat: v.latitude, lon: v.longitude } : null;
+    // The chart panel shows the 50 most relevant targets.
+    return sortAisTargets(this.aisStore.targets().values(), this.aisSortBy(), ownShip).slice(0, 50);
+  });
   readonly selectedAisMmsi = signal<string | null>(null);
   readonly selectedAisTarget = computed(() => {
     const mmsi = this.selectedAisMmsi();
@@ -231,10 +227,19 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   private readonly rawAws = toSignal(selectAws(this.datapointStore), { initialValue: null });
   private readonly rawAwa = toSignal(selectAwa(this.datapointStore), { initialValue: null });
 
+  // Units and the shallow threshold come from Settings; quick instruments get display-unit numbers.
+  private readonly preferences = inject(PreferencesService);
+  private readonly prefs = toSignal(this.preferences.prefs$, { initialValue: this.preferences.snapshot });
+  readonly speedUnit = computed(() => this.prefs().units.speed);
+  readonly depthUnit = computed(() => this.prefs().units.depth);
+  readonly shallowThreshold = computed(() =>
+    siToDisplayUnits(this.prefs().shallowThreshold, this.depthUnit()),
+  );
+
   readonly sog = computed(() => {
     const val = this.rawSog();
     return val?.value !== undefined && val.value !== null
-      ? metersPerSecondToKnots(val.value)
+      ? siToDisplayUnits(val.value, this.speedUnit())
       : null;
   });
 
@@ -245,7 +250,9 @@ export class ChartPage implements AfterViewInit, OnDestroy {
 
   readonly depth = computed(() => {
     const val = this.rawDepth();
-    return val?.value;
+    return val?.value !== undefined && val.value !== null
+      ? siToDisplayUnits(val.value, this.depthUnit())
+      : null;
   });
 
   readonly hdg = computed(() => {
@@ -256,7 +263,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   readonly aws = computed(() => {
     const val = this.rawAws();
     return val?.value !== undefined && val.value !== null
-      ? metersPerSecondToKnots(val.value)
+      ? siToDisplayUnits(val.value, this.speedUnit())
       : null;
   });
 
@@ -264,10 +271,6 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     const val = this.rawAwa();
     return val?.value !== undefined && val.value !== null ? toDegrees(val.value) : null;
   });
-
-  // Units (Mocked for now, should come from preferences)
-  readonly speedUnit = signal<'kn'>('kn');
-  readonly depthUnit = signal<'m'>('m');
 
   // Map & Playback State Logic (Legacy Integration)
   private readonly baseSourceSignal = toSignal(this.facade.baseSource$);
@@ -546,11 +549,9 @@ export class ChartPage implements AfterViewInit, OnDestroy {
         cpaLinesSignal: () => this.cpaLinesSignal(),
         measurementStateSignal: () => this.measurementStateSignal(),
         anchorWatchState: () => this.anchorWatchState(),
-        ownPositionSignal: () => this.ownPositionSignal(),
       },
       this.engine,
       (update) => this.runMapUpdate(update),
-      this.anchorWatchService,
     );
 
     createCoalescedConfigEffect(
@@ -988,7 +989,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     return `${base}/${layerId}?${params.toString()}`;
   }
 
-  handleAisSortChange(sortBy: 'distance' | 'cpa' | 'name') {
+  handleAisSortChange(sortBy: AisSortBy) {
     this.aisSortBy.set(sortBy);
   }
 
@@ -1152,45 +1153,5 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   handlePlaybackSkipBackward() {
     const state = this.playbackState();
     this.playbackStore.seek(state.currentTime - 30_000); // -30 seconds
-  }
-
-  private sortAisTargets(
-    targets: AisTarget[],
-    sortBy: 'distance' | 'cpa' | 'name',
-    ownLat: number | null,
-    ownLon: number | null,
-  ): AisTarget[] {
-    const distance = (target: AisTarget): number => {
-      if (ownLat === null || ownLon === null) {
-        return Number.POSITIVE_INFINITY;
-      }
-      return bearingDistanceNm(
-        { lat: ownLat, lon: ownLon },
-        { lat: target.latitude, lon: target.longitude },
-      ).distanceNm;
-    };
-
-    const cpa = (target: AisTarget): number =>
-      typeof target.cpa === 'number' ? target.cpa : Number.POSITIVE_INFINITY;
-
-    return [...targets]
-      .sort((left, right) => {
-        const leftDanger = left.isDangerous ? 1 : 0;
-        const rightDanger = right.isDangerous ? 1 : 0;
-        if (leftDanger !== rightDanger) {
-          return rightDanger - leftDanger;
-        }
-
-        if (sortBy === 'name') {
-          return (left.name ?? left.mmsi).localeCompare(right.name ?? right.mmsi);
-        }
-
-        if (sortBy === 'cpa') {
-          return cpa(left) - cpa(right);
-        }
-
-        return distance(left) - distance(right);
-      })
-      .slice(0, 50);
   }
 }

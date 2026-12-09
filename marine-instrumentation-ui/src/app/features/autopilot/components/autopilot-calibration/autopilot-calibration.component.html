@@ -1,14 +1,5 @@
-<div class="cal-overlay" (click)="close.emit()">
-  <div
-    class="cal"
-    (click)="$event.stopPropagation()"
-    role="dialog"
-    aria-label="Autopilot calibration"
-  >
-    <header class="cal__head">
-      <h2>Calibration</h2>
-      <button class="cal__x" (click)="close.emit()" aria-label="Close">✕</button>
-    </header>
+<app-modal [isOpen]="true" title="Calibration" size="lg" [showFooter]="false" (close)="close.emit()">
+  <div class="cal">
 
     <div class="cal__body">
       <section class="cal__group">
@@ -63,4 +54,4 @@
       </div>
     </footer>
   </div>
-</div>
+</app-modal>

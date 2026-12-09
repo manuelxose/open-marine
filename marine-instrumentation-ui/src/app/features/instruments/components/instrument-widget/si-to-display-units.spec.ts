@@ -3,6 +3,9 @@ import { siToDisplayUnits } from './instrument-widget.component';
 describe('siToDisplayUnits', () => {
   const cases: Array<[number, string, number]> = [
     [5, 'kts', 9.7192],
+    [5, 'km/h', 18],
+    [5, 'm/s', 5],
+    [10, 'ft', 32.8084],
     [Math.PI, '°', 180],
     [293.15, '°C', 20],
     [50, 'RPM', 3000],

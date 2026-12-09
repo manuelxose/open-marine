@@ -12,7 +12,7 @@
 }
 
 .sparkline-threshold {
-  stroke: var(--danger);
+  stroke: var(--gb-data-stale);
   stroke-width: 1;
   stroke-dasharray: 4 4;
   opacity: 0.7;
@@ -24,7 +24,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--muted);
+  color: var(--gb-text-muted);
   font-size: 0.75rem;
 }
 

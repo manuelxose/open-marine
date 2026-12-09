@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { AlarmStoreService } from '../../../../state/alarms/alarm-store.service';
 import { DatapointStoreService } from '../../../../state/datapoints/datapoint-store.service';
 import { PATHS } from '@omi/marine-data-contract';
-import { AlarmSeverity, AlarmState } from '../../../../core/models/alarm.models';
+import { AlarmState } from '../../../../core/models/alarm.models';
 import { haversineDistanceMeters } from '../../../../core/calculations/navigation';
 import { AppButtonComponent } from '../../../../shared/components/app-button/app-button.component';
 import { AppSliderComponent } from '../../../../shared/components/app-slider/app-slider.component';
 import { Subscription } from 'rxjs';
+import { AnchorWatchService } from '../../../../state/alarms/anchor-watch.service';
 
 @Component({
   selector: 'app-anchor-watch',
@@ -20,6 +21,7 @@ import { Subscription } from 'rxjs';
 export class AnchorWatchComponent implements OnInit, OnDestroy {
   private alarmStore = inject(AlarmStoreService);
   private datapointStore = inject(DatapointStoreService);
+  private anchorWatch = inject(AnchorWatchService);
 
   readonly radiusMin = 10;
   readonly radiusMax = 500;
@@ -49,10 +51,6 @@ export class AnchorWatchComponent implements OnInit, OnDestroy {
           this.radius = (anchorAlarm.data['radius'] as number) || 40;
           this.anchorSetAt = (anchorAlarm.data['setAt'] as number) ?? anchorAlarm.timestamp;
           this.updateDistance();
-        } else {
-          // Only reset if we think it should be cleared externally
-          // But usually this component CONTROLS the state.
-          // Let's assume input persistence logic later.
         }
       }),
     );
@@ -95,8 +93,7 @@ export class AnchorWatchComponent implements OnInit, OnDestroy {
     this.anchorSetAt = null;
     this.currentDistance = 0;
 
-    // Clear alarm
-    this.alarmStore.clearAlarm('anchor-watch');
+    this.anchorWatch.deactivate();
   }
 
   onRadiusChange(value: number): void {
@@ -107,51 +104,15 @@ export class AnchorWatchComponent implements OnInit, OnDestroy {
   }
 
   private updateDistance(): void {
+    // Display only: AlarmsFacadeService re-checks the distance every second and raises drag alarms.
     if (this.anchorPosition && this.currentPosition) {
       this.currentDistance = haversineDistanceMeters(this.anchorPosition, this.currentPosition);
-      // Logic to TRIGGER alarm if distance > radius is handled in M4.7 (next task),
-      // but we can update the Distance metadata here or let the logic loop handle it.
-      // For now, this component is configuration. The actual check should probably be a background process
-      // or part of the store logic.
-      // To satisfy M4.7, we'll likely add a check loop here or in a service.
-      // For M4.6 (UI), we just display it.
     }
   }
+
   private updateAlarmState(): void {
-    if (!this.anchorPosition) {
-      return;
-    }
-    // We store the CONFIGURATION in the alarm data even if not yet triggered (warning vs active)
-    // Actually, Anchor Watch is 'Active' monitoring state.
-    // If distance < radius, it's 'Active' (monitoring) but Severity might be 'Info'?
-    // The spec says 'Triggered' -> 'Critical'.
-    // So we can have an 'anchor-config' separate from 'anchor-alarm'?
-    // Simpler: We create an alarm 'anchor-watch' with state 'Active' (monitoring) if supported, or just keep config local.
-    // To allow the next task M4.7 to work easily, let's store configuration in the AlarmStore
-    // with a special state or just use a service.
-
-    // PROPOSAL: Use AlarmStore to store the 'Active Watch' state.
-    // Severity = Info (Monitoring) or Critical (Drifting).
-
-    // For now, let's just trigger it with severity=Warning if we drifted?
-    // No, we need to persist "I am watching".
-    // Let's invoke the store to say "Watch is set".
-
-    this.alarmStore.triggerAlarm(
-      'anchor-watch',
-      'anchor-watch',
-      this.currentDistance > this.radius ? AlarmSeverity.Critical : AlarmSeverity.Warning, // Warning used as 'Monitoring' status? Or maybe strictly Critical when triggered.
-      this.currentDistance > this.radius ? 'ANCHOR DRAG DETECTED' : 'Anchor Watch Active',
-      {
-        anchorPosition: this.anchorPosition,
-        radius: this.radius,
-        currentDistance: this.currentDistance,
-        setAt: this.anchorSetAt ?? Date.now(),
-      },
-    );
-
-    // Note: M4.7 will implement the actual logic to check this periodically and update severity.
-    // This component sets up the initial state.
+    if (!this.anchorPosition) return;
+    this.anchorWatch.activate(this.anchorPosition, this.radius, this.currentDistance, this.anchorSetAt ?? Date.now());
   }
 
   private clampRadius(value: number): number {

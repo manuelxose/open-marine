@@ -6,7 +6,7 @@ import { AudioService } from '../../../core/services/audio.service';
 import { AlarmSeverity, AlarmState, AlarmType } from '../../../core/models/alarm.models';
 import { PATHS } from '@omi/marine-data-contract';
 import { haversineDistanceMeters } from '../../../core/calculations/navigation';
-import { Subscription, combineLatest, debounceTime, distinctUntilChanged, filter, map, startWith } from 'rxjs';
+import { Subscription, auditTime, combineLatest, debounceTime, distinctUntilChanged, filter, map, startWith } from 'rxjs';
 import { AisStoreService } from '../../../state/ais/ais-store.service';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { AlarmSettings, AlarmSettingsService } from '../../../state/alarms/alarm-settings.service';
@@ -248,7 +248,8 @@ export class AlarmsFacadeService implements OnDestroy {
         this.datapointStore.observe<{ latitude: number; longitude: number }>(PATHS.navigation.position),
         this.playbackActive$,
       ]).pipe(
-        debounceTime(1000)
+        // audit, not debounce: a steady GPS stream would keep resetting a debounce and drag would never be checked
+        auditTime(1000)
       ).subscribe(([anchorAlarm, settings, positionDp, playbackActive]) => {
         if (!settings.showAnchorWatchAlarm) {
           this.alarmStore.clearAlarm('anchor-watch');

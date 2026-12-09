@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  HostListener,
   Output,
   EventEmitter,
   ViewChild,
@@ -10,6 +9,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { AppModalComponent } from '../../../../shared/components/app-modal/app-modal.component';
 
 import { toSignal } from '@angular/core/rxjs-interop';
 import { LanguageService } from '../../../../core/services/language.service';
@@ -23,7 +23,7 @@ import { AUTOPILOT_MANUAL, ManualBlock, ManualSection } from './autopilot-manual
 @Component({
   selector: 'app-autopilot-manual',
   standalone: true,
-  imports: [],
+  imports: [AppModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './autopilot-manual.component.html',
   styleUrl: './autopilot-manual.component.scss',
@@ -51,18 +51,6 @@ export class AutopilotManualComponent {
     }
     return all.filter((s) => this.sectionText(s).includes(q));
   });
-
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
-    this.close.emit();
-  }
-
-  onBackdrop(event: MouseEvent): void {
-    // Close only when the dim backdrop itself is clicked, not the dialog box.
-    if ((event.target as HTMLElement).classList.contains('man')) {
-      this.close.emit();
-    }
-  }
 
   scrollTo(id: string): void {
     this.content?.nativeElement.querySelector('#man-' + id)?.scrollIntoView({ block: 'start' });

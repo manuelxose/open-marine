@@ -3,7 +3,7 @@
   align-items: flex-start;
   padding: 1rem;
   background-color: var(--gb-bg-panel);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--gb-border-panel);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
   color: var(--gb-text-value);
@@ -28,15 +28,15 @@
   font-family: var(--font-body);
 }
 
-.toast-info .toast-icon { color: var(--info-500); }
-.toast-success .toast-icon { color: var(--success-500); }
+.toast-info .toast-icon { color: var(--gb-needle-secondary); }
+.toast-success .toast-icon { color: var(--gb-data-good); }
 .toast-warning .toast-icon { color: var(--gb-data-warn); }
-.toast-error .toast-icon { color: var(--danger-500); }
+.toast-error .toast-icon { color: var(--gb-data-stale); }
 
-.toast-info { border-left: 4px solid var(--info-500); }
-.toast-success { border-left: 4px solid var(--success-500); }
+.toast-info { border-left: 4px solid var(--gb-needle-secondary); }
+.toast-success { border-left: 4px solid var(--gb-data-good); }
 .toast-warning { border-left: 4px solid var(--gb-data-warn); }
-.toast-error { border-left: 4px solid var(--danger-500); }
+.toast-error { border-left: 4px solid var(--gb-data-stale); }
 
 .action-btn {
   background: transparent;
@@ -50,7 +50,7 @@
 }
 
 .action-btn:hover {
-  background-color: var(--bg-surface-secondary);
+  background-color: var(--gb-bg-glass-active);
 }
 
 .close-btn {

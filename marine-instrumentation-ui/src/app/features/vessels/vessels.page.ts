@@ -14,7 +14,7 @@ import { AisTargetDetailsComponent } from '../ais/components/ais-target-details/
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { AisStoreService } from '../../state/ais/ais-store.service';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
-import { haversineDistanceMeters, type GeoPoint } from '../../core/calculations/navigation';
+import { sortAisTargets, type AisSortBy } from '../ais/sort-ais-targets';
 import { PATHS } from '@omi/marine-data-contract';
 import type { AisTarget } from '../../core/models/ais.model';
 
@@ -32,7 +32,7 @@ export class VesselsPage {
   private readonly router = inject(Router);
 
   readonly selectedMmsi = signal<string | null>(null);
-  readonly sortBy = signal<'distance' | 'cpa' | 'name'>('distance');
+  readonly sortBy = signal<AisSortBy>('distance');
 
   readonly targetsMap = this.aisStore.targets;
   readonly targetCount = this.aisStore.targetCount;
@@ -44,36 +44,9 @@ export class VesselsPage {
   );
 
   readonly sortedTargets = computed(() => {
-    const list = Array.from(this.targetsMap().values());
-    const sort = this.sortBy();
-    const pos = this.position();
-
-    switch (sort) {
-      case 'distance': {
-        const v = pos?.value;
-        if (v?.latitude != null && v?.longitude != null) {
-          const ownShip: GeoPoint = { lat: v.latitude, lon: v.longitude };
-          list.sort((a, b) => {
-            if (a.isDangerous !== b.isDangerous) return a.isDangerous ? -1 : 1;
-            const distA = haversineDistanceMeters(ownShip, { lat: a.latitude, lon: a.longitude });
-            const distB = haversineDistanceMeters(ownShip, { lat: b.latitude, lon: b.longitude });
-            return distA - distB;
-          });
-        }
-        break;
-      }
-      case 'cpa':
-        list.sort((a, b) => {
-          if (a.isDangerous !== b.isDangerous) return a.isDangerous ? -1 : 1;
-          return (a.cpa ?? Infinity) - (b.cpa ?? Infinity);
-        });
-        break;
-      case 'name':
-        list.sort((a, b) => (a.name ?? a.mmsi).localeCompare(b.name ?? b.mmsi));
-        break;
-    }
-
-    return list;
+    const v = this.position()?.value;
+    const ownShip = v?.latitude != null && v?.longitude != null ? { lat: v.latitude, lon: v.longitude } : null;
+    return sortAisTargets(this.targetsMap().values(), this.sortBy(), ownShip);
   });
 
   readonly selectedTarget = computed<AisTarget | null>(() => {
@@ -98,7 +71,7 @@ export class VesselsPage {
   }
 
   handleSortChange(sort: string): void {
-    this.sortBy.set(sort as 'distance' | 'cpa' | 'name');
+    this.sortBy.set(sort as AisSortBy);
   }
 
   handleFollowTarget(mmsi: string): void {

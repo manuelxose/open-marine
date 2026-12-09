@@ -1,9 +1,7 @@
-// Layout tokens (spacing, radius, z-index) and the legacy colour aliases.
+// Layout tokens (spacing, radius, z-index, shadows) and a few shared mixes of the glass palette.
 //
-// Colour lives in _glass-bridge-theme.scss (`--gb-*`, one block per day/dusk/night). The aliases
-// below let pages that still use the old names render in the glass palette in every theme; they
-// carry no colour of their own.
-// shortcut: legacy aliases, each M4 sub-PR moves its pages to --gb-* and M4e deletes what is left.
+// Colour lives in _glass-bridge-theme.scss (`--gb-*`, one block per day/dusk/night). Tokens here
+// only derive from it (tints, gradients, glows); none carries a colour of its own.
 
 :root {
   // --- SPACING (base 4px) ---
@@ -43,71 +41,19 @@
   --z-fullscreen: 100;
   --chart-edge-gap: 1rem;
 
-  // --- GLASS (legacy names) ---
+  // --- GLASS ---
   --glass-blur: 16px; // a length: used as blur(var(--glass-blur))
-  --glass-bg: var(--gb-bg-panel);
-  --glass-border: var(--gb-border-panel);
   --glass-shine: color-mix(in srgb, var(--gb-text-value) 12%, transparent);
-  --glass-highlight: var(--gb-glass-shine);
-  --glass-inner-shadow: var(--gb-glass-shine);
-  --glass-depth-shadow: var(--shadow-lg);
-  --glass-hover-glow: var(--gb-shadow-active);
   --overlay-backdrop: color-mix(in srgb, var(--gb-bg-canvas) 60%, transparent);
   --overlay-blur: blur(4px);
 
-  // --- BRAND & STATUS ---
-  --primary: var(--gb-tick-reference);
-  --primary-400: var(--primary);
-  --primary-500: var(--primary);
-  --primary-600: var(--primary);
-  --primary-500-rgb: var(--gb-needle-secondary-rgb);
-  --accent: var(--primary);
-  --info: var(--gb-needle-secondary);
-  --info-500: var(--info);
-  --success: var(--gb-data-good);
-  --success-500: var(--success);
+  // --- STATUS TINTS ---
   --success-bg: color-mix(in srgb, var(--gb-data-good) 15%, transparent);
-  --success-text: var(--gb-data-good);
-  --status-online: var(--success);
-  --fix-color: var(--success);
-  --warn: var(--gb-data-warn);
   --warn-bg: color-mix(in srgb, var(--gb-data-warn) 15%, transparent);
-  --warn-text: var(--gb-data-warn);
-  --danger: var(--gb-data-stale);
-  --danger-500: var(--danger);
   --danger-bg: color-mix(in srgb, var(--gb-data-stale) 15%, transparent);
-  --danger-text: var(--gb-data-stale);
-  --color-danger: var(--danger);
-  --stale-color: var(--danger);
-  --status-offline: var(--gb-text-muted);
-
-  // --- SURFACES ---
-  --bg-app: var(--gb-bg-canvas);
-  --bg: var(--bg-app);
-  --bg-surface: var(--gb-bg-panel);
-  --bg-surface-secondary: var(--gb-bg-glass-active);
-  --bg-hover: var(--gb-bg-glass-active);
-  --surface-3: var(--gb-bg-glass-active);
-  --card-bg: var(--bg-surface);
-  --panel-bg: var(--bg-surface);
-
-  // --- TEXT ---
-  --text-primary: var(--gb-text-value);
-  --text-1: var(--text-primary);
-  --text-secondary: var(--gb-text-unit);
-  --text-2: var(--text-secondary);
-  --text-tertiary: var(--gb-text-muted);
-  --text-muted: var(--gb-text-muted);
-  --muted: var(--gb-text-muted);
-  --text-disabled: var(--gb-text-stale);
 
   // --- BORDERS ---
-  --border-default: var(--gb-border-panel);
-  --border: var(--border-default);
-  --card-border: var(--border-default);
-  --panel-border: var(--border-default);
   --border-subtle: color-mix(in srgb, var(--gb-border-panel) 60%, transparent);
-  --border-strong: var(--gb-border-active);
 
   // --- DASHBOARD CATEGORY TINTS ---
   --gradient-nav: linear-gradient(135deg, color-mix(in srgb, var(--gb-tick-reference) 12%, transparent), transparent);
