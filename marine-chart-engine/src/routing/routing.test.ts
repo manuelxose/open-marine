@@ -79,6 +79,11 @@ test('an island in the way is avoided', async () => {
     assert.ok(grid.segmentIsWater([a.lon, a.lat], [b.lon, b.lat]));
   }
   assert.ok(result.track.some((p) => Math.abs(p.lat - 42) > 0.04), 'goes round the island');
+  const waypoints = simplifyTrack(result.track, grid.segmentIsWater);
+  assert.ok(waypoints.length >= 3 && waypoints.length < result.track.length, 'fewer waypoints, still round the island');
+  for (let i = 1; i < waypoints.length; i += 1) {
+    assert.ok(grid.segmentIsWater([waypoints[i - 1]!.lon, waypoints[i - 1]!.lat], [waypoints[i]!.lon, waypoints[i]!.lat]), 'simplified legs stay in water');
+  }
 });
 
 test('a fair current shortens the passage; no wind means not reached', async () => {

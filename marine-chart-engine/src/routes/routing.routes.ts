@@ -5,7 +5,9 @@ import type { BoundingBox, MarineField } from '../marine-environment/domain/mari
 import { metersPerSecondToKnots } from '../marine-environment/domain/marine-math.js';
 import type { MarineGeometryService } from '../services/marine-geometry.service.js';
 import { distanceNm, routeIsochrones, simplifyTrack, validatePolar, type Polar, type RoutePoint, type StepConditions } from '../routing/isochrone-router.js';
-import { rasterizeWater } from '../routing/water-grid.js';
+import type { EncHazardService } from '../services/enc-hazard.service.js';
+import type { BathymetryService } from '../routing/bathymetry.js';
+import { buildRoutingGrid } from '../routing/routing-grid.js';
 
 const MAX_HOURS = 72;
 const MAX_SPAN_DEG = 10;
@@ -18,6 +20,8 @@ interface WeatherRouteBody {
   departureMs: number;
   polar: Polar;
   useCurrents: boolean;
+  /** Water shallower than this (metres below chart datum) is avoided. */
+  safetyDepthM: number;
 }
 
 export const parseWeatherRouteBody = (body: unknown): WeatherRouteBody | string => {
@@ -37,7 +41,9 @@ export const parseWeatherRouteBody = (body: unknown): WeatherRouteBody | string 
   if (!Number.isFinite(departureMs)) return 'departure must be an ISO time';
   const polar = validatePolar(value['polar']);
   if (!polar) return 'polar must be { twa: number[], tws: number[], speeds: number[tws][twa] } with ascending angles and speeds';
-  return { start, end, departureMs, polar, useCurrents: value['useCurrents'] !== false };
+  const safetyDepthM = value['safetyDepthM'] === undefined ? 0 : Number(value['safetyDepthM']);
+  if (!Number.isFinite(safetyDepthM) || safetyDepthM < 0 || safetyDepthM > 50) return 'safetyDepthM must be 0–50 m';
+  return { start, end, departureMs, polar, useCurrents: value['useCurrents'] !== false, safetyDepthM };
 };
 
 const inside = (field: MarineField, lat: number, lon: number): boolean => {
@@ -65,7 +71,15 @@ export const splitOverLand = (
   return lines;
 };
 
-export const createRoutingRouter = (engine: MarineEnvironmentEngine, marineGeometry: MarineGeometryService): Router => {
+/** How far a start or destination in a berth may be moved to the nearest navigable cell. */
+const MAX_SNAP_NM = 1;
+
+export const createRoutingRouter = (
+  engine: MarineEnvironmentEngine,
+  marineGeometry: MarineGeometryService,
+  encHazards: EncHazardService,
+  bathymetry: BathymetryService,
+): Router => {
   const router = Router();
 
   router.post('/weather', async (req, res, next) => {
@@ -74,31 +88,51 @@ export const createRoutingRouter = (engine: MarineEnvironmentEngine, marineGeome
       res.status(400).json({ error: 'INVALID_ROUTING_REQUEST', message: parsed });
       return;
     }
-    const { start, end, departureMs, polar, useCurrents } = parsed;
+    const { departureMs, polar, useCurrents, safetyDepthM } = parsed;
+    const requested = { start: parsed.start, end: parsed.end };
     try {
-      const span = Math.max(Math.abs(start.lat - end.lat), Math.abs(start.lon - end.lon));
+      const { start: a, end: b } = requested;
+      const span = Math.max(Math.abs(a.lat - b.lat), Math.abs(a.lon - b.lon));
       const pad = Math.min(1, Math.max(0.25, span * 0.3));
       const bbox: BoundingBox = [
-        Math.max(-180, Math.min(start.lon, end.lon) - pad),
-        Math.max(-85, Math.min(start.lat, end.lat) - pad),
-        Math.min(180, Math.max(start.lon, end.lon) + pad),
-        Math.min(85, Math.max(start.lat, end.lat) + pad),
+        Math.max(-180, Math.min(a.lon, b.lon) - pad),
+        Math.max(-85, Math.min(a.lat, b.lat) - pad),
+        Math.min(180, Math.max(a.lon, b.lon) + pad),
+        Math.min(85, Math.max(a.lat, b.lat) + pad),
       ];
-      const mask = marineGeometry.marineMask(bbox, null, []);
-      const water = (mask.features[0]?.geometry.coordinates ?? []) as MultiPolygon;
-      const grid = rasterizeWater(water, bbox, Math.max(0.002, (bbox[2] - bbox[0]) / 600));
-      for (const [name, p] of [['start', start], ['end', end]] as const) {
-        if (!grid.isWater(p.lon, p.lat)) {
-          res.status(422).json({ error: 'ROUTING_POINT_ON_LAND', message: `The ${name} is on land in the ${mask.properties.precision} coastline; move it onto open water` });
-          return;
-        }
+      const warnings = new Set<string>();
+      const enc = marineGeometry.encWater(bbox);
+      const hazards = enc ? encHazards.areaHazards(bbox, safetyDepthM) : { hazards: [], truncated: false };
+      if (hazards.truncated) warnings.add('Too many ENC features in this area: some dangers may be missing from the route check');
+      const routingGrid = buildRoutingGrid({
+        bbox, safetyDepthM, enc, hazards: hazards.hazards,
+        bathymetry: await bathymetry.grid(bbox),
+        fallbackWater: () => (marineGeometry.marineMask(bbox, null, []).features[0]?.geometry.coordinates ?? []) as MultiPolygon,
+      });
+      const { grid } = routingGrid;
+      if (routingGrid.coarse) {
+        warnings.add('No depth model or ENC could be loaded (offline?): the coastline is the coarse world fallback (1:50M) and the route can cross headlands and small islands');
       }
 
-      const warnings = new Set<string>();
-      const sources = { wind: null as string | null, currents: null as string | null, coastline: mask.properties.source };
-      if (mask.properties.source === 'global-fallback') {
-        warnings.add('Coastline is the coarse world fallback (1:50M): the route can cross headlands and small islands. Load ENC charts for the area (or run npm run sync:coastal-mask) before using it');
+      // A berth or a quay is not navigable in a ~100 m model: start or end at the nearest navigable cell.
+      const snap = (name: 'start' | 'end', p: { lat: number; lon: number }) => {
+        if (grid.isWater(p.lon, p.lat)) return p;
+        const near = grid.nearestWater(p.lon, p.lat, MAX_SNAP_NM / 60 / Math.cos((p.lat * Math.PI) / 180));
+        const moved = near && { lon: near[0], lat: near[1] };
+        if (!moved || distanceNm(p, moved) > MAX_SNAP_NM) return null;
+        warnings.add(`The ${name} is not navigable at ${safetyDepthM} m in the ${routingGrid.sources.join(' + ')} model; the route ${name === 'start' ? 'starts' : 'ends'} ${Math.round(distanceNm(p, moved) * 1852)} m away and that leg is not checked`);
+        return moved;
+      };
+      const start = snap('start', a);
+      const end = snap('end', b);
+      if (!start || !end) {
+        res.status(422).json({
+          error: 'ROUTING_POINT_ON_LAND',
+          message: `The ${start ? 'destination' : 'start'} is more than ${MAX_SNAP_NM} NM from water deeper than ${safetyDepthM} m in the ${routingGrid.sources.join(' + ')} model; move it onto open water`,
+        });
+        return;
       }
+      const sources = { wind: null as string | null, currents: null as string | null, coastline: routingGrid.sources.join(' + ') };
       let windEndsAt: number | null = null;
       const conditionsAt = async (ms: number): Promise<StepConditions> => {
         const time = new Date(ms).toISOString();
@@ -164,11 +198,19 @@ export const createRoutingRouter = (engine: MarineEnvironmentEngine, marineGeome
         boatSpeedKn: p.boatSpeedKn === null ? null : Number(p.boatSpeedKn.toFixed(1)),
         sogKn: p.sogKn === null ? null : Number(p.sogKn.toFixed(1)),
       });
-      const last = result.track[result.track.length - 1]!;
+      // Put back the requested start/end if they were moved to navigable water.
+      const withEnds = (track: RoutePoint[]): RoutePoint[] => {
+        const out = [...track];
+        if (start !== a) out.unshift({ ...out[0]!, ...a, headingDeg: null, twsKn: null, twaDeg: null, boatSpeedKn: null, sogKn: null });
+        if (result.reached && end !== b) out.push({ ...out[out.length - 1]!, ...b });
+        return out;
+      };
+      const track = withEnds(result.track);
+      const last = track[track.length - 1]!;
       res.json({
         reached: result.reached,
-        track: result.track.map(point),
-        waypoints: simplifyTrack(result.track).map(point),
+        track: track.map(point),
+        waypoints: withEnds(simplifyTrack(result.track, grid.segmentIsWater)).map(point),
         isochrones: result.isochrones.map((iso) => ({
           time: new Date(iso.timeMs).toISOString(),
           lines: splitOverLand(iso.coordinates, grid.segmentIsWater)
@@ -178,7 +220,7 @@ export const createRoutingRouter = (engine: MarineEnvironmentEngine, marineGeome
           departure: new Date(departureMs).toISOString(),
           arrival: result.reached ? new Date(last.timeMs).toISOString() : null,
           durationHours: Number(((last.timeMs - departureMs) / 3_600_000).toFixed(2)),
-          distanceNm: Number(result.track.slice(1).reduce((sum, p, i) => sum + distanceNm(result.track[i]!, p), 0).toFixed(1)),
+          distanceNm: Number(track.slice(1).reduce((sum, p, i) => sum + distanceNm(track[i]!, p), 0).toFixed(1)),
           stepMinutes,
         },
         sources,

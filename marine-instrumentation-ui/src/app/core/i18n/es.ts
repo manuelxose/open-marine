@@ -191,7 +191,7 @@ export const es: Translations = {
     },
     weather_routing: {
       title: 'Enrutamiento meteorológico',
-      hint: 'Derrota más rápida del primer al último waypoint con la polar del barco y el viento GRIB importado.',
+      hint: 'Derrota más rápida del primer al último waypoint con la polar del barco y el viento GRIB importado, sin pasar por tierra ni por fondos menores que la profundidad de seguridad (ENC o, si no hay, batimetría EMODnet o ETOPO).',
       need_polar: 'Importa una polar en Ajustes → Embarcación para optimizar la ruta con la meteo.',
       need_two: 'Añade un waypoint de salida y uno de destino.',
       currents: 'Usar corrientes',
@@ -202,6 +202,7 @@ export const es: Translations = {
       turns: 'viradas',
       wind: 'Viento',
       currents_source: 'Corrientes',
+      coastline: 'Costa y fondo',
       apply: 'Usar esta ruta',
       apply_note: 'Sustituye los waypoints entre la salida y el destino.',
       clear: 'Borrar',

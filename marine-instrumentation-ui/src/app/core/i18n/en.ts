@@ -189,7 +189,7 @@ export const en = {
     },
     weather_routing: {
       title: 'Weather routing',
-      hint: 'Fastest track from the first to the last waypoint with the boat polar and the imported GRIB wind.',
+      hint: 'Fastest track from the first to the last waypoint with the boat polar and the imported GRIB wind, keeping off land and water shallower than the safety depth (ENC, else EMODnet or ETOPO depth).',
       need_polar: 'Import a polar in Settings → Vessel to optimise the route with the weather.',
       need_two: 'Add a start and a destination waypoint.',
       currents: 'Use currents',
@@ -200,6 +200,7 @@ export const en = {
       turns: 'turns',
       wind: 'Wind',
       currents_source: 'Currents',
+      coastline: 'Land and depth',
       apply: 'Use this route',
       apply_note: 'Replaces the waypoints between the start and the destination.',
       clear: 'Clear',
