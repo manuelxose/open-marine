@@ -85,7 +85,7 @@ $wave-color: color-mix(in srgb, var(--gb-tick-reference) 4%, transparent);
   inset: 6px;
   border-radius: 50%;
   border: 1px solid transparent;
-  border-bottom-color: rgba($accent, 0.3);
+  border-bottom-color: color-mix(in srgb, $accent 30%, transparent);
   animation: ring-spin 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite reverse;
 }
 
@@ -94,7 +94,7 @@ $wave-color: color-mix(in srgb, var(--gb-tick-reference) 4%, transparent);
   width: 80px;
   height: 80px;
   animation: logo-breathe 3s ease-in-out infinite;
-  filter: drop-shadow(0 2px 12px rgba($accent, 0.2));
+  filter: drop-shadow(0 2px 12px color-mix(in srgb, $accent 20%, transparent));
 }
 
 /* ── Brand text ───────────────────────────── */

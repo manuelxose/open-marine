@@ -82,9 +82,9 @@
 
 /* Primary – accent action (needle-secondary blue) */
 .btn-primary {
-  background: var(--gb-needle-secondary);
+  background: var(--gb-fill-accent);
   color: var(--gb-text-on-fill);
-  border-color: var(--gb-needle-secondary);
+  border-color: var(--gb-fill-accent);
 }
 
 .btn-primary:hover:not(:disabled) {

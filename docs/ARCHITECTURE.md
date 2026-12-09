@@ -177,6 +177,9 @@ Angular conventions: standalone components, `inject()`, signals for new code. Ex
   `chart-legend-data.ts`, `chart-vessel-types.ts`), replaced by S-52 palettes in M5, plus three
   user-data defaults (waypoint/resource colour, vessel safety colour) that a colour input needs as hex.
   Canvas code (sparkline, oscilloscope, uPlot) reads `--gb-*` at draw time.
+- Contrast: day and dusk text meets WCAG AA (4.5:1, 3:1 for large text). Night keeps muted text at
+  ~4.2:1 on purpose, to protect dark adaptation. White text sits on `--gb-fill-accent`, not on
+  `--gb-tick-reference`, which is tuned for lines.
 - `e2e/chart-environment.spec.ts` › "map popover, weather widget and rapid style changes remain
   stable" fails on the current code: the waves layer never reaches the expected state. It predates
   M3 and stays out of CI until the weather work (M6) fixes it.

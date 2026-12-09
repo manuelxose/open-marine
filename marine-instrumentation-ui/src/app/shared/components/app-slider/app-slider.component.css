@@ -60,7 +60,7 @@
   border: 2px solid var(--gb-tick-reference);
   cursor: pointer;
   margin-top: -8px; /* Offset for track */
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-sm);
   transition: transform 0.1s;
 }
 
@@ -71,7 +71,7 @@
   background: var(--gb-text-on-fill);
   border: 2px solid var(--gb-tick-reference);
   cursor: pointer;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-sm);
   transition: transform 0.1s;
 }
 

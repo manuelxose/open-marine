@@ -186,7 +186,7 @@
 }
 
 .category-tab.active .category-tab__count {
-  color: var(--widget-accent);
+  color: color-mix(in srgb, var(--widget-accent) 75%, var(--gb-text-value));
   background: var(--gb-bg-glass-active);
 }
 
