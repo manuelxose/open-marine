@@ -17,6 +17,10 @@ test.beforeEach(async ({ page }) => {
 test('keeps chart controls and instruments inside a phone viewport', async ({ page }) => {
   await page.goto('/chart');
   await expect(page.locator('.chart-page')).toBeVisible();
+  // Panels slide in: measure once they have settled, not mid-animation.
+  await page.waitForFunction(() => document.getAnimations()
+    .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+    .every((animation) => animation.playState !== 'running'));
 
   const layout = await page.evaluate(() => {
     const rect = (selector: string) =>

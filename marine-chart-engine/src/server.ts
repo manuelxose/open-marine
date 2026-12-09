@@ -7,6 +7,7 @@ import { createChartsRouter } from './routes/charts.routes.js';
 import { NoaaCatalogClient } from './catalog/noaa-catalog.js';
 import { createHealthRouter } from './routes/health.routes.js';
 import { createXyzProxyRouter } from './routes/xyz-proxy.routes.js';
+import { GlyphCache, createGlyphsRouter } from './routes/glyphs.routes.js';
 import { createWmsProxyRouter } from './routes/wms-proxy.routes.js';
 import { createCatalogRouter } from './routes/catalog.routes.js';
 import { createEnvironmentRouter } from './routes/environment.routes.js';
@@ -175,6 +176,14 @@ tideRefreshTimer.unref();
 refreshVigoTides();
 
 // Register built-in XYZ providers
+// The base map goes through the disk cache too, so every area seen online is there offline.
+xyzProxy.registerProvider({
+  id: 'osm',
+  tileUrlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  minZoom: 0,
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+});
 xyzProxy.registerProvider({
   id: 'openseamap',
   tileUrlTemplate: 'https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',
@@ -260,6 +269,9 @@ app.use('/health', createHealthRouter({
 app.use('/charts', createChartsRouter(registry, tilePaths, mbtiles, importer, jobs, new NoaaCatalogClient()));
 app.use('/bathymetry', createBathymetryRouter(emodnet));
 app.use('/proxy/xyz', createXyzProxyRouter(xyzProxy));
+const glyphs = new GlyphCache(path.join(config.cacheDir, 'glyphs'));
+void glyphs.warm();
+app.use('/glyphs', createGlyphsRouter(glyphs));
 app.use('/proxy/wms', createWmsProxyRouter(wmsProxy));
 app.use('/catalog', createCatalogRouter(
   downloadManager,

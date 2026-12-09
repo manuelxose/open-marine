@@ -720,7 +720,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     });
 
     this.zone.runOutsideAngular(() => {
-      this.engine.init(container, this.facade.initialView);
+      this.engine.init(container, { ...this.facade.initialView, chartEngineApiUrl: this.environment.chartEngineApiUrl });
     });
     this.mapInitialized = true;
   }

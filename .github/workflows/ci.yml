@@ -51,8 +51,8 @@ jobs:
         run: |
           mkdir -p signalk-runtime/data && chmod 777 signalk-runtime/data
           npm run bench -- --scenario full-sensor --no-ui
-      - name: Every instrument shows a value
-        run: npm run test:e2e -w marine-instrumentation-ui -- e2e/bench-instruments.spec.ts e2e/chart-mobile-layout.spec.ts
+      - name: Every instrument shows a value; chart, weather and tides UI
+        run: npm run test:e2e -w marine-instrumentation-ui -- e2e/bench-instruments.spec.ts e2e/chart-mobile-layout.spec.ts e2e/chart-environment.spec.ts
       - name: Bench with the sim autopilot
         run: npm run bench:stop && npm run bench -- --no-ui
       - name: Autopilot engage and standby

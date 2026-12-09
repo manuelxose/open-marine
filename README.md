@@ -61,6 +61,7 @@ Tests need the native `better-sqlite3` binding. If `npm test` reports `Could not
 |---|---|---|
 | `npm run start:ui` | Angular dev server on `0.0.0.0:4200` (long-running) | PASS when started (long-running by design) |
 | `npm run start:ui:local` | Angular dev server on localhost | PASS when started (long-running) |
+| `npm run start:ui:prod` | Production UI build on `0.0.0.0:4200` (`scripts/serve-ui.mjs`, used by `omi-ui`; run `npm run build:ui` first) | PASS when started (long-running) |
 | `npm run start:signalk` | `docker compose up -d` in `signalk-runtime/` | NA here (needs Docker) |
 | `npm run stop:signalk` | `docker compose down` in `signalk-runtime/` | NA here (needs Docker) |
 | `npm run logs:signalk` | Follows the Signal K container logs | NA here (needs Docker) |

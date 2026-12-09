@@ -267,8 +267,9 @@ export class SparklineComponent implements OnChanges, OnInit, OnDestroy {
     const el = this.scopeCanvasRef?.nativeElement;
     if (!el) return 'transparent';
     const style = getComputedStyle(el);
-    // An undefined token falls back to the theme's text colour, never a fixed hue.
-    return style.getPropertyValue(raw.slice(4, -1).trim()).trim() || style.color;
+    // An undefined token falls back to the theme's text colour, never a fixed hue; a detached canvas
+    // (a timer firing after navigation) has no computed style at all, and '' is not a canvas colour.
+    return style.getPropertyValue(raw.slice(4, -1).trim()).trim() || style.color || 'transparent';
   }
 
   private hexToRgba(hex: string, alpha: number): string {

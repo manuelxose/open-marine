@@ -179,16 +179,23 @@ test.beforeEach(async ({ page }, testInfo) => {
       decision: { selected: 'test', candidates: [], reasons: [] },
     },
   }));
-  await page.route('**/tides/vigo?*', (route) => route.fulfill({
-    json: {
-      portId: 29, portName: 'Vigo', date: '2026-07-22', timeZone: 'Europe/Madrid', datum: 'chart datum',
-      state: 'forecast', fetchedAt: '2026-07-22T08:00:00Z', attribution: 'Instituto Hidrografico de la Marina (IHM)',
-      events: [
-        { type: 'high', time: '05:04', heightMeters: 3.21 }, { type: 'low', time: '11:17', heightMeters: 0.72 },
-        { type: 'high', time: '17:29', heightMeters: 3.36 }, { type: 'low', time: '23:51', heightMeters: 0.65 },
-      ],
-    },
-  }));
+  const vigoTides = { id: 'ihm-29', source: 'ihm', name: 'Vigo', latitude: 42.24, longitude: -8.73 };
+  await page.route('**/tides/stations?*', (route) => route.fulfill({ json: { stations: [vigoTides], errors: [] } }));
+  await page.route('**/tides/stations/*', (route) => {
+    const from = new Date(new URL(route.request().url()).searchParams.get('from') ?? Date.now()).getTime();
+    // Semidiurnal curve over the requested day, every 30 min.
+    const curve = Array.from({ length: 49 }, (_, i) => ({
+      at: new Date(from + i * 30 * 60_000).toISOString(),
+      heightMeters: Number((2 + 1.3 * Math.cos((i * 30 * 2 * Math.PI) / 745)).toFixed(2)),
+    }));
+    return route.fulfill({
+      json: {
+        station: vigoTides, datum: 'chart datum', from: curve[0]!.at, to: curve.at(-1)!.at, curve,
+        extremes: [{ at: curve[0]!.at, heightMeters: 3.3, type: 'high' }, { at: curve[12]!.at, heightMeters: 0.7, type: 'low' }],
+        state: 'forecast', fetchedAt: new Date().toISOString(), attribution: 'Instituto Hidrografico de la Marina (IHM)',
+      },
+    });
+  });
   await page.route(
     /\/(?:environment\/.*\.geojson|api\/marine\/(?:waves|sea-temperature)\.geojson)/,
     (route) => route.fulfill({
@@ -271,7 +278,7 @@ test('map popover, weather widget and rapid style changes remain stable', async 
   const manager = page.getByRole('dialog', { name: 'Chart manager' });
   await expect(manager).toBeVisible();
   await expect(manager.getByRole('tab', { name: 'Weather & sea' })).toHaveAttribute('aria-selected', 'true');
-  await expect(manager.getByText('Weather area')).toBeVisible();
+  await expect(manager.getByText('Weather area', { exact: true })).toBeVisible();
   await expect(manager.getByText(/adaptive grid/)).toBeVisible();
   await page.getByRole('button', { name: 'Open weather and sea layers' }).click();
   await expect(manager).toBeHidden();
@@ -292,7 +299,7 @@ test('map popover, weather widget and rapid style changes remain stable', async 
 
   await manager.getByRole('tab', { name: 'Weather & sea' }).click();
   const panel = manager.locator('app-environment-panel');
-  await expect(panel.getByText('Vigo tides')).toBeVisible();
+  await expect(panel.locator('.tides').getByText('Vigo', { exact: true })).toBeVisible();
   await panel.getByRole('button', { name: 'Current view' }).click();
   await expect(panel.getByLabel('Active weather zone name')).toHaveValue('Zone 2');
   await panel.getByRole('button', { name: 'Information about safety depth' }).click();
@@ -336,15 +343,19 @@ test('map popover, weather widget and rapid style changes remain stable', async 
   // smoke floor. The layer's own CPU budget is the stable performance gate.
   expect(particleBenchmark?.fps).toBeGreaterThan(4);
   expect(particleBenchmark?.cpuFrameMs).toBeLessThan(16.7);
-  await panel.getByRole('button', { name: 'Play' }).click();
-  await expect(panel.getByRole('button', { name: 'Pause' })).toBeVisible();
-  await panel.getByRole('button', { name: 'Pause' }).click();
   await panel.getByRole('button', { name: 'Information about Wind' }).click();
   await expect(panel.getByText(/Half barb 5 kn/)).toBeVisible();
   await page.screenshot({ path: `test-results/chart-wind-direction-${testInfo.project.name}.png`, fullPage: true });
   await manager.getByTitle('Close').click();
   await expect(manager).toBeHidden();
   await page.screenshot({ path: `test-results/chart-wind-barbs-${testInfo.project.name}.png`, fullPage: true });
+  // One timeline for every layer, at the bottom of the chart (outside the manager, which closes on outside clicks).
+  const timeline = page.locator('app-environment-timeline');
+  await timeline.getByRole('button', { name: 'Play forecast' }).click();
+  await expect(timeline.getByRole('button', { name: 'Pause forecast' })).toBeVisible();
+  await timeline.getByRole('button', { name: 'Pause forecast' }).click();
+  // Vector layers draw a forecast time, not "now".
+  await timeline.getByRole('button', { name: 'Next forecast time' }).click();
   await page.getByRole('button', { name: 'Open weather and sea layers' }).click();
   await expect(manager).toBeVisible();
   const seaTemperature = panel.getByRole('button', { name: 'Sea temperature', exact: true });

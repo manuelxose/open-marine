@@ -1,3 +1,4 @@
+import { OSM_TILES } from '../../../data-access/chart/chart-engine-urls';
 import type { FeatureCollection, LineString, Point } from 'geojson';
 
 import type * as maplibregl from 'maplibre-gl';
@@ -8,7 +9,7 @@ export const DEFAULT_STYLE: maplibregl.StyleSpecification = {
   sources: {
     'osm-raster': {
       type: 'raster',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tiles: [OSM_TILES],
       tileSize: 256,
       maxzoom: 19,
       attribution:

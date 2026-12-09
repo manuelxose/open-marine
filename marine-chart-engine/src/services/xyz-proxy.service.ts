@@ -45,13 +45,13 @@ export class XyzProxyService {
 
     // Check cache first (weather and other fast-changing layers use a short TTL).
     const ttlMsOverride = provider.cacheTtlMinutes ? provider.cacheTtlMinutes * 60 * 1000 : undefined;
-    const cached = await this.cache.get(providerId, z, x, y, ttlMsOverride);
-    if (cached) {
-      if (isValidTileImage(cached.contentType, cached.data)) {
-        return { data: cached.data, contentType: cached.contentType };
-      }
+    let cached = await this.cache.get(providerId, z, x, y, ttlMsOverride);
+    if (cached && !isValidTileImage(cached.contentType, cached.data)) {
       await this.cache.delete(providerId, z, x, y);
+      cached = null;
     }
+    if (cached && !cached.stale) return { data: cached.data, contentType: cached.contentType };
+    const fallback = cached ? { data: cached.data, contentType: cached.contentType } : null;
 
     // Fetch from remote
     const url = this.buildTileUrl(provider.tileUrlTemplate, z, x, y);
@@ -65,14 +65,14 @@ export class XyzProxyService {
 
       if (!response.ok) {
         this.providerState.set(providerId, { lastErrorAt: new Date().toISOString(), lastError: `${response.status} ${response.statusText}` });
-        return null;
+        return fallback;
       }
 
       const data = Buffer.from(await response.arrayBuffer());
       const contentType = response.headers.get('content-type') ?? 'image/png';
       if (!isValidTileImage(contentType, data)) {
         this.providerState.set(providerId, { lastErrorAt: new Date().toISOString(), lastError: `Invalid tile response (${contentType})` });
-        return null;
+        return fallback;
       }
 
       await this.cache.set(providerId, z, x, y, data, contentType);
@@ -80,7 +80,7 @@ export class XyzProxyService {
       return { data, contentType };
     } catch (error) {
       this.providerState.set(providerId, { lastErrorAt: new Date().toISOString(), lastError: error instanceof Error ? error.message : String(error) });
-      return null;
+      return fallback;
     }
   }
 
