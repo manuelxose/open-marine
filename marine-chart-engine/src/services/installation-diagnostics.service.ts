@@ -37,7 +37,7 @@ export class InstallationDiagnosticsService {
   async inspect(): Promise<{ tools: ToolDiagnostic[]; storage: object; s63: S63Diagnostic }> {
     const identity = await this.identity();
     const tools: ToolDiagnostic[] = [
-      this.tool('gdal_translate', 'Raster conversion', ['GeoTIFF', 'KAP', 'MBAR']),
+      this.tool('gdal_translate', 'Raster and GRIB conversion', ['GeoTIFF', 'KAP', 'MBAR', 'GRIB']),
       this.tool('gdaladdo', 'Raster overviews', ['GeoTIFF', 'KAP', 'MBAR']),
       this.tool('ogr2ogr', 'S-57 feature conversion', ['S-57', 'decrypted S-63 cells']),
       this.tool('tippecanoe', 'Vector MBTiles generation', ['S-57', 'coastline', 'seamarks']),

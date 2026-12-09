@@ -40,6 +40,10 @@ import { InstallationDiagnosticsService } from './services/installation-diagnost
 import { MarineEnvironmentEngine } from './marine-environment/application/marine-environment-engine.js';
 import { ProviderRegistry } from './marine-environment/application/provider-registry.js';
 import { OpenMeteoWindProvider } from './marine-environment/infrastructure/open-meteo-wind.provider.js';
+import { GribProvider } from './marine-environment/infrastructure/grib.provider.js';
+import { GribStore } from './grib/grib-store.js';
+import { createGribRouter } from './routes/grib.routes.js';
+import { ProcessRunnerService } from './services/process-runner.service.js';
 import { OpenMeteoMarineProvider } from './marine-environment/infrastructure/open-meteo-marine.provider.js';
 import { CachedCopernicusProvider } from './marine-environment/infrastructure/cached-copernicus.provider.js';
 import { PuertosHfRadarProvider } from './marine-environment/infrastructure/puertos-hf-radar.provider.js';
@@ -126,8 +130,11 @@ const openMeteoMarine = new OpenMeteoMarineService(
   Date.now,
   () => storageQuota.schedulePrune(),
 );
+const gribStore = new GribStore(path.join(config.dataDir, 'grib'), new ProcessRunnerService());
+const gribProvider = new GribProvider(gribStore);
 const marineProviders = new ProviderRegistry();
 marineProviders.register(new OpenMeteoWindProvider(windField));
+marineProviders.register(gribProvider);
 marineProviders.register(new PuertosHfRadarProvider());
 marineProviders.register(new CachedCopernicusProvider('waves', config.dataDir));
 marineProviders.register(new CachedCopernicusProvider('currents', config.dataDir));
@@ -274,9 +281,11 @@ app.use('/environment', createEnvironmentRouter(
   wmsProxy,
   environmentSync,
   marineGeometry,
+  gribStore,
 ));
 app.use('/tides', createTidesRouter(tides));
-app.use('/weather', createWeatherRouter(weatherForecast, windField, marineGeometry));
+app.use('/weather', createWeatherRouter(weatherForecast, windField, marineGeometry, gribProvider));
+app.use('/grib', createGribRouter(gribStore, config.uploadDir, config.uploadMaxBytes));
 app.use(
   '/api/marine',
   createMarineEnvironmentRouter(

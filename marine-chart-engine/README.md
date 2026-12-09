@@ -66,6 +66,10 @@ journalctl -u omi-charts -f
 - `POST /charts/import/s57`
 - `GET /charts/enc/updates` — imported S-57 cells against the NOAA catalogue (`current`, `update-available`, `new-edition`, `not-in-catalog`, `unknown`)
 - `GET /charts/jobs/:jobId`
+- `GET /grib` — imported GRIB files (grid, forecast times, variables, `expiresAt`)
+- `POST /grib/import` — multipart `file` (GRIB1/2 with 10 m `UGRD`/`VGRD` and/or `HTSGW`)
+- `POST /grib/download` — `{ model: 'gfs' | 'gfswave', bbox: [w,s,e,n], hours }` from NOAA NOMADS
+- `DELETE /grib/:id`
 - `DELETE /charts/:chartId`
 - `GET /charts/:chartId/raster/{z}/{x}/{y}.png`
 - `GET /charts/:chartId/vector/{z}/{x}/{y}.pbf`
@@ -201,6 +205,17 @@ npm run charts:convert-s57 -- --input C:\charts\US5EXAMPLE.000 --output C:\chart
 EMODnet WMS is available online. For a dependable offline Vigo package, download an official EMODnet DTM extract, convert it with `charts:convert-raster`, and import the resulting MBTiles. Store large rasters and caches on SSD-backed `CHART_ENGINE_DATA_DIR`.
 
 Copernicus Marine IBI synchronization needs a free Copernicus Marine account and the Python dependencies in `scripts/requirements-copernicus.txt`. Authenticate with the standard `copernicusmarine login` flow, then run `npm run charts:sync-copernicus`. Setting `CHART_ENGINE_COPERNICUS_SYNC_ENABLED=true` refreshes the five-day cache with exponential backoff; the last valid forecast remains available offline. OpenWeather atmospheric tiles are optional and need `CHART_ENGINE_OWM_API_KEY`. IHM Vigo port 29 predictions are cached automatically.
+
+### GRIB forecasts
+
+GRIB files are read with GDAL (`gdalinfo`, `gdal_translate`; the same install as raster import) and
+stored under `$CHART_ENGINE_DATA_DIR/grib` as the original file plus a float32 grid. The `grib` marine
+provider serves 10 m wind and GFS-Wave fields, interpolating linearly between forecast frames; the
+chart wind layer (`/weather/wind-field.geojson?time=`) uses the newest GRIB that covers the view and
+time, and falls back to Open-Meteo. Imported wind times become the wind layer's forecast timeline.
+
+Downloads use NOMADS grib-filter (GFS 0.25° and GFS-Wave 0.25°, every 3 h, up to 120 h, areas up to
+30° per axis) and need internet; the files then work offline until their last forecast time.
 
 ## UI Integration
 

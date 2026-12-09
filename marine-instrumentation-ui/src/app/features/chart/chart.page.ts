@@ -956,6 +956,8 @@ export class ChartPage implements AfterViewInit, OnDestroy {
         bbox: this.weatherBoundsSignal().join(','),
         area: JSON.stringify(this.weatherGeometrySignal()),
       });
+      // A forecast time only changes the field when an imported GRIB covers it.
+      if (this.environmentTimeSignal() !== 'latest') params.set('time', this.environmentTimeSignal());
       return `${base}/weather/wind-field.geojson?${params.toString()}`;
     }
     if (layerId === 'waves' || layerId === 'seaTemperature') {

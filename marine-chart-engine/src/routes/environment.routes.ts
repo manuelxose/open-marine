@@ -6,6 +6,7 @@ import type { XyzProxyService } from '../services/xyz-proxy.service.js';
 import type { WmsProxyService } from '../services/wms-proxy.service.js';
 import type { EnvironmentalLayerId } from '../types/environment.types.js';
 import type { EnvironmentSyncService } from '../services/environment-sync.service.js';
+import type { GribStore } from '../grib/grib-store.js';
 import {
   filterFeatureCollection,
   parseAreaPolygon,
@@ -29,9 +30,22 @@ export const createEnvironmentRouter = (
   wms: WmsProxyService,
   sync: EnvironmentSyncService,
   marineGeometry: MarineGeometryService,
+  gribs?: GribStore,
 ): Router => {
   const router = Router();
-  router.get('/catalog', (_req, res) => res.json({ layers: catalog.list() }));
+  router.get('/catalog', async (_req, res, next) => {
+    try {
+      // Imported wind GRIBs give the wind layer its forecast times (the vector field follows them).
+      const gribTimes = [...new Set((await gribs?.list() ?? [])
+        .filter((grib) => grib.variables.includes('wind'))
+        .flatMap((grib) => grib.frames.map((frame) => frame.validTime)))].sort();
+      res.json({
+        layers: catalog.list().map((layer) => layer.id === 'wind' && gribTimes.length > 0
+          ? { ...layer, available: true, state: 'forecast', validTimes: gribTimes, message: undefined }
+          : layer),
+      });
+    } catch (error) { next(error); }
+  });
   router.get('/sync/status', (_req, res) => res.json(sync.snapshot()));
   router.post('/sync', async (_req, res, next) => {
     try { res.status(202).json(await sync.runNow()); } catch (error) { next(error); }

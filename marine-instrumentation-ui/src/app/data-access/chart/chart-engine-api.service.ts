@@ -128,6 +128,20 @@ export interface EncCellUpdate {
   state: 'current' | 'update-available' | 'new-edition' | 'not-in-catalog' | 'unknown';
 }
 
+export interface GribFile {
+  id: string;
+  label: string;
+  source: 'upload' | 'gfs' | 'gfswave';
+  importedAt: string;
+  runTime: string | null;
+  bbox: [number, number, number, number];
+  variables: Array<'wind' | 'waves'>;
+  frames: Array<{ validTime: string }>;
+  sizeBytes: number;
+  /** Last forecast time in the file. */
+  expiresAt: string;
+}
+
 export interface EncRouteCheckResponse {
   coverage: 'available' | 'unavailable';
   advisoryOnly: true;
@@ -185,6 +199,26 @@ export class ChartEngineApiService {
     corridorWidthM: number;
   }) {
     return this.http.post<EncRouteCheckResponse>(`${this.baseUrl}/catalog/enc/route/check`, request);
+  }
+
+  listGribs() {
+    return this.http.get<{ gribs: GribFile[] }>(`${this.baseUrl}/grib`);
+  }
+
+  importGrib(file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('label', file.name);
+    return this.http.post<GribFile>(`${this.baseUrl}/grib/import`, form);
+  }
+
+  /** Downloads one model run for the area from NOAA NOMADS (takes 10–60 s). */
+  downloadGrib(request: { model: GribFile['source']; bbox: [number, number, number, number]; hours: number }) {
+    return this.http.post<GribFile>(`${this.baseUrl}/grib/download`, request);
+  }
+
+  deleteGrib(id: string) {
+    return this.http.delete<void>(`${this.baseUrl}/grib/${encodeURIComponent(id)}`);
   }
 
   ihmFeatureInfo(longitude: number, latitude: number, zoom: number) {

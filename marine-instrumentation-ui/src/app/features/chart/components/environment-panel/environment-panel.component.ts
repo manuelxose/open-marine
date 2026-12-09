@@ -6,11 +6,12 @@ import { APP_ENVIRONMENT } from '../../../../core/config/app-environment.token';
 import { boundsContain, ChartSettingsService, type EnvironmentalLayerId } from '../../../../state/chart/chart-settings.service';
 import { prefetchMarineResources } from '../../../../data-access/chart/marine-field-cache';
 import type { ChartSourceOptionVm } from '../../types/chart-vm';
+import { GribManagerComponent } from '../grib-manager/grib-manager.component';
 
 @Component({
   selector: 'app-environment-panel',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, GribManagerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './environment-panel.component.html',
   styleUrl: './environment-panel.component.scss',
