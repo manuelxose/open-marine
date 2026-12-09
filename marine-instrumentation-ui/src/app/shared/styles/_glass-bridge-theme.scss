@@ -261,6 +261,11 @@
 :root {
   // Highlight on coloured fills (bars, meters): the same in every theme.
   --gb-sheen: rgba(255, 255, 255, 0.25);
+  // Text on saturated fills (primary buttons, alarm surfaces): white in every theme.
+  --gb-text-on-fill: #ffffff;
+  // Man overboard: full-screen red in every theme, night included (red keeps dark adaptation).
+  --gb-mob: #c80000;
+  --gb-mob-bright: #dc0000;
 
   // --- Reusable widget shell structure ---
   --widget-bg: var(--gb-bg-panel);

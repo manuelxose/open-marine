@@ -17,7 +17,12 @@ import { DistancePipe } from '../../../../shared/pipes/distance.pipe';
       class="ais-item"
       [class.selected]="selected"
       [class.dangerous]="target.isDangerous"
+      role="button"
+      tabindex="0"
+      [attr.aria-pressed]="selected"
       (click)="clicked.emit()"
+      (keydown.enter)="clicked.emit()"
+      (keydown.space)="$event.preventDefault(); clicked.emit()"
     >
       <div class="ais-icon-col">
         <app-icon

@@ -36,7 +36,7 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3) var(--space-3) var(--space-2);
-  border-bottom: 1px solid color-mix(in srgb, var(--border-default) 45%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--gb-border-panel) 45%, transparent);
 }
 
 .left-panel__title {
@@ -51,7 +51,7 @@
 .left-panel__tabs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-bottom: 1px solid color-mix(in srgb, var(--border-default) 45%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--gb-border-panel) 45%, transparent);
 }
 
 .left-panel__tab-btn {
@@ -59,11 +59,11 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 38px;
+  min-height: 44px;
   border: none;
-  border-right: 1px solid color-mix(in srgb, var(--border-default) 35%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--gb-border-panel) 35%, transparent);
   background: transparent;
-  color: var(--text-muted);
+  color: var(--gb-text-muted);
   font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -76,7 +76,7 @@
   }
 
   &:hover {
-    background: color-mix(in srgb, var(--bg-surface-secondary) 65%, transparent);
+    background: color-mix(in srgb, var(--gb-bg-glass-active) 65%, transparent);
     color: var(--gb-text-value);
   }
 
@@ -102,9 +102,9 @@
 }
 
 .route-card {
-  border: 1px solid color-mix(in srgb, var(--border-default) 50%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gb-border-panel) 50%, transparent);
   border-radius: 10px;
-  background: color-mix(in srgb, var(--bg-surface-secondary) 35%, transparent);
+  background: color-mix(in srgb, var(--gb-bg-glass-active) 35%, transparent);
   padding: var(--space-2) var(--space-3);
   margin-bottom: var(--space-3);
 }
@@ -132,11 +132,11 @@
   font-size: 0.54rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--warn);
+  color: var(--gb-data-warn);
 }
 
 .route-card__badge.is-active {
-  color: var(--success);
+  color: var(--gb-data-good);
 }
 
 .route-card__summary {
@@ -145,7 +145,7 @@
   flex-wrap: wrap;
   font-family: var(--font-mono);
   font-size: 0.62rem;
-  color: var(--text-muted);
+  color: var(--gb-text-muted);
 }
 
 .route-card__legs {
@@ -156,7 +156,7 @@
 }
 
 .route-leg {
-  border-top: 1px dashed color-mix(in srgb, var(--border-default) 45%, transparent);
+  border-top: 1px dashed color-mix(in srgb, var(--gb-border-panel) 45%, transparent);
   padding-top: var(--space-2);
 }
 
@@ -171,7 +171,7 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   font-size: 0.6rem;
-  color: var(--text-muted);
+  color: var(--gb-text-muted);
   font-family: var(--font-mono);
 }
 
@@ -183,7 +183,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  color: var(--text-muted);
+  color: var(--gb-text-muted);
 }
 
 .left-panel.left-panel--closed .left-panel__body {
