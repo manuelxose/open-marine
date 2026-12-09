@@ -95,6 +95,17 @@ export class EncHazardService {
     };
   }
 
+  /** Every danger for the safety depth inside a WGS84 box (weather routing obstacles). */
+  areaHazards(bbox: [number, number, number, number], safetyDepthM: number) {
+    const [west, south, east, north] = bbox;
+    const ring = [[west, south], [east, south], [east, north], [west, north], [west, south]];
+    return this.scan(this.resolveChartIds([]), ring, safetyDepthM) as {
+      hazards: Array<{ geometry: { type: string; coordinates: unknown } }>;
+      indexedCharts: number;
+      truncated: boolean;
+    };
+  }
+
   private resolveChartIds(chartIds: string[]): string[] {
     return chartIds.length > 0
       ? chartIds

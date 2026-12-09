@@ -192,16 +192,35 @@ const backtrack = (node: Node): RoutePoint[] => {
   return track;
 };
 
-/** Track reduced to the points where the heading changes by more than `turnDeg` (tacks, gybes, course changes). */
-export const simplifyTrack = (track: RoutePoint[], turnDeg = 10): RoutePoint[] => {
+/** Distance of p from the segment a→b, in NM (flat-earth, fine for a few miles). */
+const offTrackNm = (p: RoutePoint, a: RoutePoint, b: RoutePoint): number => {
+  const k = Math.cos(a.lat * RAD) * 60;
+  const [bx, by, px, py] = [(b.lon - a.lon) * k, (b.lat - a.lat) * 60, (p.lon - a.lon) * k, (p.lat - a.lat) * 60];
+  const t = Math.max(0, Math.min(1, (px * bx + py * by) / (bx * bx + by * by || 1)));
+  return Math.hypot(px - t * bx, py - t * by);
+};
+
+/**
+ * Waypoints for the route: from each kept point, jump to the farthest later point whose straight leg is
+ * water and stays within `toleranceNm` of the track. Tacks stay; small gybes and wiggles go.
+ */
+export const simplifyTrack = (
+  track: RoutePoint[],
+  segmentIsWater: (a: [number, number], b: [number, number]) => boolean = () => true,
+  toleranceNm = 0.25,
+): RoutePoint[] => {
   if (track.length <= 2) return track;
   const kept = [track[0]!];
-  for (let i = 1; i < track.length - 1; i += 1) {
-    const here = track[i]!.headingDeg;
-    const next = track[i + 1]!.headingDeg;
-    if (here === null || next === null) continue;
-    if (Math.abs(((next - here + 540) % 360) - 180) > turnDeg) kept.push(track[i]!);
+  let i = 0;
+  while (i < track.length - 1) {
+    let j = track.length - 1;
+    for (; j > i + 1; j -= 1) {
+      const [a, b] = [track[i]!, track[j]!];
+      if (!segmentIsWater([a.lon, a.lat], [b.lon, b.lat])) continue;
+      if (track.slice(i + 1, j).every((p) => offTrackNm(p, a, b) <= toleranceNm)) break;
+    }
+    kept.push(track[j]!);
+    i = j;
   }
-  kept.push(track[track.length - 1]!);
   return kept;
 };

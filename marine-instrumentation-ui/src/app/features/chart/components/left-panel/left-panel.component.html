@@ -183,6 +183,7 @@
                       } @else {
                         <strong>{{ 'chart.weather_routing.not_reached' | translate }}</strong>
                       }
+                      <small>{{ 'chart.weather_routing.coastline' | translate }}: {{ result.sources.coastline }}</small>
                       <small>{{ 'chart.weather_routing.wind' | translate }}: {{ result.sources.wind }}
                         @if (result.sources.currents) { · {{ 'chart.weather_routing.currents_source' | translate }}: {{ result.sources.currents }} }
                       </small>

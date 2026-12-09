@@ -3,6 +3,8 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom, take } from 'rxjs';
 import { APP_ENVIRONMENT } from '../../../core/config/app-environment.token';
 import { PerformanceService } from '../../performance/performance.service';
+import { ChartSettingsService } from '../../../state/chart/chart-settings.service';
+import { VesselProfileService } from '../../../state/vessel/vessel-profile.service';
 import { RouteService } from './route.service';
 
 export interface WeatherRoutePoint {
@@ -34,6 +36,8 @@ export class WeatherRoutingService {
   private readonly env = inject(APP_ENVIRONMENT);
   private readonly routes = inject(RouteService);
   private readonly performance = inject(PerformanceService);
+  private readonly chartSettings = inject(ChartSettingsService);
+  private readonly vesselProfile = inject(VesselProfileService);
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -49,10 +53,14 @@ export class WeatherRoutingService {
 
   async plan(useCurrents: boolean): Promise<void> {
     const polar = this.performance.snapshot;
-    const [waypoints, plan] = await Promise.all([
+    const [waypoints, plan, settings, profile] = await Promise.all([
       firstValueFrom(this.routes.orderedWaypoints$.pipe(take(1))),
       firstValueFrom(this.routes.plan$.pipe(take(1))),
+      firstValueFrom(this.chartSettings.settings$.pipe(take(1))),
+      firstValueFrom(this.vesselProfile.profile$.pipe(take(1))),
     ]);
+    // Same depth the ENC route check uses: the chart safety depth, never less than the draft.
+    const safetyDepthM = Math.min(50, Math.max(0, settings.safetyDepth || 0, profile.draft || 0));
     const start = waypoints[0];
     const end = waypoints[waypoints.length - 1];
     if (!polar || !start || !end || waypoints.length < 2) return;
@@ -65,6 +73,7 @@ export class WeatherRoutingService {
         departure: plan.departure ?? new Date().toISOString(),
         polar: { twa: polar.twaValues, tws: polar.twsValues, speeds: polar.data },
         useCurrents,
+        safetyDepthM,
       }));
       this.result.set(result);
     } catch (err) {

@@ -303,6 +303,18 @@ export class MarineGeometryService {
     };
   }
 
+  /** Indexed ENC water (depth areas minus land) and the area the cells cover; null without vector ENC here. */
+  encWater(bounds: MarineGeometryBounds): { coverage: MultiPolygon; water: MultiPolygon } | null {
+    const chartIds = this.resolveVectorChartIds([]);
+    const depthAreas = this.readIndexedGeometries(chartIds, bounds, ['depth_areas']);
+    if (depthAreas.length === 0) return null;
+    const land = this.readIndexedGeometries(chartIds, bounds, ['land']);
+    let water = unionAll(depthAreas);
+    if (land.length > 0) water = polygonClipping.difference(water, unionAll(land)) as MultiPolygon;
+    const coverage = this.readIndexedGeometries(chartIds, bounds, ['coverage']);
+    return { water, coverage: coverage.length > 0 ? unionAll(coverage) : unionAll(depthAreas) };
+  }
+
   private resolveVectorChartIds(requested: string[]): string[] {
     const available = this.registry.list()
       .filter((chart) => chart.kind === 'vector' && chart.available)
