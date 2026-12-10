@@ -5,6 +5,8 @@ import {
   type ChartAvailability,
 } from '../types/catalog.types.js';
 
+import { DOWNLOAD_PROVIDERS } from './download-feeds.js';
+
 /**
  * Built-in chart source providers.
  * These are the remote sources the system knows about out of the box.
@@ -59,8 +61,8 @@ export const BUILT_IN_PROVIDERS: ChartSourceProvider[] = [
     'NOAA Office of Coast Survey',
     'Public Domain',
     {
-      catalog: 'https://charts.noaa.gov/ENCs/ENCsCatalog.xml',
-      download: 'https://www.charts.noaa.gov/ENC/{chart_number}.zip',
+      catalog: 'https://www.charts.noaa.gov/ENCs/ENCProdCat.xml',
+      download: 'https://www.charts.noaa.gov/ENCs/{chart_number}.zip',
     },
   ),
   provider(
@@ -73,7 +75,7 @@ export const BUILT_IN_PROVIDERS: ChartSourceProvider[] = [
     'NOAA Office of Coast Survey',
     'Public Domain',
     {
-      wms: 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/NOAAChartDisplay/MapServer/export',
+      wms: 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/NOAAChartDisplay/MapServer/exts/MaritimeChartService/WMSServer',
     },
   ),
   provider(
@@ -144,6 +146,64 @@ export const BUILT_IN_PROVIDERS: ChartSourceProvider[] = [
     { minZoom: 0, maxZoom: 18 },
   ),
   provider(
+    'kartverket-charts',
+    'Kartverket nautical charts',
+    'Norwegian nautical charts as images.',
+    'europe',
+    'wmts',
+    'online',
+    'Kartverket',
+    'Kartverket terms of use',
+    { wmts: 'https://cache.kartverket.no/v1/wmts' },
+    { minZoom: 0, maxZoom: 18 },
+  ),
+  provider(
+    'traficom-coastal',
+    'Traficom coastal charts (Finland)',
+    'Finnish coastal charts as images. Not for navigational use.',
+    'europe',
+    'wmts',
+    'offline-capable',
+    'Source: Traficom. Not for navigational use.',
+    'CC BY 4.0',
+    { wmts: 'https://julkinen.traficom.fi/rasteripalvelu/wmts' },
+    { minZoom: 5, maxZoom: 15 },
+  ),
+  provider(
+    'traficom-series',
+    'Traficom chart series (Finland)',
+    'Finnish chart series for leisure craft, coast and lakes, as images. Not for navigational use.',
+    'europe',
+    'wmts',
+    'offline-capable',
+    'Source: Traficom. Not for navigational use.',
+    'CC BY 4.0',
+    { wmts: 'https://julkinen.traficom.fi/rasteripalvelu/wmts' },
+    { minZoom: 5, maxZoom: 15 },
+  ),
+  provider(
+    'bsh-charts',
+    'BSH nautical data (Germany)',
+    'German nautical data: depths, hazards and aids to navigation. Not for navigational use.',
+    'europe',
+    'wms',
+    'online',
+    '© BSH',
+    'GeoNutzV',
+    { wms: 'https://gdi.bsh.de/mapservice_gs/NAUTHIS_SkinOfTheEarth/ows' },
+  ),
+  provider(
+    'chs-nonna',
+    'CHS NONNA bathymetry (Canada)',
+    'Canadian bathymetry at 10 and 100 m. Not for navigational use.',
+    'other',
+    'wms',
+    'online',
+    'Canadian Hydrographic Service',
+    'CHS NONNA licence',
+    { wms: 'https://nonna-geoserver.data.chs-shc.ca/geoserver/wms' },
+  ),
+  provider(
     'cnig-bathymetry',
     'CNIG / IHM Bathymetry',
     'High resolution Spanish bathymetry from official MBAR downloads or guided legal import.',
@@ -165,7 +225,7 @@ export class ChartSourceCatalog {
   private readonly providers = new Map<string, ChartSourceProvider>();
 
   constructor() {
-    for (const p of BUILT_IN_PROVIDERS) {
+    for (const p of [...BUILT_IN_PROVIDERS, ...DOWNLOAD_PROVIDERS]) {
       this.providers.set(p.id, p);
     }
   }

@@ -23,12 +23,15 @@ export interface EngineChartSource {
 
 export interface EngineChartJob {
   id: string;
-  kind: EngineChartImportKind;
+  /** An import kind, or the engine's own such as `enc-download`. */
+  kind: string;
   status: EngineChartJobStatus;
   chartId: string;
   label: string;
   createdAt: string;
   updatedAt: string;
+  /** Bytes, or tiles in an area download. */
+  progress?: { stage: 'downloading' | 'converting'; done?: number; total?: number };
   error?: string;
   result?: EngineChartSource;
 }
@@ -170,6 +173,11 @@ export class ChartEngineApiService {
     return this.http.get<{ status: string; service: string }>(`${this.baseUrl}/health`);
   }
 
+  /** Asks the server of this UI, not the engine, which is down: see scripts/chart-engine-launcher.mjs. */
+  startEngine() {
+    return this.http.post<{ status: string }>('/api/chart-engine/start', null);
+  }
+
   diagnostics() {
     return this.http.get<EngineDiagnostics>(`${this.baseUrl}/health/diagnostics`);
   }
@@ -285,20 +293,17 @@ export class ChartEngineApiService {
     file: File;
     id: string;
     label: string;
-    chartKind?: Extract<EngineChartKind, 'raster' | 'vector'>;
   }) {
     const form = new FormData();
     form.append('file', request.file);
     form.append('id', request.id);
     form.append('label', request.label);
-    if (kind === 'mbtiles') {
-      form.append('kind', request.chartKind ?? 'raster');
-    }
     return this.http.post<EngineChartJob>(`${this.baseUrl}/charts/import/${kind}`, form);
   }
 
-  getJob(jobId: string) {
-    return this.http.get<EngineChartJob>(`${this.baseUrl}/charts/jobs/${encodeURIComponent(jobId)}`);
+  /** Downloads and imports since the engine started, newest first. */
+  listJobs() {
+    return this.http.get<{ jobs: EngineChartJob[] }>(`${this.baseUrl}/charts/jobs`).pipe(map(({ jobs }) => jobs));
   }
 
   deleteChart(chartId: string) {

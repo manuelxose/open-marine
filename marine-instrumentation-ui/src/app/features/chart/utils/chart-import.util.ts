@@ -9,7 +9,7 @@ export function toChartId(value: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 80);
+    .slice(0, 63);
 }
 
 /**
@@ -18,20 +18,20 @@ export function toChartId(value: string): string {
  */
 export function validateChartFile(kind: ChartImportKind, file: File): string | null {
   const name = file.name.toLowerCase();
-  if (/\.(s63|oesenc|osenc|zip)$/i.test(name)) {
+  if (/\.(s63|oesenc|osenc)$/i.test(name)) {
     return 'Encrypted/commercial chart packages are not imported directly. Use legal MBTiles, open S-57, GeoTIFF or KAP data.';
   }
   const allowed: Record<ChartImportKind, RegExp> = {
     mbtiles: /\.mbtiles$/i,
     raster: /\.(tif|tiff|kap)$/i,
-    s57: /\.000$/i,
+    s57: /\.(000|zip)$/i,
   };
   if (!allowed[kind].test(name)) {
     return kind === 'mbtiles'
       ? 'Select a .mbtiles file.'
       : kind === 'raster'
         ? 'Select a GeoTIFF (.tif/.tiff) or KAP file.'
-        : 'Select an open S-57 .000 file.';
+        : 'Select an open S-57 chart: a .000 file, or a ZIP with the charts and their updates.';
   }
   return null;
 }

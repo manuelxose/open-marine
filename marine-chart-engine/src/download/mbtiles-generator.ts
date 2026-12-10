@@ -9,6 +9,8 @@ export interface MBTilesMetadata {
   bounds: string;
   minzoom: string;
   maxzoom: string;
+  /** Other rows of the metadata table, such as `json` for vector layers. */
+  [name: string]: string;
 }
 
 /**
@@ -41,6 +43,11 @@ export class MBTilesGenerator {
   addTile(zoom: number, column: number, row: number, data: Buffer): void {
     const insert = this.db.prepare('INSERT OR REPLACE INTO tiles (zoom_level, tile_column, tile_row, tile_data) VALUES (?, ?, ?, ?)');
     insert.run(zoom, column, row, data);
+  }
+
+  /** One commit for all the writes inside: far faster, and nothing is kept if it throws. */
+  transaction(write: () => void): void {
+    this.db.transaction(write)();
   }
 
   hasTile(zoom: number, column: number, row: number): boolean {

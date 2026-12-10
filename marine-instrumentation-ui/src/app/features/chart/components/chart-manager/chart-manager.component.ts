@@ -18,11 +18,13 @@ import {
   type AreaSelectionMode,
 } from '../chart-source-catalog/chart-source-catalog.component';
 import { EnvironmentPanelComponent } from '../environment-panel/environment-panel.component';
-import { NoaaEncCellsComponent } from '../noaa-enc-cells/noaa-enc-cells.component';
+import { ChartDownloadsComponent } from '../chart-downloads/chart-downloads.component';
 import { ChartSettingsComponent } from '../../../settings/components/chart-settings/chart-settings.component';
 import { toChartId, validateChartFile } from '../../utils/chart-import.util';
+import { isJobActive, jobStage } from '../../utils/chart-job.util';
 import type {
   ChartControlsVm,
+  ChartImportJobVm,
   ChartImportKind,
   ChartImportRequestVm,
   ChartSourceOptionVm,
@@ -32,9 +34,22 @@ import {
   EngineDiagnostics,
   EngineStorageStatus,
 } from '../../../../data-access/chart/chart-engine-api.service';
-import type { AreaGeometry } from '../../../../data-access/chart/chart-remote-catalog.service';
+import type { AreaGeometry, ChartDownloadRequest } from '../../../../data-access/chart/chart-remote-catalog.service';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 import { LanguageService } from '../../../../core/services/language.service';
+
+/** Registry ids of NOAA cells: `us5lgbcf` (imported) or `noaa-us5lgbcf` (downloaded). */
+const NOAA_CELL = /^(?:noaa-)?(us\d[a-z0-9]{5})$/i;
+/** The other downloaded charts keep the catalogue id, which starts with its source. */
+const DOWNLOADED_CHART = /^([a-z]+-ienc|noaa-ncds)-./;
+
+/** Where to download a registered chart again, or null if it came from a file of the user. */
+const downloadOrigin = (id: string): { providerId: string; chartId: string } | null => {
+  const cell = NOAA_CELL.exec(id)?.[1];
+  if (cell) return { providerId: 'noaa-enc', chartId: `noaa-${cell.toLowerCase()}` };
+  const providerId = DOWNLOADED_CHART.exec(id)?.[1];
+  return providerId ? { providerId, chartId: id } : null;
+};
 
 export type ManagerSection = 'active' | 'navigation' | 'environment' | 'offline' | 'diagnostics';
 
@@ -46,7 +61,7 @@ export type ManagerSection = 'active' | 'navigation' | 'environment' | 'offline'
     CommonModule,
     AppIconComponent,
     ChartSourceCatalogComponent,
-    NoaaEncCellsComponent,
+    ChartDownloadsComponent,
     ChartSettingsComponent,
     EnvironmentPanelComponent,
     TranslatePipe,
@@ -67,9 +82,11 @@ export class ChartManagerComponent implements OnChanges {
   @Input() viewBounds: [number, number, number, number] | null = null;
 
   @Output() close = new EventEmitter<void>();
-  @Output() selectSource = new EventEmitter<string>();
+  @Output() selectSource = new EventEmitter<ChartSourceOptionVm>();
   @Output() deleteChart = new EventEmitter<string>();
   @Output() refreshCatalog = new EventEmitter<void>();
+  @Output() startEngine = new EventEmitter<void>();
+  @Output() downloadChart = new EventEmitter<ChartDownloadRequest>();
   @Output() importChart = new EventEmitter<ChartImportRequestVm>();
   @Output() viewCoverage = new EventEmitter<[number, number, number, number]>();
   @Output() previewArea = new EventEmitter<[number, number, number, number]>();
@@ -104,12 +121,11 @@ export class ChartManagerComponent implements OnChanges {
   }[] = [
     { kind: 'mbtiles', title: 'MBTiles', accept: '.mbtiles', action: 'Import' },
     { kind: 'raster', title: 'GeoTIFF / KAP', accept: '.tif,.tiff,.kap', action: 'Convert' },
-    { kind: 's57', title: 'Open S-57 .000', accept: '.000', action: 'Convert' },
+    { kind: 's57', title: 'Open S-57 (.000 or ZIP)', accept: '.000,.zip', action: 'Convert' },
   ];
 
   importId = '';
   importLabel = '';
-  importChartKind: 'raster' | 'vector' = 'raster';
   importError: string | null = null;
   importNotice: string | null = null;
   selectedFiles: Partial<Record<ChartImportKind, File>> = {};
@@ -231,6 +247,35 @@ export class ChartManagerComponent implements OnChanges {
     return this.vm?.chartSources.find((source) => source.id === this.vm?.sourceId) ?? null;
   }
 
+  readonly isJobActive = isJobActive;
+  readonly jobStage = jobStage;
+
+  canDownload(source: ChartSourceOptionVm): boolean {
+    return downloadOrigin(source.id) !== null;
+  }
+
+  openLocalChart(chartId: string): void {
+    const source = this.localSources().find(({ id }) => id === chartId);
+    if (source) this.selectSource.emit(source);
+  }
+
+  /** The latest download or import of this chart, if any. */
+  jobFor(source: ChartSourceOptionVm): ChartImportJobVm | undefined {
+    return this.vm?.chartJobs.find((job) => job.chartId === source.id);
+  }
+
+  /** A chart whose file is gone: catalogue charts are downloaded again, the rest need the user's file. */
+  restore(source: ChartSourceOptionVm): void {
+    const origin = downloadOrigin(source.id);
+    if (origin) {
+      this.downloadChart.emit({ ...origin, id: source.id, label: source.label });
+      return;
+    }
+    this.importId = source.id;
+    this.importLabel = source.label;
+    this.selectSection('offline');
+  }
+
   sourceMeta(source: ChartSourceOptionVm): string {
     return `${this.language.translate(source.offline ? 'Offline' : source.category === 'base' ? 'Online' : 'Local')} · ${this.language.translate(source.kind)}`;
   }
@@ -297,7 +342,6 @@ export class ChartManagerComponent implements OnChanges {
       file,
       id,
       label,
-      ...(kind === 'mbtiles' ? { chartKind: this.importChartKind } : {}),
     });
     this.importNotice = this.language.translate('Import queued for "{label}". Track it under Jobs.', { label });
     this.selectedFiles = { ...this.selectedFiles, [kind]: undefined } as Partial<

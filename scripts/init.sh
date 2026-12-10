@@ -1036,24 +1036,12 @@ setup_chart_engine() {
     log "Directorios de charts creados en proyecto (sin /var/lib accesible)"
   fi
 
-  local gdal_missing=0
   if ! command -v gdal_translate >/dev/null 2>&1; then
     warn "gdal_translate no encontrado. Conversion raster (GeoTIFF/KAP -> MBTiles) no disponible."
-    gdal_missing=1
-  fi
-  if ! command -v ogr2ogr >/dev/null 2>&1; then
-    warn "ogr2ogr no encontrado. Conversion S-57 -> MBTiles no disponible."
-    gdal_missing=1
-  fi
-  if ! command -v tippecanoe >/dev/null 2>&1; then
-    warn "tippecanoe no encontrado. Vector tiling S-57 no disponible."
-    gdal_missing=1
-  fi
-  if [[ "$gdal_missing" -eq 1 ]]; then
-    info "Para conversiones de cartas: sudo apt-get install gdal-bin tippecanoe"
+    info "Para instalarla: sudo apt-get install gdal-bin"
     info "O pre-convierte cartas en otra maquina y usa 'npm run charts:import-mbtiles'"
   else
-    log "GDAL + tippecanoe detectados. Conversiones de cartas disponibles."
+    log "GDAL detectado. Conversion raster disponible."
   fi
 }
 

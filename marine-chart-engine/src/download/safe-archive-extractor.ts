@@ -1,5 +1,9 @@
+import fs from 'node:fs';
+import fsPromises from 'node:fs/promises';
 import path from 'node:path';
-import { ProcessRunnerService } from '../services/process-runner.service.js';
+import { Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import zlib from 'node:zlib';
 
 export interface SafeExtractOptions {
   /** Maximum number of entries allowed in the archive. */
@@ -11,61 +15,118 @@ export interface SafeExtractOptions {
 const DEFAULT_MAX_ENTRIES = 10_000;
 const DEFAULT_MAX_TOTAL_BYTES = 4 * 1024 * 1024 * 1024; // 4 GB
 
+const END_OF_DIRECTORY = 0x06054b50;
+const DIRECTORY_ENTRY = 0x02014b50;
+const LOCAL_HEADER = 0x04034b50;
+const STORED = 0;
+const DEFLATED = 8;
+
+interface ZipEntry {
+  name: string;
+  method: number;
+  encrypted: boolean;
+  compressedSize: number;
+  size: number;
+  headerOffset: number;
+}
+
 /**
  * Extracts a ZIP archive after validating it against zip-slip path traversal and
- * resource-exhaustion (entry count / total uncompressed size). Listing is done
- * with `unzip` in zipinfo mode before any file is written to disk.
+ * resource-exhaustion (entry count / total uncompressed size). The whole directory
+ * is checked before any file is written to disk.
  */
 export class SafeArchiveExtractor {
-  private readonly runner = new ProcessRunnerService();
-
   async extractZip(zipPath: string, extractDir: string, options: SafeExtractOptions = {}): Promise<void> {
     const maxEntries = options.maxEntries ?? DEFAULT_MAX_ENTRIES;
     const maxTotalBytes = options.maxTotalBytes ?? DEFAULT_MAX_TOTAL_BYTES;
-
-    const names = await this.listEntries(zipPath);
-    if (names.length > maxEntries) {
-      throw new Error(`Archive rejected: ${names.length} entries exceeds limit of ${maxEntries}`);
+    const file = await fsPromises.open(zipPath, 'r');
+    try {
+      const entries = await readDirectory(file);
+      if (entries.length > maxEntries) {
+        throw new Error(`Archive rejected: ${entries.length} entries exceeds limit of ${maxEntries}`);
+      }
+      const resolvedRoot = path.resolve(extractDir);
+      for (const entry of entries) assertSafeEntry(entry.name, resolvedRoot);
+      const totalBytes = entries.reduce((total, entry) => total + entry.size, 0);
+      if (totalBytes > maxTotalBytes) {
+        throw new Error(
+          `Archive rejected: uncompressed size ${totalBytes} bytes exceeds limit of ${maxTotalBytes} bytes`,
+        );
+      }
+      for (const entry of entries) await this.extractEntry(file, zipPath, entry, resolvedRoot);
+    } finally {
+      await file.close();
     }
+  }
 
-    const resolvedRoot = path.resolve(extractDir);
-    for (const name of names) {
-      assertSafeEntry(name, resolvedRoot);
+  private async extractEntry(file: fsPromises.FileHandle, zipPath: string, entry: ZipEntry, root: string): Promise<void> {
+    const name = entry.name.replace(/\\/g, '/');
+    const target = path.resolve(root, name);
+    if (name.endsWith('/')) {
+      await fsPromises.mkdir(target, { recursive: true });
+      return;
     }
-
-    const totalBytes = await this.totalUncompressedBytes(zipPath);
-    if (totalBytes !== null && totalBytes > maxTotalBytes) {
-      throw new Error(
-        `Archive rejected: uncompressed size ${totalBytes} bytes exceeds limit of ${maxTotalBytes} bytes`,
-      );
+    if (entry.encrypted || (entry.method !== STORED && entry.method !== DEFLATED)) {
+      throw new Error(`Unsupported archive entry: ${entry.name}`);
     }
-
-    await this.runner.run({
-      command: 'unzip',
-      args: ['-o', zipPath, '-d', extractDir],
+    await fsPromises.mkdir(path.dirname(target), { recursive: true });
+    const header = await readAt(file, entry.headerOffset, 30);
+    if (header.readUInt32LE(0) !== LOCAL_HEADER) throw new Error('Damaged ZIP archive');
+    const start = entry.headerOffset + 30 + header.readUInt16LE(26) + header.readUInt16LE(28);
+    if (entry.compressedSize === 0) {
+      await fsPromises.writeFile(target, '');
+      return;
+    }
+    let written = 0;
+    // The directory is written by whoever made the archive: never trust its size while inflating.
+    const limit = new Transform({
+      transform(chunk: Buffer, _encoding, done) {
+        written += chunk.length;
+        done(written > entry.size ? new Error(`Archive rejected: ${entry.name} is larger than declared`) : null, chunk);
+      },
     });
-  }
-
-  /** List archive entry names (one per line) using `unzip -Z1`. */
-  private async listEntries(zipPath: string): Promise<string[]> {
-    const output = await this.runner.capture({ command: 'unzip', args: ['-Z1', zipPath] });
-    return output
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0);
-  }
-
-  /** Parse total uncompressed bytes from `unzip -Zt` summary, or null if unknown. */
-  private async totalUncompressedBytes(zipPath: string): Promise<number | null> {
-    const output = await this.runner.capture({ command: 'unzip', args: ['-Zt', zipPath] });
-    const match = output.match(/(\d+)\s+bytes uncompressed/i);
-    if (!match || match[1] === undefined) {
-      return null;
-    }
-    const value = Number.parseInt(match[1], 10);
-    return Number.isFinite(value) ? value : null;
+    const source = fs.createReadStream(zipPath, { start, end: start + entry.compressedSize - 1 });
+    const output = fs.createWriteStream(target);
+    if (entry.method === DEFLATED) await pipeline(source, zlib.createInflateRaw(), limit, output);
+    else await pipeline(source, limit, output);
+    if (written !== entry.size) throw new Error(`Damaged ZIP archive: ${entry.name} is incomplete`);
   }
 }
+
+const readAt = async (file: fsPromises.FileHandle, position: number, length: number): Promise<Buffer> => {
+  const buffer = Buffer.alloc(length);
+  const { bytesRead } = await file.read(buffer, 0, length, position);
+  if (bytesRead !== length) throw new Error('Damaged ZIP archive');
+  return buffer;
+};
+
+/** The central directory. ZIP64 is not read: no chart provider in the catalogue publishes archives over 4 GB. */
+const readDirectory = async (file: fsPromises.FileHandle): Promise<ZipEntry[]> => {
+  const { size } = await file.stat();
+  const tail = await readAt(file, Math.max(0, size - 65_557), Math.min(size, 65_557));
+  let end = tail.length - 22;
+  while (end >= 0 && tail.readUInt32LE(end) !== END_OF_DIRECTORY) end -= 1;
+  if (end < 0) throw new Error('Unsupported file: it is not a ZIP archive');
+  const directorySize = tail.readUInt32LE(end + 12);
+  const directoryOffset = tail.readUInt32LE(end + 16);
+  if (directoryOffset === 0xffffffff || directoryOffset + directorySize > size) throw new Error('Damaged ZIP archive');
+  const directory = await readAt(file, directoryOffset, directorySize);
+  const entries: ZipEntry[] = [];
+  for (let offset = 0; offset + 46 <= directory.length && directory.readUInt32LE(offset) === DIRECTORY_ENTRY;) {
+    const flags = directory.readUInt16LE(offset + 8);
+    const nameLength = directory.readUInt16LE(offset + 28);
+    entries.push({
+      name: directory.toString(flags & 0x800 ? 'utf8' : 'latin1', offset + 46, offset + 46 + nameLength),
+      method: directory.readUInt16LE(offset + 10),
+      encrypted: (flags & 1) === 1,
+      compressedSize: directory.readUInt32LE(offset + 20),
+      size: directory.readUInt32LE(offset + 24),
+      headerOffset: directory.readUInt32LE(offset + 42),
+    });
+    offset += 46 + nameLength + directory.readUInt16LE(offset + 30) + directory.readUInt16LE(offset + 32);
+  }
+  return entries;
+};
 
 /**
  * Reject absolute paths, parent-directory traversal, and any entry that resolves

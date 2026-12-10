@@ -40,10 +40,13 @@ Install and start the service:
 
 ```bash
 sudo cp deploy/systemd/omi-charts.service /etc/systemd/system/omi-charts.service
+sudo cp deploy/polkit/49-omi-charts.rules /etc/polkit-1/rules.d/
 sudo systemctl daemon-reload
 sudo systemctl enable --now omi-charts
 sudo systemctl status omi-charts
 ```
+
+The polkit rule lets the UI service start `omi-charts` (and only start it) when someone picks a chart while the engine is stopped. Its `subject.user` must be the `User=` of `omi-ui.service`.
 
 The service uses:
 
@@ -100,13 +103,13 @@ curl http://localhost:8088/charts
 journalctl -u omi-charts -f
 ```
 
-If the UI shows `Chart engine offline`, start the service:
+If the chart engine is stopped, press **Start** in **Maps and layers**, or pick any chart: the UI starts it. If that fails, start the service by hand:
 
 ```bash
 sudo systemctl start omi-charts
 ```
 
-If imports fail with missing tools, install GDAL and tippecanoe on the Raspberry or perform conversions on a more powerful workstation and import the resulting MBTiles.
+S-57 charts need no extra tools. GeoTIFF and KAP need GDAL: install it on the Raspberry, or convert them on a more powerful workstation and import the resulting MBTiles.
 
 ## Security
 

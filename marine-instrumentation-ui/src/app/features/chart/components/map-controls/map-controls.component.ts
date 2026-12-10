@@ -68,6 +68,10 @@ export class MapControlsComponent {
       gebco: 'GBC',
       'noaa-wms': 'NOA',
       'ihm-enc-wms': 'IHM',
+      'kartverket-charts': 'NOR',
+      'traficom-charts': 'FIN',
+      'bsh-charts': 'GER',
+      'chs-nonna': 'CAN',
       'emodnet-bathymetry': 'EMO',
       'ria-vigo-bathymetry': 'RIA',
     };

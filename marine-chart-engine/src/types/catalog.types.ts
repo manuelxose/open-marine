@@ -46,7 +46,8 @@ export interface RemoteChartEntry {
   label: string;
   description?: string;
   scale?: number;
-  bounds: [number, number, number, number]; // [minLon, minLat, maxLon, maxLat]
+  /** [minLon, minLat, maxLon, maxLat]. Inland catalogues do not publish it. */
+  bounds?: [number, number, number, number];
   minZoom?: number;
   maxZoom?: number;
   format: 's57' | 'mbtiles' | 'geotiff' | 'wms-layer' | 'xyz-tiles';

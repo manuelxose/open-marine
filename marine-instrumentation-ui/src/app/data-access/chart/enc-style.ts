@@ -48,6 +48,8 @@ export interface EncCell {
   /** VALDCO values present in the cell, ascending. */
   contours?: number[];
   bounds?: [number, number, number, number];
+  /** Last zoom with tiles of its own: MapLibre enlarges them beyond it. */
+  maxZoom?: number;
 }
 
 /** MapLibre zoom at which the display scale equals 1:scale (latitude ignored). */
@@ -337,7 +339,7 @@ export function buildEncCellsStyle(
       type: 'vector',
       tiles: [cell.tileUrl],
       minzoom: 4,
-      maxzoom: 16,
+      maxzoom: cell.maxZoom ?? 16,
       attribution: 'ENC, not for navigation',
       ...(cell.bounds ? { bounds: cell.bounds } : {}),
     };

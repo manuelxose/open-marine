@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { RemoteChartEntry } from '../types/catalog.types.js';
-import type { EncCellInfo } from './chart-import.service.js';
+import type { EncCellInfo } from '../s57/s57-cell.js';
 
 export interface EncManifestSummary {
   chartId: string;

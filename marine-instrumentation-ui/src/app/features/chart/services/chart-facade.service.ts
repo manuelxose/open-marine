@@ -9,6 +9,7 @@ import {
   debounceTime,
   distinctUntilChanged,
   firstValueFrom,
+  from,
   map,
   of,
   scan,
@@ -22,12 +23,11 @@ import { AisStoreService } from '../../../state/ais/ais-store.service';
 import { SignalKClientService } from '../../../data-access/signalk/signalk-client.service';
 import {
   DEFAULT_CHART_SOURCE_ID,
+  resolveChartSource,
   CHART_SOURCES,
-  BATHYMETRY_CHART_SOURCE_ID,
-  GEBCO_CHART_SOURCE_ID,
+  EMODNET_CHART_SOURCE_ID,
   IHM_WMS_CHART_SOURCE_ID,
   NAUTICAL_CHART_SOURCE_ID,
-  NOAA_WMS_CHART_SOURCE_ID,
   NAUTICAL_RASTER_STYLE,
   buildIhmWmsStyle,
   buildEngineChartStyle,
@@ -35,7 +35,7 @@ import {
   bindChartEngineUrl,
   encCellsFor,
 } from '../../../data-access/chart/chart-sources';
-import type { PackageManifest } from '../../../data-access/chart/chart-remote-catalog.service';
+import type { ChartDownloadRequest, PackageManifest } from '../../../data-access/chart/chart-remote-catalog.service';
 import { ChartRemoteCatalogService } from '../../../data-access/chart/chart-remote-catalog.service';
 import { APP_ENVIRONMENT } from '../../../core/config/app-environment.token';
 import { PreferencesService } from '../../../core/preferences/preferences.service';
@@ -135,20 +135,6 @@ const buildWindUpdate = (
     source,
   };
 };
-const BUILT_IN_BASE_SOURCE_IDS = new Set([
-  DEFAULT_CHART_SOURCE_ID,
-  'satellite',
-  NAUTICAL_CHART_SOURCE_ID,
-  GEBCO_CHART_SOURCE_ID,
-  NOAA_WMS_CHART_SOURCE_ID,
-  IHM_WMS_CHART_SOURCE_ID,
-]);
-const ENGINE_REQUIRED_SOURCE_IDS = new Set([
-  NAUTICAL_CHART_SOURCE_ID,
-  GEBCO_CHART_SOURCE_ID,
-  NOAA_WMS_CHART_SOURCE_ID,
-  IHM_WMS_CHART_SOURCE_ID,
-]);
 
 const parseChartBounds = (value?: string): [number, number, number, number] | undefined => {
   if (!value) return undefined;
@@ -156,28 +142,6 @@ const parseChartBounds = (value?: string): [number, number, number, number] | un
   return values.length === 4 && values.every(Number.isFinite)
     ? values as [number, number, number, number]
     : undefined;
-};
-
-const sourceProviderAvailable = (
-  sourceId: string,
-  diagnostics: {
-    xyzProviders: Array<{ id: string; available: boolean }>;
-    wmsProviders: Array<{ id: string; available: boolean }>;
-  } | null,
-): boolean => {
-  if (!diagnostics) return true;
-  const providerIds: Record<string, string[]> = {
-    [NAUTICAL_CHART_SOURCE_ID]: ['openseamap'],
-    [GEBCO_CHART_SOURCE_ID]: ['gebco'],
-    [NOAA_WMS_CHART_SOURCE_ID]: ['noaa-wms'],
-    [IHM_WMS_CHART_SOURCE_ID]: ['ihm-enc-wmts'],
-    'emodnet-bathymetry': ['emodnet-bathymetry'],
-  };
-  const expected = providerIds[sourceId];
-  if (!expected) return true;
-  const providers = [...diagnostics.xyzProviders, ...diagnostics.wmsProviders]
-    .filter((provider) => expected.includes(provider.id));
-  return providers.length === 0 || providers.some((provider) => provider.available);
 };
 
 const DEFAULT_BASE_SOURCE: ChartSourceConfig = {
@@ -313,6 +277,7 @@ export class ChartFacadeService {
   private readonly environment = inject(APP_ENVIRONMENT);
   private readonly preferences = inject(PreferencesService);
   private readonly zone = inject(NgZone);
+  private sourceRequest = 0;
   private readonly _orientation$ = new BehaviorSubject<MapOrientation>('north-up');
   readonly orientation$ = this._orientation$.asObservable();
   // Live map zoom, fed by the engine. Drives the minimum on-screen length of
@@ -335,9 +300,15 @@ export class ChartFacadeService {
     ).subscribe(() => void this.refreshEncStyle());
 
     const selectedSource = this.preferences.snapshot.chart.mapSourceId;
-    if (!selectedSource.startsWith('package:')) return;
+    if (!selectedSource.startsWith('package:')) {
+      // Local charts, and online ones served by the engine, show again after a reload once it runs.
+      if (!this.buildStaticSource(selectedSource) || resolveChartSource(selectedSource).needsEngine) {
+        void this.selectChartSource(selectedSource);
+      }
+      return;
+    }
     const packageId = selectedSource.slice('package:'.length);
-    this.packageCatalog.listPackages().subscribe({
+    from(this.chartCatalog.ensureOnline()).pipe(switchMap(() => this.packageCatalog.listPackages())).subscribe({
       next: (packages) => {
         const manifest = packages.find((candidate) => candidate.id === packageId);
         if (manifest) void this.selectChartPackage(manifest);
@@ -602,9 +573,8 @@ export class ChartFacadeService {
     status: this.chartCatalog.status$,
     message: this.chartCatalog.message$,
     position: this.positionValue$,
-    diagnostics: this.chartCatalog.diagnostics$,
   }).pipe(
-    map(({ charts, jobs, online, status, message, position, diagnostics }) => ({
+    map(({ charts, jobs, online, status, message, position }) => ({
       online,
       status,
       message,
@@ -614,10 +584,11 @@ export class ChartFacadeService {
         status: job.status,
         chartId: job.chartId,
         label: job.label,
+        ...(job.progress ? { progress: job.progress } : {}),
         ...(job.error ? { error: job.error } : {}),
       })),
       baseSources: [
-        ...CHART_SOURCES.filter((source) => BUILT_IN_BASE_SOURCE_IDS.has(source.id)).map(
+        ...CHART_SOURCES.map(
           (source) => {
             const longitude = position?.longitude ?? DEFAULT_CENTER.lon;
             const latitude = position?.latitude ?? DEFAULT_CENTER.lat;
@@ -627,56 +598,26 @@ export class ChartFacadeService {
               longitude <= source.bounds[2] &&
               latitude <= source.bounds[3]
             );
-            const providerAvailable =
-              (source.available ?? true) &&
-              (!ENGINE_REQUIRED_SOURCE_IDS.has(source.id) || online) &&
-              sourceProviderAvailable(source.id, diagnostics);
-            const available = providerAvailable && inCoverage;
+            const engineReady = online || !source.needsEngine;
             return {
           id: source.id,
           label: source.label,
           kind: source.kind,
           ...(source.description ? { description: source.description } : {}),
           ...(source.bounds ? { bounds: source.bounds } : {}),
-          available,
-          availability: (available
-            ? 'available'
-            : !inCoverage ? 'out-of-coverage' : 'unavailable') as 'available' | 'unavailable' | 'out-of-coverage',
-          ...(!inCoverage ? { reason: 'Current position is outside this regional source coverage.' } : {}),
-          ...(!online && ENGINE_REQUIRED_SOURCE_IDS.has(source.id)
-            ? { reason: 'Local chart engine is offline.' }
-            : !sourceProviderAvailable(source.id, diagnostics)
-              ? { reason: 'Provider is unavailable. Retry diagnostics later.' }
-            : {}),
+          available: engineReady && inCoverage,
+          availability: !inCoverage ? 'out-of-coverage' as const : engineReady ? 'available' as const : 'needs-engine' as const,
+          ...(!inCoverage
+            ? { reason: 'Your position is outside its coverage. Pick it and the map moves there.' }
+            : !engineReady ? { reason: 'Pick it and the chart server starts by itself.' } : {}),
           local: false,
           offline: false,
           category: 'base' as const,
         };
           }),
-        ...charts
-          .filter((chart) => chart.id === 'emodnet-bathymetry')
-          .map((chart) => ({
-            id: chart.id,
-            label: chart.label,
-            kind: chart.kind,
-            ...(chart.description ? { description: chart.description } : {}),
-            ...(chart.attribution ? { attribution: chart.attribution } : {}),
-            ...(chart.minZoom !== undefined ? { minZoom: chart.minZoom } : {}),
-            ...(chart.maxZoom !== undefined ? { maxZoom: chart.maxZoom } : {}),
-            available: chart.available && online && sourceProviderAvailable(chart.id, diagnostics),
-            availability: (chart.available && online && sourceProviderAvailable(chart.id, diagnostics) ? 'available' : 'unavailable') as 'available' | 'unavailable',
-            ...(!online
-              ? { reason: 'Local chart engine is offline.' }
-              : !sourceProviderAvailable(chart.id, diagnostics)
-                ? { reason: 'Provider is unavailable. Retry diagnostics later.' }
-                : {}),
-            local: false,
-            offline: false,
-            category: 'base' as const,
-          })),
       ],
       localSources: charts
-        .filter((chart) => chart.id !== 'emodnet-bathymetry')
+        .filter((chart) => chart.id !== EMODNET_CHART_SOURCE_ID)
         .map((chart) => {
           const bounds = parseChartBounds(chart.metadata?.['bounds']);
           const minZoom = chart.minZoom ?? Number(chart.metadata?.['minzoom']);
@@ -691,10 +632,10 @@ export class ChartFacadeService {
           ...(Number.isFinite(maxZoom) ? { maxZoom } : {}),
           ...(chart.attribution ? { attribution: chart.attribution } : {}),
           available: chart.available && online,
-          availability: (chart.available && online ? 'available' : 'unavailable') as 'available' | 'unavailable',
+          availability: !chart.available ? 'missing-tiles' as const : online ? 'available' as const : 'needs-engine' as const,
           ...(!chart.available
-            ? { reason: chart.id === 'ria-vigo-bathymetry' ? 'Ría de Vigo package is incomplete or needs a legal import.' : 'Chart tiles are not registered.' }
-            : !online ? { reason: 'Local chart engine is offline.' } : {}),
+            ? { reason: chart.id === 'ria-vigo-bathymetry' ? 'Ría de Vigo package is incomplete or needs a legal import.' : 'The file of this chart is missing.' }
+            : !online ? { reason: 'Pick it and the chart server starts by itself.' } : {}),
           local: true,
           offline: true,
           category: 'local' as const,
@@ -1719,12 +1660,19 @@ export class ChartFacadeService {
     void this.refreshEncStyle();
   }
 
-  async selectChartSource(sourceId: string): Promise<void> {
+  /** Shows a chart, starting the chart engine first if it needs it. False keeps the current one. */
+  async selectChartSource(sourceId: string): Promise<boolean> {
+    const request = ++this.sourceRequest;
     const builtIn = this.buildStaticSource(sourceId);
+    if (!builtIn || resolveChartSource(sourceId).needsEngine) {
+      const online = await this.chartCatalog.ensureOnline();
+      // Starting takes seconds: another chart picked meanwhile wins.
+      if (!online || request !== this.sourceRequest) return false;
+    }
     if (builtIn) {
       this._baseSource$.next(builtIn);
       this.preferences.setMapSourceId(sourceId);
-      return;
+      return true;
     }
 
     const charts = await firstValueFrom(this.chartCatalog.charts$);
@@ -1733,14 +1681,16 @@ export class ChartFacadeService {
       this.recordMapError(this.language.translate('Chart source is not available: {source}', { source: sourceId }), sourceId);
       this._baseSource$.next(DEFAULT_BASE_SOURCE);
       this.preferences.setMapSourceId(DEFAULT_CHART_SOURCE_ID);
-      return;
+      return false;
     }
 
     this._baseSource$.next(this.buildEngineSource(chart, charts));
     this.preferences.setMapSourceId(sourceId);
+    return true;
   }
 
   async selectChartPackage(manifest: PackageManifest): Promise<void> {
+    this.sourceRequest += 1;
     const charts = await firstValueFrom(this.chartCatalog.charts$);
     const hasReadyChart = manifest.layers.some((layer) =>
       layer.state === 'ready'
@@ -1781,7 +1731,6 @@ export class ChartFacadeService {
       file: request.file,
       id: request.id,
       label: request.label,
-      ...(request.chartKind ? { chartKind: request.chartKind } : {}),
     });
   }
 
@@ -1789,8 +1738,16 @@ export class ChartFacadeService {
     this.chartCatalog.deleteChart(chartId);
   }
 
+  downloadChart(request: ChartDownloadRequest): void {
+    this.chartCatalog.downloadChart(request);
+  }
+
   refreshChartCatalog(): void {
-    this.chartCatalog.refresh();
+    void this.chartCatalog.refresh();
+  }
+
+  startChartEngine(): void {
+    void this.chartCatalog.startEngine();
   }
 
   recordMapError(message: string, sourceId?: string): void {
@@ -1923,33 +1880,13 @@ export class ChartFacadeService {
         style: bindChartEngineUrl(NAUTICAL_RASTER_STYLE, this.environment.chartEngineApiUrl),
       };
     }
-    if (sourceId === GEBCO_CHART_SOURCE_ID) {
-      const source = CHART_SOURCES.find((s) => s.id === GEBCO_CHART_SOURCE_ID);
-      return source?.style
-        ? { id: source.id, style: bindChartEngineUrl(source.style, this.environment.chartEngineApiUrl) }
-        : null;
-    }
-    if (sourceId === NOAA_WMS_CHART_SOURCE_ID) {
-      const source = CHART_SOURCES.find((s) => s.id === NOAA_WMS_CHART_SOURCE_ID);
-      return source?.style
-        ? { id: source.id, style: bindChartEngineUrl(source.style, this.environment.chartEngineApiUrl) }
-        : null;
-    }
     if (sourceId === IHM_WMS_CHART_SOURCE_ID) {
       return {
         id: IHM_WMS_CHART_SOURCE_ID,
         style: buildIhmWmsStyle(this.environment.chartEngineApiUrl),
       };
     }
-    if (sourceId === BATHYMETRY_CHART_SOURCE_ID) {
-      const source = CHART_SOURCES.find((s) => s.id === BATHYMETRY_CHART_SOURCE_ID);
-      return source?.style
-        ? { id: source.id, style: bindChartEngineUrl(source.style, this.environment.chartEngineApiUrl) }
-        : null;
-    }
-    const source = CHART_SOURCES.find(
-      (candidate) => candidate.id === sourceId && BUILT_IN_BASE_SOURCE_IDS.has(candidate.id),
-    );
+    const source = CHART_SOURCES.find((candidate) => candidate.id === sourceId);
     return source?.style
       ? { id: source.id, style: bindChartEngineUrl(source.style, this.environment.chartEngineApiUrl) }
       : null;

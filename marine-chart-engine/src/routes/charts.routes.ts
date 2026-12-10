@@ -58,6 +58,11 @@ export const createChartsRouter = (
     }
   });
 
+  // Every download and import since the engine started, newest first.
+  router.get('/jobs', (_req, res) => {
+    res.json({ jobs: jobs.list() });
+  });
+
   router.get('/jobs/:jobId', (req, res) => {
     const job = jobs.get(req.params['jobId'] ?? '');
     if (!job) {
@@ -195,17 +200,12 @@ const enqueueImport = (
 
   const chartId = readFormString(req.body, 'id');
   const label = readFormString(req.body, 'label');
-  const chartKind: Extract<ChartKind, 'raster' | 'vector'> =
-    kind === 'mbtiles'
-      ? readChartKind(req.body)
-      : kind === 'raster'
-        ? 'raster'
-        : 'vector';
   const sourceFile = path.resolve(file.path);
   const request = {
     id: chartId,
     label,
-    kind: chartKind,
+    // For MBTiles the importer reads it from the file.
+    kind: kind === 's57' ? 'vector' as const : 'raster' as const,
     sourceFile,
     description: readOptionalFormString(req.body, 'description'),
     attribution: readOptionalFormString(req.body, 'attribution'),
@@ -257,12 +257,4 @@ const readOptionalFormNumber = (body: unknown, key: string): number | undefined 
 const readOptionalFormBoolean = (body: unknown, key: string): boolean => {
   const value = readOptionalFormString(body, key);
   return value === 'true' || value === '1' || value === 'yes';
-};
-
-const readChartKind = (body: unknown): Extract<ChartKind, 'raster' | 'vector'> => {
-  const value = readFormString(body, 'kind');
-  if (value !== 'raster' && value !== 'vector') {
-    throw new Error('kind must be raster or vector');
-  }
-  return value;
 };

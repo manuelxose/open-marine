@@ -2,9 +2,8 @@ import { Router } from 'express';
 import { ChartSourceCatalog } from '../catalog/chart-source-catalog.js';
 import { RemoteChartCatalogService } from '../services/remote-chart-catalog.service.js';
 import type { DownloadManager } from '../download/download-manager.js';
-import { DownloadStateService, deriveRemoteChartStatus } from '../services/download-state.service.js';
+import { deriveRemoteChartStatus } from '../services/download-state.service.js';
 import { estimateAreaDownload, DEFAULT_MAX_TILES, DEFAULT_MAX_ZOOM } from '../services/download-estimate.js';
-import { config } from '../config.js';
 import type { AreaSearchService } from '../services/area-search.service.js';
 import type { PackagePlannerService } from '../services/package-planner.service.js';
 import type { ChartPackageService } from '../services/chart-package.service.js';
@@ -33,7 +32,6 @@ export const createCatalogRouter = (
   const router = Router();
   const catalog = new ChartSourceCatalog();
   const remoteCatalog = new RemoteChartCatalogService();
-  const downloadState = new DownloadStateService(config.localDownloadsFile);
   router.post('/areas/search', async (req, res, next) => {
     try {
       const body = req.body as Record<string, unknown>;
@@ -167,6 +165,7 @@ export const createCatalogRouter = (
       kind: p.kind,
       availability: p.availability,
       attribution: p.attribution,
+      license: p.license,
       minZoom: p.minZoom,
       maxZoom: p.maxZoom,
       enabled: p.enabled,
@@ -195,7 +194,7 @@ export const createCatalogRouter = (
       const bbox = parseBBoxQuery(req.query['bbox']);
       const charts = await remoteCatalog.listCharts(providerId, bbox ? { bbox } : undefined);
 
-      const recordByChartId = new Map(downloadState.list().map((record) => [record.chartId, record]));
+      const recordByChartId = downloadManager.records();
       const enriched = charts.map((entry) => ({
         ...entry,
         status: deriveRemoteChartStatus(recordByChartId.get(entry.id) ?? null, {
@@ -217,7 +216,7 @@ export const createCatalogRouter = (
       const body = req.body as Record<string, unknown>;
       const providerId = readString(body, 'providerId');
       const chartId = readString(body, 'chartId');
-      const id = readString(body, 'id');
+      const id = readChartId(body);
       const label = readString(body, 'label');
 
       const charts = await remoteCatalog.listCharts(providerId);
@@ -231,24 +230,15 @@ export const createCatalogRouter = (
         return;
       }
 
-      if (entry.format === 's57') {
-        const job = downloadManager.enqueueEncDownload(
-          {
-            providerId,
-            chartId,
-            downloadUrl: entry.downloadUrl,
-            id,
-            label,
-            ...optional(body, 'expectedSha256'),
-            ...optional(body, 'description'),
-          },
-          {
-            bounds: entry.bounds,
-            ...(typeof entry.sizeBytes === 'number' ? { sizeBytes: entry.sizeBytes } : {}),
-            ...(entry.lastUpdated ? { remoteLastUpdated: entry.lastUpdated } : {}),
-          },
-        );
-        res.status(202).json(job);
+      if (entry.format === 's57' || entry.format === 'mbtiles') {
+        res.status(202).json(downloadManager.enqueueChartDownload({
+          entry,
+          id,
+          label,
+          attribution: catalog.get(providerId)?.attribution ?? providerId,
+          ...optional(body, 'expectedSha256'),
+          ...optional(body, 'description'),
+        }));
         return;
       }
 
@@ -278,7 +268,7 @@ export const createCatalogRouter = (
   router.post('/download/area', async (req, res, next) => {
     try {
       const body = req.body as Record<string, unknown>;
-      const id = readString(body, 'id');
+      const id = readChartId(body);
       const label = readString(body, 'label');
       const providerId = readString(body, 'providerId');
       const bbox = readBBox(body, 'bbox');
@@ -311,6 +301,7 @@ export const createCatalogRouter = (
         bbox,
         minZoom,
         maxZoom,
+        attribution: provider.attribution,
         ...optional(body, 'description'),
         ...optional(body, 'attribution'),
         ...optional(body, 'layers'),
@@ -348,7 +339,7 @@ const isDownloadable = (
   availability: 'online' | 'offline-capable' | 'subscription' | 'manual-import',
 ): boolean => {
   if (availability !== 'offline-capable') return false;
-  if (entry.format === 's57') {
+  if (entry.format === 's57' || entry.format === 'mbtiles') {
     return Boolean(entry.downloadUrl);
   }
   return true;
@@ -385,6 +376,13 @@ const readString = (body: Record<string, unknown>, key: string): string => {
 const readOptionalString = (body: Record<string, unknown>, key: string): string | undefined => {
   const value = body[key];
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
+};
+
+/** It becomes a file name. */
+const readChartId = (body: Record<string, unknown>): string => {
+  const id = readString(body, 'id');
+  if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(id)) throw new Error('Chart id must be lowercase kebab-case and 2-63 characters long');
+  return id;
 };
 
 /** Build a spreadable object that only includes the key when present. */

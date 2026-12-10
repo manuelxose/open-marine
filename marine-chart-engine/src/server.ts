@@ -147,7 +147,7 @@ const downloadState = new DownloadStateService(config.localDownloadsFile);
 const downloadManager = new DownloadManager(
   jobs,
   registry,
-  mbtiles,
+  importer,
   tileCache,
   xyzProxy,
   wmsProxy,
@@ -199,6 +199,26 @@ xyzProxy.registerProvider({
   attribution: '&copy; Instituto Hidrográfico de la Marina (IHM) — not valid for official navigation',
 });
 
+xyzProxy.registerProvider({
+  id: 'kartverket-charts',
+  tileUrlTemplate: 'https://cache.kartverket.no/v1/wmts/1.0.0/sjokartraster/default/webmercator/{z}/{y}/{x}.png',
+  minZoom: 0,
+  maxZoom: 18,
+  attribution: '&copy; Kartverket',
+});
+for (const { id, layer } of [
+  { id: 'traficom-coastal', layer: 'Rannikkokartat' },
+  { id: 'traficom-series', layer: 'Merikarttasarjat' },
+]) {
+  xyzProxy.registerProvider({
+    id,
+    tileUrlTemplate: `https://julkinen.traficom.fi/rasteripalvelu/wmts/rest/Traficom:${layer}%20public/default/WGS84_Pseudo-Mercator/WGS84_Pseudo-Mercator:{z}/{y}/{x}?format=image/png`,
+    minZoom: 5,
+    maxZoom: 15,
+    attribution: 'Source: Traficom. Not for navigational use.',
+  });
+}
+
 // Register optional OpenWeatherMap atmospheric overlays only when a key is configured.
 if (config.owmApiKey) {
   for (const provider of [
@@ -234,8 +254,8 @@ wmsProxy.registerProvider({
 
 wmsProxy.registerProvider({
   id: 'noaa-wms',
-  baseUrl: 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/NOAAChartDisplay/MapServer/export',
-  layers: '0',
+  baseUrl: 'https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/NOAAChartDisplay/MapServer/exts/MaritimeChartService/WMSServer',
+  layers: '0,1,2,3,4,5,6,7',
   format: 'image/png',
   transparent: true,
   srs: 'EPSG:3857',
@@ -243,7 +263,7 @@ wmsProxy.registerProvider({
   minZoom: 0,
   maxZoom: 18,
   attribution: 'NOAA Office of Coast Survey',
-  additionalParams: { dpi: '96', f: 'image' },
+  cacheVersion: 'wms', // the former endpoint answered blank images, kept in the cache
 });
 
 wmsProxy.registerProvider({
@@ -257,6 +277,34 @@ wmsProxy.registerProvider({
   minZoom: 0,
   maxZoom: 18,
   attribution: 'Imagery reproduced from the GEBCO Compilation / GEBCO Grid',
+});
+
+for (const part of ['SkinOfTheEarth', 'Hydrography', 'AidsAndServices']) {
+  wmsProxy.registerProvider({
+    id: `bsh-${part.toLowerCase()}`,
+    baseUrl: `https://gdi.bsh.de/mapservice_gs/NAUTHIS_${part}/ows`,
+    layers: '1_Overview,2_General,3_Coastal,4_Approach,5_Harbour,6_Berthing',
+    format: 'image/png',
+    transparent: true,
+    srs: 'EPSG:3857',
+    version: '1.3.0',
+    minZoom: 5,
+    maxZoom: 18,
+    attribution: '&copy; BSH. Not for navigational use.',
+  });
+}
+
+wmsProxy.registerProvider({
+  id: 'chs-nonna',
+  baseUrl: 'https://nonna-geoserver.data.chs-shc.ca/geoserver/wms',
+  layers: 'nonna:NONNA 100,nonna:NONNA 10',
+  format: 'image/png',
+  transparent: true,
+  srs: 'EPSG:3857',
+  version: '1.3.0',
+  minZoom: 0,
+  maxZoom: 18,
+  attribution: 'Canadian Hydrographic Service (NONNA). Not for navigational use.',
 });
 
 // Routes

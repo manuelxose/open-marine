@@ -20,6 +20,17 @@
       }
     </div>
 
+    @if (vm && !vm.chartEngineOnline) {
+      <div class="banner banner--warn" role="status">
+        <app-icon name="warning" [size]="16" />
+        <span>{{ vm.chartEngineMessage | translate }}</span>
+        <span class="mfd-spacer"></span>
+        <button type="button" class="mfd-btn mfd-btn--primary" [disabled]="vm.chartEngineStatus === 'starting'" (click)="startEngine.emit()">
+          {{ 'Start' | translate }}
+        </button>
+      </div>
+    }
+
         <div class="cm-content">
           @switch (section()) {
             <!-- ACTIVE -->
@@ -61,6 +72,12 @@
                 <p class="pane__hint">
                   {{ 'Installed charts, legal downloads and local imports. Remote providers only use their normal runtime cache.' | translate }}
                 </p>
+                <app-chart-downloads
+                  [viewBounds]="viewBounds"
+                  [jobs]="vm?.chartJobs ?? []"
+                  (viewCoverage)="viewCoverage.emit($event)"
+                  (openChart)="openLocalChart($event)"
+                />
                 <app-chart-source-catalog
                   [selectedGeometry]="selectedPackageGeometry"
                   (requestAreaSelection)="requestAreaSelection.emit($event)"
@@ -69,15 +86,8 @@
                   (packageChanged)="refreshCatalog.emit()"
                   (selectPackage)="selectPackage.emit($event)"
                 />
-                <app-noaa-enc-cells [viewBounds]="viewBounds" (installed)="refreshCatalog.emit()" />
                 <h3 class="mfd-section">{{ 'Import a legal local chart' | translate }}</h3>
                 <p class="pane__hint">{{ 'Upload legal local chart data to the chart engine.' | translate }}</p>
-                @if (!vm?.chartEngineOnline) {
-                  <div class="banner banner--warn">
-                    <app-icon name="warning" [size]="16" />
-                    <span>{{ 'The chart engine is offline. Start it to enable imports.' | translate }}</span>
-                  </div>
-                }
                 <div class="import-meta">
                   <label class="mfd-label">
                     {{ 'Chart label' | translate }}
@@ -96,16 +106,6 @@
                       (input)="importId = $any($event.target).value"
                       placeholder="rias-baixas-raster"
                     />
-                  </label>
-                  <label class="mfd-label">
-                    {{ 'MBTiles type' | translate }}
-                    <select class="mfd-field"
-                      [value]="importChartKind"
-                      (change)="importChartKind = $any($event.target).value"
-                    >
-                      <option value="raster">Raster</option>
-                      <option value="vector">{{ 'Vector ENC' | translate }}</option>
-                    </select>
                   </label>
                 </div>
                 <div class="import-rows">
@@ -155,15 +155,16 @@
                   <div class="pane__hint">{{ 'No import jobs yet.' | translate }}</div>
                 }
                 <div class="jobs">
-                  @for (job of vm?.chartJobs ?? []; track job) {
+                  @for (job of vm?.chartJobs ?? []; track job.id) {
+                    @let stage = jobStage(job);
                     <article class="job" [class.is-failed]="job.status === 'failed'">
                       <div class="job__head">
                         <strong>{{ job.label }}</strong>
-                        <span class="badge" [class]="'badge-' + job.status">{{ job.status | translate }}</span>
+                        <span class="badge" [class]="'badge-' + job.status">{{ stage.key | translate: stage.params }}</span>
                       </div>
-                      <small>{{ job.kind }} · {{ job.chartId }}</small>
+                      <small>{{ job.chartId }}</small>
                       @if (job.error) {
-                        <small class="err">{{ job.error }}</small>
+                        <small class="err">{{ job.error | translate }}</small>
                       }
                     </article>
                   }
@@ -172,18 +173,12 @@
             }
             @case ('diagnostics') {
               <section class="pane">
-                <div
-                  class="banner"
-                  [class.banner--ok]="vm?.chartEngineOnline"
-                  [class.banner--warn]="!vm?.chartEngineOnline"
-                >
-                  <app-icon [name]="vm?.chartEngineOnline ? 'check' : 'warning'" [size]="16" />
-                  <span>{{
-                    vm?.chartEngineOnline
-                      ? ('Chart engine online' | translate)
-                      : (vm?.chartEngineMessage | translate) || ('Chart engine offline' | translate)
-                  }}</span>
-                </div>
+                @if (vm?.chartEngineOnline) {
+                  <div class="banner banner--ok">
+                    <app-icon name="check" [size]="16" />
+                    <span>{{ 'Chart engine online' | translate }}</span>
+                  </div>
+                }
                 @if (diagnosticsLoading()) {
                   <div class="banner banner--warn">{{ 'Loading provider diagnostics…' | translate }}</div>
                 }
@@ -346,8 +341,8 @@
       type="button"
       class="source__main"
       [attr.aria-pressed]="vm?.sourceId === source.id"
-      [disabled]="!source.available"
-      (click)="selectSource.emit(source.id)"
+      [disabled]="source.availability === 'missing-tiles'"
+      (click)="selectSource.emit(source)"
     >
       <span class="source__mark" aria-hidden="true">
         @if (vm?.sourceId === source.id) {
@@ -363,7 +358,10 @@
           }
         </small>
         @if (!source.available) {
-          <small class="err">{{ (source.reason | translate) || ('Unavailable' | translate) }}</small>
+          <small [class.err]="source.availability === 'missing-tiles'">{{ source.reason | translate }}</small>
+          @if (jobFor(source)?.error; as error) {
+            <small class="err">{{ error | translate }}</small>
+          }
         } @else if (source.description) {
           <small>{{ source.description | translate }}</small>
         }
@@ -371,6 +369,17 @@
     </button>
     @if (source.bounds) {
       <button type="button" class="mfd-btn mfd-btn--quiet" (click)="viewCoverage.emit(source.bounds)">{{ 'View coverage' | translate }}</button>
+    }
+    @if (source.availability === 'missing-tiles') {
+      @let job = jobFor(source);
+      <button type="button" class="mfd-btn" [disabled]="isJobActive(job)" (click)="restore(source)">
+        @if (job && isJobActive(job)) {
+          @let stage = jobStage(job);
+          {{ stage.key | translate: stage.params }}
+        } @else {
+          {{ (canDownload(source) ? 'chart.downloads.download' : 'Import') | translate }}
+        }
+      </button>
     }
     @if (local) {
       <button

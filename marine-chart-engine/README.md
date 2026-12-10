@@ -115,7 +115,6 @@ Import endpoints accept multipart form data with a `file` field plus:
 ```txt
 id=<lowercase-kebab-id>
 label=<display name>
-kind=raster|vector   # MBTiles only
 ```
 
 Jobs are in-memory and report `queued`, `running`, `completed`, or `failed`. The imported chart catalog is persisted in `registry.local.json`, which is ignored by Git and should live under the configured persistent chart directory.
@@ -161,20 +160,13 @@ npm run charts:convert-raster -- --input C:\charts\source.tif --output C:\charts
 
 ## S-57 Open ENC Conversion
 
-Only unencrypted, legal S-57 `.000` files are supported. Conversion requires:
+Only unencrypted, legal S-57 is supported: a `.000` file, or a ZIP or folder with one or more cells and
+their updates. The engine converts it itself, in a separate process, without external tools.
+
+Main layers (`src/s57/s57-layers.ts` is the source):
 
 ```txt
-ogrinfo, ogr2ogr   (GDAL; ogrinfo lists the cell's classes so absent ones are skipped)
-tippecanoe
-```
-
-Verified end to end with NOAA cell US5LGBCF (edition 2, updates .001–.005) using Debian trixie's
-`gdal-bin` 3.10 and `tippecanoe` 2.53.
-
-Layer mapping (`S57_LAYER_MAP` in `src/services/chart-import.service.ts` is the source):
-
-```txt
-DEPARE -> depth_areas            DEPCNT -> depth_contours         SOUNDG -> soundings
+DEPARE/DRGARE/UNSARE -> depth_areas  DEPCNT -> depth_contours         SOUNDG -> soundings
 BOY* (LAT, CAR, SAW, SPP, ISD, INB) -> buoys
 BCN* (LAT, CAR, ISD, SAW, SPP)  -> beacons
 DAYMAR/TOPMAR -> daymarks        FOGSIG/RADSTA -> signals         LIGHTS -> lights
@@ -198,10 +190,8 @@ to the MBTiles `metadata` table, served with the chart list: `enc_compilation_sc
 overzoom) and `enc_depth_contours`, the cell's VALDCO values (the safety contour is the shallowest of
 them at or deeper than the mariner's safety depth). Cells imported earlier need a re-import for both.
 
-Dry run:
-
 ```bash
-npm run charts:convert-s57 -- --input C:\charts\US5EXAMPLE.000 --output C:\charts\example-enc.mbtiles --dry-run
+npm run charts:convert-s57 -- --input C:\charts\US5EXAMPLE.000 --output C:\charts\example-enc.mbtiles
 ```
 
 ## Bathymetry and environmental data

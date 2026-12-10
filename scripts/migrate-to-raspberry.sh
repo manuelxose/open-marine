@@ -382,6 +382,8 @@ if [[ -d "$PROJECT_ROOT/deploy/systemd" ]]; then
           echo \"Servicio instalado: \$svc_name\"
         fi
       done
+      # Lets the UI start the chart engine without a password.
+      sudo cp deploy/polkit/49-omi-charts.rules /etc/polkit-1/rules.d/
     fi
   " || warn "No se pudieron instalar servicios systemd (puede requerir sudo)."
 fi

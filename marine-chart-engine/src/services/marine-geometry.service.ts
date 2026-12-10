@@ -216,7 +216,8 @@ export class MarineGeometryService {
           ...properties,
           featureType,
           chartId,
-          unsafe: shallowestDepth !== null && shallowestDepth <= safetyDepthM,
+          // Water of unknown depth (unsurveyed areas) is never shown as safe.
+          unsafe: shallowestDepth === null ? featureType === 'depthArea' : shallowestDepth <= safetyDepthM,
           shallowestDepth,
           deepestDepth: firstFinite(properties, ['drval2']),
           contourDepth: firstFinite(properties, ['valdco']),

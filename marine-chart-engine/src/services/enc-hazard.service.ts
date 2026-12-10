@@ -161,11 +161,11 @@ export class EncHazardService {
   }
 }
 
-// Land always; a wreck/rock/obstruction unless charted deeper than the safety depth (S-52 isolated danger);
-// anything else whose least depth is at or above the safety depth.
+// Land always; a wreck/rock/obstruction, or an area of water, unless charted deeper than the safety depth
+// (S-52 isolated danger, and unsurveyed areas, which have no depth); anything else whose least depth is at or above the safety depth.
 const isHazard = (layer: string, depth: number | null, safetyDepthM: number): boolean => {
   if (layer === 'land') return true;
-  if (layer === 'hazards') return depth === null || depth <= safetyDepthM;
+  if (layer === 'hazards' || layer === 'depth_areas') return depth === null || depth <= safetyDepthM;
   return depth !== null && depth <= safetyDepthM;
 };
 

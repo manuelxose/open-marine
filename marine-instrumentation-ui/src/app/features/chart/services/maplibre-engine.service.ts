@@ -597,7 +597,7 @@ export class MapLibreEngineService {
     this.map.fitBounds([[west, south], [east, north]], {
       padding: 48,
       duration: 900,
-      maxZoom: 10,
+      maxZoom: 14,
     });
   }
 
