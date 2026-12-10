@@ -275,33 +275,38 @@ describe('Base map without the chart engine', () => {
   const setup = (engineAnswers: boolean) => {
     const source = { type: 'raster', tiles: ['http://localhost:8088/proxy/xyz/osm/{z}/{x}/{y}.png'], setTiles: vi.fn() };
     const reported: boolean[] = [];
-    const refreshTiles = vi.fn();
     const engine = Object.assign(Object.create(MapLibreEngineService.prototype), {
-      map: { getSource: () => source, getStyle: () => ({ sources: { base: source } }), refreshTiles },
-      retriedTiles: new Set<string>(),
+      map: { getSource: () => source, getStyle: () => ({ sources: { base: source } }) },
+      reloadTimer: null,
       chartEngineUrl: 'http://localhost:8088',
       noBaseMap: false,
       baseMapHandler: (available: boolean) => reported.push(available),
     });
     vi.stubGlobal('fetch', () => (engineAnswers ? Promise.resolve(new Response()) : Promise.reject(new TypeError('Failed to fetch'))));
     const fail = async () => {
-      engine.handleMapError({ error: { message: 'Could not load image.' }, sourceId: 'base', tile: { tileID: { canonical: { x: 1, y: 2, z: 3 } } } });
-      await new Promise((done) => setTimeout(done));
+      engine.handleMapError({ error: { message: 'Could not load image.' }, sourceId: 'base' });
+      await vi.advanceTimersByTimeAsync(100);
     };
-    return { engine, source, reported, refreshTiles, fail };
+    return { engine, source, reported, fail };
   };
 
-  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
-  it('asks the public servers when the engine is down, and reports only if they fail too', async () => {
-    const { engine, source, reported, refreshTiles, fail } = setup(false);
+  it('reloads once from the public servers when the engine is down, and reports only if they fail too', async () => {
+    const { engine, source, reported, fail } = setup(false);
     await fail();
+    await fail(); // queued for the engine before the bypass
     expect(engine.chartEngineDown).toBe(true);
+    expect(source.setTiles).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(500);
     expect(source.setTiles).toHaveBeenCalledOnce();
-    await fail();
-    expect(refreshTiles).toHaveBeenCalledOnce();
     expect(reported).toEqual([]);
     await fail();
+    expect(source.setTiles).toHaveBeenCalledOnce();
     expect(reported).toEqual([false]);
   });
 

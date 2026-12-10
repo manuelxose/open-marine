@@ -146,7 +146,8 @@ export class MapLibreEngineService {
   // shortcut: stays set until the chart is opened again, so a restarted chart engine caches no tiles until then.
   private chartEngineDown = false;
   private probingChartEngine = false;
-  private readonly retriedTiles = new Set<string>();
+  private bypassSettled = false;
+  private reloadTimer: number | null = null;
   private chartEngineUrl = LOCAL_CHART_ENGINE;
   private noBaseMap = false;
   private baseMapHandler: ((available: boolean) => void) | null = null;
@@ -1127,7 +1128,9 @@ export class MapLibreEngineService {
     this.baseMapHandler = null;
     this.chartEngineDown = false;
     this.noBaseMap = false;
-    this.retriedTiles.clear();
+    this.bypassSettled = false;
+    if (this.reloadTimer !== null) window.clearTimeout(this.reloadTimer);
+    this.reloadTimer = null;
     this.pendingCenter = null;
     this.appliedCenter = null;
   }
@@ -1168,13 +1171,17 @@ export class MapLibreEngineService {
     this.baseMapHandler?.(available);
   }
 
-  /** Ask the public tile servers directly from now on, starting with the tiles that just failed. */
-  private bypassChartEngine(): void {
-    this.chartEngineDown = true;
-    for (const [id, source] of Object.entries(this.map?.getStyle().sources ?? {})) {
-      if (source.type === 'raster' && source.tiles?.some((tile) => tile.includes('/proxy/xyz/'))) {
-        (this.map?.getSource(id) as maplibregl.RasterTileSource | undefined)?.setTiles(source.tiles);
-      }
+  /**
+   * Load the failed tiles again from the public servers, once the requests queued for the engine have
+   * failed too. Whole sources, not single tiles: `refreshTiles` with ids lets MapLibre draw a failed
+   * tile before it has an image, which throws on every frame.
+   */
+  private reloadRelayedSources(): void {
+    this.reloadTimer = null;
+    this.bypassSettled = true;
+    for (const id of Object.keys(this.map?.getStyle()?.sources ?? {})) {
+      const source = this.relayedTile(id) ? (this.map?.getSource(id) as maplibregl.RasterTileSource) : undefined;
+      source?.setTiles(source.tiles);
     }
   }
 
@@ -1188,34 +1195,30 @@ export class MapLibreEngineService {
    * MapLibre does not say why an image failed, so ask the engine itself. While it answers it is never
    * bypassed: without internet it still serves the tiles it has stored.
    */
-  private async handleTileFailure(relayed: string, sourceId: string, tile?: { x: number; y: number; z: number }): Promise<void> {
+  private async handleTileFailure(relayed: string): Promise<void> {
     if (this.probingChartEngine) return;
     if (!this.chartEngineDown) {
       this.probingChartEngine = true;
-      const down = await fetch(`${this.chartEngineUrl}/health`, { mode: 'no-cors', signal: AbortSignal.timeout(4000) }).then(
+      this.chartEngineDown = await fetch(`${this.chartEngineUrl}/health`, { mode: 'no-cors', signal: AbortSignal.timeout(4000) }).then(
         () => false,
         () => true,
       );
       this.probingChartEngine = false;
       if (!this.map) return;
-      if (down) return this.bypassChartEngine();
-    } else if (tile) {
-      // It may be a request queued before the bypass: ask the public server once before giving up.
-      const key = `${sourceId}/${tile.z}/${tile.x}/${tile.y}`;
-      if (!this.retriedTiles.delete(key)) {
-        this.retriedTiles.add(key);
-        this.map?.refreshTiles(sourceId, [tile]);
-        return;
-      }
+    }
+    if (this.chartEngineDown && !this.bypassSettled) {
+      if (this.reloadTimer !== null) window.clearTimeout(this.reloadTimer);
+      this.reloadTimer = window.setTimeout(() => this.reloadRelayedSources(), 500);
+      return;
     }
     // A missing seamark image is normal; a missing base image leaves a hole in the chart.
     if (relayed.includes('/osm/')) this.reportBaseMap(false);
   }
 
-  private handleMapError(event: { error?: { message: string }; sourceId?: unknown; tile?: maplibregl.Tile }): void {
+  private handleMapError(event: { error?: { message: string }; sourceId?: unknown }): void {
     const relayed = this.relayedTile(event.sourceId);
     if (relayed) {
-      void this.handleTileFailure(relayed, event.sourceId as string, event.tile?.tileID.canonical);
+      void this.handleTileFailure(relayed);
       return;
     }
     const message = event.error?.message ?? 'Map source failed to load.';
