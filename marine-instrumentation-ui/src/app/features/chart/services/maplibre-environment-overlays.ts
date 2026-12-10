@@ -1,28 +1,27 @@
 import * as maplibregl from 'maplibre-gl';
-import { EnvironmentParticleLayer, type ParticleKind, type WaveShade } from './environment-particle-layer';
+import { EnvironmentParticleLayer, flowOf, type FieldShade, type ParticleKind } from './environment-particle-layer';
 import { windBarbIconId } from './maplibre-layer-ids';
 import { environmentPopupDetails, type EnvironmentPopupKind } from './environment-popup';
 import type { LanguageService } from '../../../core/services/language.service';
 import { orderEnvironmentLayers } from './maplibre-helpers';
 
-// MapLibre paint cannot read CSS tokens: one cool → warm ramp shared by the speed and height fills.
-const RAMP = { cold: '#1e3a8a', deep: '#0e7490', cool: '#38bdf8', mid: '#facc15', warm: '#f97316', hot: '#ef4444' } as const;
-// Value labels over the fills. Mirrors --gb-text-value and --gb-bg-canvas.
+// The field cells are never drawn (the colour is each layer's smooth tint): they stay as click targets.
+const HIT_TARGET_COLOR = '#38bdf8';
+// Value labels over the tints. Mirrors --gb-text-value and --gb-bg-canvas.
 const LABEL = { color: '#e0f2fe', halo: '#07111f' } as const;
-const SEA_TEMPERATURE_STOPS = [10, RAMP.cold, 14, RAMP.deep, 18, RAMP.cool, 21, RAMP.mid, 24, RAMP.hot];
 
-/** Value → colour stops and label format of the atmospheric cell layers (Open-Meteo, no key). */
-const VALUE_RAMPS: Record<string, { stops: Array<number | string>; unit: string; digits: number }> = {
-  airTemperature: { stops: [-5, RAMP.cold, 5, RAMP.deep, 14, RAMP.cool, 22, RAMP.mid, 30, RAMP.warm, 38, RAMP.hot], unit: '°', digits: 0 },
-  // Dry cells stay clear, so rain stands out instead of tinting the whole chart.
-  precipitation: { stops: [0, 'rgba(56, 189, 248, 0)', 0.2, RAMP.cool, 2, '#2563eb', 6, RAMP.mid, 15, RAMP.hot], unit: ' mm', digits: 1 },
-  clouds: { stops: [0, 'rgba(226, 232, 240, 0)', 40, '#cbd5e1', 100, '#64748b'], unit: '%', digits: 0 },
-  pressure: { stops: [980, '#7c3aed', 1000, RAMP.deep, 1013, RAMP.cool, 1025, RAMP.mid, 1040, RAMP.warm], unit: '', digits: 0 },
+/** Label format of the atmospheric cell layers (Open-Meteo, no key). */
+const VALUE_LABELS: Record<string, { unit: string; digits: number }> = {
+  airTemperature: { unit: '°', digits: 0 },
+  precipitation: { unit: ' mm', digits: 1 },
+  clouds: { unit: '%', digits: 0 },
+  pressure: { unit: '', digits: 0 },
 };
 
-const WAVE_SHADE_SOURCE_ID = 'environment-waves-shade';
-const WAVE_SHADE_LAYER_ID = 'environment-waves-shade-layer';
-const WAVE_SHADE_OPACITY = 0.42;
+// The user's weather opacity as is: much thinner, a warm tint mixes with the blue water into olive.
+const shadeOpacity = (weatherOpacity: number) => weatherOpacity;
+const shadeSourceId = (kind: ParticleKind) => `environment-${kind}-shade`;
+const shadeLayerId = (kind: ParticleKind) => `environment-${kind}-shade-layer`;
 
 /** What the overlay manager needs from the engine that owns the map. */
 export interface EnvironmentOverlayHost {
@@ -43,7 +42,13 @@ export class MapLibreEnvironmentOverlays {
   private readonly environmentVectors = new Map<string, { dataUrl: string | null; visible: boolean }>();
   private readonly environmentParticles = new Map<
     ParticleKind,
-    { fieldUrl: string | null; maskUrl: string | null; visible: boolean; zonePolygon: number[][][] | null }
+    {
+      fieldUrl: string | null;
+      maskUrl: string | null;
+      visible: boolean;
+      zonePolygon: number[][][] | null;
+      scalarUrl: string | null;
+    }
   >();
   private readonly activeParticleLayers = new Map<ParticleKind, EnvironmentParticleLayer>();
   private weatherApplyFrame: number | null = null;
@@ -137,31 +142,18 @@ export class MapLibreEnvironmentOverlays {
       }
       if (id === 'wind') {
         map.setPaintProperty(layerId, 'icon-opacity', opacity);
-        if (map.getLayer(`${layerId}-samples`)) map.setPaintProperty(`${layerId}-samples`, 'fill-opacity', opacity * 0.5);
         continue;
       }
-      // Wave cells stay invisible: they are only the click target, the tint is drawn smooth underneath.
-      const fillOpacity = id === 'currents'
-        ? opacity * 0.48
-        : id === 'waves'
-          ? 0
-          : opacity * 0.64;
-      map.setPaintProperty(layerId, 'fill-opacity', fillOpacity);
+      // The cells stay invisible; only the marks drawn over the tint follow the opacity.
       const directionLayerId = `${layerId}-direction`;
       if (map.getLayer(directionLayerId)) {
         map.setPaintProperty(directionLayerId, id === 'waves' ? 'text-opacity' : 'line-opacity', opacity);
       }
-      const samplesLayerId = `${layerId}-samples`;
-      if (map.getLayer(samplesLayerId)) {
-        map.setPaintProperty(samplesLayerId, 'circle-opacity', opacity * 0.72);
-      }
-      if (VALUE_RAMPS[id] && map.getLayer(`${layerId}-values`)) {
-        map.setPaintProperty(`${layerId}-values`, 'text-opacity', opacity);
-      }
+      if (map.getLayer(`${layerId}-values`)) map.setPaintProperty(`${layerId}-values`, 'text-opacity', opacity);
     }
-    if (map.getLayer(WAVE_SHADE_LAYER_ID)) map.setPaintProperty(WAVE_SHADE_LAYER_ID, 'raster-opacity', opacity * WAVE_SHADE_OPACITY);
-    for (const layer of this.activeParticleLayers.values()) {
+    for (const [kind, layer] of this.activeParticleLayers) {
       layer.setOpacity(opacity);
+      if (map.getLayer(shadeLayerId(kind))) map.setPaintProperty(shadeLayerId(kind), 'raster-opacity', shadeOpacity(opacity));
     }
   }
 
@@ -179,13 +171,15 @@ export class MapLibreEnvironmentOverlays {
     maskUrl: string | null,
     visible: boolean,
     zonePolygon: number[][][] | null = null,
+    scalarUrl: string | null = null,
   ): void {
     const existing = this.environmentParticles.get(kind);
     const polygonChanged = JSON.stringify(existing?.zonePolygon) !== JSON.stringify(zonePolygon);
-    this.environmentParticles.set(kind, { fieldUrl, maskUrl, visible, zonePolygon });
+    this.environmentParticles.set(kind, { fieldUrl, maskUrl, visible, zonePolygon, scalarUrl });
     if (!existing
       || existing.fieldUrl !== fieldUrl
       || existing.maskUrl !== maskUrl
+      || existing.scalarUrl !== scalarUrl
       || existing.visible !== visible
       || polygonChanged) {
       this.scheduleEnvironmentParticles();
@@ -228,18 +222,31 @@ export class MapLibreEnvironmentOverlays {
   applyEnvironmentParticles(generation = this.host.styleGeneration()): void {
     const map = this.host.map();
     if (!map || !this.host.canMutateStyle(generation)) return;
+    const shown = (kind: ParticleKind): boolean => {
+      const config = this.environmentParticles.get(kind);
+      // A scalar layer without its values (e.g. drawn by OpenWeatherMap tiles instead) has nothing to tint.
+      return !!config?.visible && !!config.fieldUrl && !!config.maskUrl && (flowOf(kind) === kind || !!config.scalarUrl);
+    };
+    // One set of trails per flow: a scalar layer animates only when its flow layer is off, and only the first one.
+    const trailOwners = new Set<ParticleKind>();
+    for (const kind of this.environmentParticles.keys()) {
+      const flow = flowOf(kind);
+      if (shown(kind) && (kind === flow
+        || (!shown(flow) && ![...trailOwners].some((owner) => flowOf(owner) === flow)))) trailOwners.add(kind);
+    }
     for (const [kind, config] of this.environmentParticles) {
       const layerId = `environment-${kind}-particles`;
       const active = this.activeParticleLayers.get(kind);
-      if (!config.visible || !config.fieldUrl || !config.maskUrl) {
+      if (!shown(kind) || !config.fieldUrl || !config.maskUrl) {
         if (map.getLayer(layerId)) map.removeLayer(layerId);
         this.activeParticleLayers.delete(kind);
-        if (kind === 'waves') this.setWaveShade(null);
+        this.setShade(kind, null);
         continue;
       }
       if (map.getLayer(layerId) && active) {
-        active.setUrls(config.fieldUrl, config.maskUrl, config.zonePolygon);
+        active.setUrls(config.fieldUrl, config.maskUrl, config.zonePolygon, config.scalarUrl);
         active.setOpacity(this.weatherOpacity);
+        active.setTrails(trailOwners.has(kind));
         continue;
       }
       if (map.getLayer(layerId)) map.removeLayer(layerId);
@@ -250,33 +257,37 @@ export class MapLibreEnvironmentOverlays {
         config.maskUrl,
         this.weatherOpacity,
         config.zonePolygon,
-        kind === 'waves' ? (shade) => this.setWaveShade(shade) : undefined,
+        (shade) => this.setShade(kind, shade),
+        config.scalarUrl,
       );
+      layer.setTrails(trailOwners.has(kind));
       this.activeParticleLayers.set(kind, layer);
       map.addLayer(layer);
     }
   }
 
-  /** The smooth sea-state tint under the wave crests; null takes it away. */
-  private setWaveShade(shade: WaveShade | null): void {
+  /** A layer's smooth tint under its labels and particles; null takes it away. */
+  private setShade(kind: ParticleKind, shade: FieldShade | null): void {
     const map = this.host.map();
     if (!map || !this.host.canMutateStyle()) return;
+    const sourceId = shadeSourceId(kind);
+    const layerId = shadeLayerId(kind);
     if (!shade) {
-      if (map.getLayer(WAVE_SHADE_LAYER_ID)) map.removeLayer(WAVE_SHADE_LAYER_ID);
-      if (map.getSource(WAVE_SHADE_SOURCE_ID)) map.removeSource(WAVE_SHADE_SOURCE_ID);
+      if (map.getLayer(layerId)) map.removeLayer(layerId);
+      if (map.getSource(sourceId)) map.removeSource(sourceId);
       return;
     }
-    const source = map.getSource(WAVE_SHADE_SOURCE_ID) as maplibregl.ImageSource | undefined;
+    const source = map.getSource(sourceId) as maplibregl.ImageSource | undefined;
     if (source) source.updateImage(shade);
-    else map.addSource(WAVE_SHADE_SOURCE_ID, { type: 'image', ...shade });
-    if (map.getLayer(WAVE_SHADE_LAYER_ID)) return;
-    // Under the wave labels and crests.
-    const before = ['environment-waves-layer', 'environment-waves-particles'].find((id) => map.getLayer(id));
+    else map.addSource(sourceId, { type: 'image', ...shade });
+    if (map.getLayer(layerId)) return;
+    const before = [`environment-${kind}-layer`, `environment-${kind}-layer-samples`, `environment-${kind}-particles`]
+      .find((id) => map.getLayer(id));
     map.addLayer({
-      id: WAVE_SHADE_LAYER_ID,
+      id: layerId,
       type: 'raster',
-      source: WAVE_SHADE_SOURCE_ID,
-      paint: { 'raster-opacity': this.weatherOpacity * WAVE_SHADE_OPACITY, 'raster-resampling': 'linear', 'raster-fade-duration': 0 },
+      source: sourceId,
+      paint: { 'raster-opacity': shadeOpacity(this.weatherOpacity), 'raster-resampling': 'linear', 'raster-fade-duration': 0 },
     }, before);
   }
 
@@ -400,24 +411,13 @@ export class MapLibreEnvironmentOverlays {
           },
         });
       } else if (id === 'wind') {
-        // Speed background, only sent with GRIB wind (Beaufort 3 / 4 / 6 / 8 at the stops).
+        // Speed cells, only sent with GRIB wind: a click target, the speed colour is the smooth tint.
         map.addLayer({
           id: samplesLayerId,
           type: 'fill',
           source: sourceId,
           filter: ['==', ['get', 'featureType'], 'windCell'],
-          paint: {
-            'fill-color': [
-              'interpolate', ['linear'], ['get', 'speedKnots'],
-              0, RAMP.deep,
-              8, RAMP.cool,
-              16, RAMP.mid,
-              25, RAMP.warm,
-              34, RAMP.hot,
-            ],
-            'fill-opacity': this.weatherOpacity * 0.5,
-            'fill-antialias': false,
-          },
+          paint: { 'fill-color': HIT_TARGET_COLOR, 'fill-opacity': 0, 'fill-antialias': false },
         });
         map.addLayer({
           id: layerId,
@@ -467,18 +467,8 @@ export class MapLibreEnvironmentOverlays {
           type: 'fill',
           source: sourceId,
           filter: ['==', ['get', 'featureType'], 'cell'],
-          paint: {
-            // Marine current scale; WebGL paint cannot read Glass Bridge tokens.
-            'fill-color': [
-              'interpolate', ['linear'], ['get', 'speedKnots'],
-              0, RAMP.deep,
-              0.5, RAMP.cool,
-              1, RAMP.mid,
-              2, RAMP.hot,
-            ],
-            'fill-opacity': this.weatherOpacity * 0.48,
-            'fill-antialias': false,
-          },
+          // A click target; the speed colour is the smooth tint.
+          paint: { 'fill-color': HIT_TARGET_COLOR, 'fill-opacity': 0, 'fill-antialias': false },
         });
         map.addLayer({
           id: directionLayerId,
@@ -530,12 +520,8 @@ export class MapLibreEnvironmentOverlays {
           type: 'fill',
           source: sourceId,
           filter: ['==', ['get', 'featureType'], 'cell'],
-          paint: {
-            // Invisible click target for the wave popup; the colour is the smooth tint under it.
-            'fill-color': RAMP.cool,
-            'fill-opacity': 0,
-            'fill-antialias': false,
-          },
+          // A click target; the height colour is the smooth tint.
+          paint: { 'fill-color': HIT_TARGET_COLOR, 'fill-opacity': 0, 'fill-antialias': false },
         });
         map.addLayer({
           id: directionLayerId,
@@ -569,21 +555,14 @@ export class MapLibreEnvironmentOverlays {
           },
         });
       } else {
-        const ramp = VALUE_RAMPS[id];
+        const ramp = VALUE_LABELS[id];
+        // Cells and samples are click targets; the value colour is the smooth tint.
         map.addLayer({
           id: layerId,
           type: 'fill',
           source: sourceId,
           filter: ['==', ['get', 'featureType'], 'cell'],
-          paint: {
-            // Mapped by value, not by point density. Sea temperature keeps its own ramp.
-            'fill-color': [
-              'interpolate', ['linear'], ['get', 'value'],
-              ...(ramp?.stops ?? SEA_TEMPERATURE_STOPS),
-            ],
-            'fill-opacity': this.weatherOpacity * 0.64,
-            'fill-antialias': false,
-          },
+          paint: { 'fill-color': HIT_TARGET_COLOR, 'fill-opacity': 0, 'fill-antialias': false },
         });
         if (ramp) {
           map.addLayer({
@@ -615,10 +594,9 @@ export class MapLibreEnvironmentOverlays {
           source: sourceId,
           filter: ['==', ['get', 'featureType'], 'marineSample'],
           paint: {
-            'circle-color': ['interpolate', ['linear'], ['get', 'value'], ...SEA_TEMPERATURE_STOPS],
+            'circle-color': HIT_TARGET_COLOR,
             'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 4, 10, 9, 14, 15],
-            'circle-opacity': this.weatherOpacity * 0.72,
-            'circle-blur': 0.28,
+            'circle-opacity': 0,
           },
         });
       }

@@ -1,4 +1,4 @@
-import { particlePixelSpeed, particleTargetFor, waveColor, waveVector } from './environment-particle-layer';
+import { flowOf, particlePixelSpeed, particleTargetFor, shadeColor, waveVector } from './environment-particle-layer';
 
 describe('Environment particle density', () => {
   it('uses a substantially denser current grid while respecting the frame cap', () => {
@@ -33,10 +33,29 @@ describe('Wave crests', () => {
   });
 
   it('keeps a calm sea blue and warms only from a rough one', () => {
-    const [r, , b] = waveColor(0.6);
+    const [r, , b] = shadeColor('waves', 0.6);
     expect(b).toBeGreaterThan(r);
-    expect(waveColor(5)[0]).toBeGreaterThan(waveColor(5)[2]);
-    expect(waveColor(-1)).toEqual(waveColor(0));
-    expect(waveColor(40)).toEqual(waveColor(6));
+    expect(shadeColor('waves', 5)[0]).toBeGreaterThan(shadeColor('waves', 5)[2]);
+    expect(shadeColor('waves', -1)).toEqual(shadeColor('waves', 0));
+    expect(shadeColor('waves', 40)).toEqual(shadeColor('waves', 6));
+  });
+});
+
+describe('Value layers', () => {
+  it('moves each value layer with the flow that carries it', () => {
+    expect(flowOf('seaTemperature')).toBe('currents');
+    expect(flowOf('airTemperature')).toBe('wind');
+    expect(flowOf('pressure')).toBe('wind');
+    expect(flowOf('waves')).toBe('waves');
+    expect(particlePixelSpeed('clouds', 4)).toBe(particlePixelSpeed('wind', 4));
+  });
+
+  it('leaves dry and clear areas untinted, and tints the rest opaque', () => {
+    expect(shadeColor('precipitation', 0)[3]).toBe(0);
+    expect(shadeColor('clouds', 0)[3]).toBe(0);
+    expect(shadeColor('precipitation', 3)[3]).toBe(255);
+    // Air at 30 °C is warm, at 0 °C cold.
+    expect(shadeColor('airTemperature', 30)[0]).toBeGreaterThan(shadeColor('airTemperature', 30)[2]);
+    expect(shadeColor('airTemperature', 0)[2]).toBeGreaterThan(shadeColor('airTemperature', 0)[0]);
   });
 });

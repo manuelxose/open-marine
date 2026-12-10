@@ -1389,8 +1389,9 @@ export class MapLibreEngineService {
     maskUrl: string | null,
     visible: boolean,
     zonePolygon: number[][][] | null = null,
+    scalarUrl: string | null = null,
   ): void {
-    this.environment.setEnvironmentParticles(kind, fieldUrl, maskUrl, visible, zonePolygon);
+    this.environment.setEnvironmentParticles(kind, fieldUrl, maskUrl, visible, zonePolygon, scalarUrl);
   }
 
   getEnvironmentParticleMetrics(): ReturnType<MapLibreEnvironmentOverlays['getEnvironmentParticleMetrics']> {

@@ -1,4 +1,5 @@
 import { effect } from '@angular/core';
+import type { ParticleKind } from './environment-particle-layer';
 
 /**
  * Coalesced Map Update Effect
@@ -317,11 +318,12 @@ export function createCoalescedConfigEffect(
     setWeatherLayer: (id: string, url: string | null, visible: boolean, opacity?: number) => void;
     setEnvironmentVector: (id: string, url: string | null, visible: boolean) => void;
     setEnvironmentParticles: (
-      kind: 'wind' | 'currents' | 'waves',
+      kind: ParticleKind,
       fieldUrl: string | null,
       maskUrl: string | null,
       visible: boolean,
       zonePolygon?: number[][][] | null,
+      scalarUrl?: string | null,
     ) => void;
     setWeatherOpacity: (opacity: number) => void;
     setAisTargetsVisible: (visible: boolean) => void;
@@ -404,6 +406,24 @@ export function createCoalescedConfigEffect(
       weatherWaves,
       weatherGeometry?.coordinates ?? null,
     );
+    // Each value layer: a smooth tint of its own value, with trails moving in the flow that carries it.
+    const scalarLayers: Array<[ParticleKind, boolean]> = [
+      ['seaTemperature', weatherTemp],
+      ['airTemperature', weatherAirTemp],
+      ['precipitation', weatherPrecip],
+      ['clouds', weatherClouds],
+      ['pressure', weatherPressure],
+    ];
+    for (const [kind, visible] of scalarLayers) {
+      engine.setEnvironmentParticles(
+        kind,
+        environmentFieldUrl(kind === 'seaTemperature' ? 'currents' : 'wind'),
+        environmentFieldUrl('mask'),
+        visible,
+        weatherGeometry?.coordinates ?? null,
+        environmentVectorUrl(kind),
+      );
+    }
     engine.setEnvironmentVector('marineMask', environmentVectorUrl('marineMask'), marineMaskVisible);
     engine.setEnvironmentVector('encDepth', environmentVectorUrl('encDepth'), encDepthVisible);
     engine.setEnvironmentVector('sourceGrid', environmentVectorUrl('sourceGrid'), marineSourceGrid);

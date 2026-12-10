@@ -6,7 +6,14 @@ import {
 } from 'maplibre-gl';
 import { fetchMarineResource } from '../../../data-access/chart/marine-field-cache';
 
-export type ParticleKind = 'wind' | 'currents' | 'waves';
+/** Layers whose colour is a value of their own and whose particles ride another layer's flow. */
+export type ScalarKind = 'seaTemperature' | 'airTemperature' | 'precipitation' | 'clouds' | 'pressure';
+export type ParticleKind = 'wind' | 'currents' | 'waves' | ScalarKind;
+type FlowKind = 'wind' | 'currents' | 'waves';
+
+/** The field that moves a layer's particles: sea temperature drifts with the current, the air layers with the wind. */
+export const flowOf = (kind: ParticleKind): FlowKind =>
+  kind === 'wind' || kind === 'currents' || kind === 'waves' ? kind : kind === 'seaTemperature' ? 'currents' : 'wind';
 type Position = [longitude: number, latitude: number];
 
 interface MarineFieldResponse {
@@ -29,9 +36,10 @@ interface MarineFieldResponse {
 interface FeatureCollection {
   features?: Array<{
     geometry?: {
-      type?: 'Polygon' | 'MultiPolygon';
-      coordinates?: number[][][] | number[][][][];
+      type?: 'Point' | 'Polygon' | 'MultiPolygon';
+      coordinates?: number[] | number[][][] | number[][][][];
     };
+    properties?: { value?: unknown };
   }>;
 }
 
@@ -51,6 +59,8 @@ interface Particle {
   sinceTrail: number;
   /** Field magnitude where the particle is: m/s, or metres of significant height for waves. */
   magnitude: number;
+  /** 0..1 strength of its trail: how much it rains or how cloudy it is where it started; 1 elsewhere. */
+  weight: number;
   /** Mercator coordinates, oldest first; the last one follows the particle. */
   trail: Position[];
 }
@@ -101,10 +111,12 @@ const FRAGMENT_SHADER = `
 `;
 
 export const particleTargetFor = (
-  kind: ParticleKind,
+  layer: ParticleKind,
   area: number,
   memoryGb: number,
-): number => kind === 'waves'
+): number => particleTargetForFlow(flowOf(layer), area, memoryGb);
+
+const particleTargetForFlow = (kind: FlowKind, area: number, memoryGb: number): number => kind === 'waves'
   // Crests are wide marks: a sparse set reads as a sea surface, a dense one as noise.
   ? Math.max(90, Math.min(600, Math.round(area / 2600 * (memoryGb <= 2 ? 0.5 : 1))))
   : kind === 'currents'
@@ -128,8 +140,10 @@ export const particleTargetFor = (
  * at every zoom (moved in metres, a 0.1 m/s current covers a hundredth of a pixel per second at harbour
  * scale). The square root keeps a weak flow visible next to a strong one; the order is preserved.
  */
-export const particlePixelSpeed = (kind: ParticleKind, metersPerSecond: number): number =>
-  kind === 'waves' ? WAVE_PIXEL_SPEED : (kind === 'wind' ? 14 : 60) * Math.sqrt(Math.max(0, metersPerSecond));
+export const particlePixelSpeed = (layer: ParticleKind, metersPerSecond: number): number => {
+  const kind = flowOf(layer);
+  return kind === 'waves' ? WAVE_PIXEL_SPEED : (kind === 'wind' ? 14 : 60) * Math.sqrt(Math.max(0, metersPerSecond));
+};
 
 /** Eastward/northward vector of a wave field node: points where the waves go, as long as they are high. */
 export const waveVector = (heightMeters: number, directionFromDeg: number): { u: number; v: number } => {
@@ -137,27 +151,56 @@ export const waveVector = (heightMeters: number, directionFromDeg: number): { u:
   return { u: heightMeters * Math.sin(towards), v: heightMeters * Math.cos(towards) };
 };
 
-// Mirrors the Glass Bridge cool → warm ramp (--gb-data-*): calm water stays blue, only a rough sea turns warm.
-const WAVE_COLOR_STOPS: ReadonlyArray<readonly [number, number, number, number]> = [
-  [0, 14, 116, 144], [1, 56, 189, 248], [2.5, 250, 204, 21], [4, 249, 115, 22], [6, 239, 68, 68],
-];
+type Rgb = readonly [number, number, number];
+type ColorStop = readonly [value: number, r: number, g: number, b: number, a: number];
+// The Glass Bridge cool → warm ramp (--gb-data-*): WebGL and canvas cannot read the CSS tokens.
+const COLD: Rgb = [30, 58, 138];
+const DEEP: Rgb = [14, 116, 144];
+const COOL: Rgb = [56, 189, 248];
+const MID: Rgb = [250, 204, 21];
+const WARM: Rgb = [249, 115, 22];
+const HOT: Rgb = [239, 68, 68];
+const stop = (value: number, [r, g, b]: Rgb, alpha = 255): ColorStop => [value, r, g, b, alpha];
 
-/** RGB of the sea-state tint for a significant wave height. */
-export const waveColor = (heightMeters: number): [number, number, number] => {
-  const upper = WAVE_COLOR_STOPS.findIndex(([height]) => heightMeters < height);
-  if (upper === 0) return [WAVE_COLOR_STOPS[0]![1], WAVE_COLOR_STOPS[0]![2], WAVE_COLOR_STOPS[0]![3]];
-  if (upper < 0) {
-    const last = WAVE_COLOR_STOPS[WAVE_COLOR_STOPS.length - 1]!;
-    return [last[1], last[2], last[3]];
-  }
-  const [h0, r0, g0, b0] = WAVE_COLOR_STOPS[upper - 1]!;
-  const [h1, r1, g1, b1] = WAVE_COLOR_STOPS[upper]!;
-  const t = (heightMeters - h0) / (h1 - h0);
-  return [Math.round(r0 + (r1 - r0) * t), Math.round(g0 + (g1 - g0) * t), Math.round(b0 + (b1 - b0) * t)];
+/** Value → colour of each layer's tint. Wind and current speeds are in knots. */
+const SHADE_RAMPS: Record<ParticleKind, readonly ColorStop[]> = {
+  // Calm water stays blue; only a rough sea turns warm.
+  waves: [stop(0, DEEP), stop(1, COOL), stop(2.5, MID), stop(4, WARM), stop(6, HOT)],
+  // Beaufort 3 / 4 / 6 / 8 at the stops.
+  wind: [stop(0, DEEP), stop(8, COOL), stop(16, MID), stop(25, WARM), stop(34, HOT)],
+  currents: [stop(0, DEEP), stop(0.5, COOL), stop(1, MID), stop(2, HOT)],
+  seaTemperature: [stop(10, COLD), stop(14, DEEP), stop(18, COOL), stop(21, MID), stop(24, HOT)],
+  airTemperature: [stop(-5, COLD), stop(5, DEEP), stop(14, COOL), stop(22, MID), stop(30, WARM), stop(38, HOT)],
+  // Dry and clear areas stay transparent, so rain and cloud stand out instead of tinting the whole chart.
+  precipitation: [stop(0, COOL, 0), stop(0.2, COOL), stop(2, [37, 99, 235]), stop(6, MID), stop(15, HOT)],
+  clouds: [stop(0, [226, 232, 240], 0), stop(40, [203, 213, 225]), stop(100, [100, 116, 139])],
+  // Lows deepen to violet, highs fade to pale: a warm tint would read as a warning on a calm high.
+  pressure: [stop(980, [124, 58, 237]), stop(1000, DEEP), stop(1013, COOL), stop(1030, [186, 230, 253]), stop(1045, [240, 249, 255])],
 };
 
+/** RGBA (0..255) of a layer's tint for a value, interpolated between its stops and held at the ends. */
+export const shadeColor = (kind: ParticleKind, value: number): [number, number, number, number] => {
+  const stops = SHADE_RAMPS[kind];
+  const upper = stops.findIndex(([at]) => value < at);
+  const held = upper === 0 ? stops[0]! : upper < 0 ? stops[stops.length - 1]! : null;
+  if (held) return [held[1], held[2], held[3], held[4]];
+  const low = stops[upper - 1]!;
+  const high = stops[upper]!;
+  const t = (value - low[0]) / (high[0] - low[0]);
+  const mix = (index: 1 | 2 | 3 | 4) => Math.round(low[index] + (high[index] - low[index]) * t);
+  return [mix(1), mix(2), mix(3), mix(4)];
+};
+
+/** How strongly a scalar layer's trail is drawn: no streaks without rain, no drift under a clear sky. */
+const TRAIL_WEIGHT: Partial<Record<ParticleKind, (value: number) => number>> = {
+  precipitation: (millimetres) => Math.min(1, Math.max(0, millimetres)),
+  clouds: (percent) => Math.min(1, Math.max(0, percent / 100)),
+};
+
+const KNOTS_PER_MPS = 1.943844;
+
 /** A georeferenced picture for a MapLibre image source. */
-export interface WaveShade {
+export interface FieldShade {
   url: string;
   coordinates: [[number, number], [number, number], [number, number], [number, number]];
 }
@@ -196,6 +239,9 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
   private marinePolygons: number[][][][] = [];
   private marineMaskGrid: MarineMaskGrid | null = null;
   private particles: Particle[] = [];
+  /** Scalar layers: their values, as IDW samples with the value in `u`. */
+  private scalarSamples: VectorSample[] | null = null;
+  private trails = true;
   private loadAbort: AbortController | null = null;
   private previousFrame = 0;
   private lastParticleTarget = 0;
@@ -210,8 +256,10 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
     private maskUrl: string,
     private opacity = 0.82,
     private zonePolygon: number[][][] | null = null,
-    /** Waves only: receives the sea-state tint each time a field loads, or null when it fails. */
-    private readonly onShade?: (shade: WaveShade | null) => void,
+    /** Receives the layer's tint each time its field loads, or null when it fails. */
+    private readonly onShade?: (shade: FieldShade | null) => void,
+    /** Scalar layers: GeoJSON of `value` points or cells; the tint shows it, the flow field moves the trails. */
+    private scalarUrl: string | null = null,
   ) {}
 
   onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext): void {
@@ -240,14 +288,24 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
     this.particles = [];
   }
 
-  setUrls(fieldUrl: string, maskUrl: string, zonePolygon: number[][][] | null): void {
+  setUrls(fieldUrl: string, maskUrl: string, zonePolygon: number[][][] | null, scalarUrl: string | null = null): void {
     if (fieldUrl === this.fieldUrl
       && maskUrl === this.maskUrl
+      && scalarUrl === this.scalarUrl
       && JSON.stringify(zonePolygon) === JSON.stringify(this.zonePolygon)) return;
     this.fieldUrl = fieldUrl;
     this.maskUrl = maskUrl;
     this.zonePolygon = zonePolygon;
+    this.scalarUrl = scalarUrl;
     void this.load();
+  }
+
+  /** Off when another layer already animates the same flow: one set of trails, not two on top. */
+  setTrails(trails: boolean): void {
+    if (trails === this.trails) return;
+    this.trails = trails;
+    this.particles = [];
+    this.map?.triggerRepaint();
   }
 
   setOpacity(opacity: number): void {
@@ -273,7 +331,7 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
   }
 
   render(gl: WebGLRenderingContext | WebGL2RenderingContext, options: CustomRenderMethodInput): void {
-    if (!this.map || !this.program || !this.positionBuffer || !this.alphaBuffer || !this.field) return;
+    if (!this.map || !this.program || !this.positionBuffer || !this.alphaBuffer || !this.field || !this.trails) return;
     const renderStartedAt = performance.now();
     const now = performance.now();
     if (this.metricsStartedAt === 0) this.metricsStartedAt = now;
@@ -302,12 +360,12 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
       matrix[3]! * center[0] + matrix[7]! * center[1] + matrix[15]!,
     );
     // WebGL literals mirror the Glass Bridge palette (wind --gb-data-info, current --gb-data-good,
-    // wave foam --gb-text-value); each kind also has its own shape, so colour is not the only cue.
+    // foam --gb-text-value for waves and the scalar layers, which stay readable over any tint).
     const color = this.kind === 'wind'
       ? new Float32Array([0.22, 0.74, 0.97, this.opacity])
-      : this.kind === 'waves'
-        ? new Float32Array([0.88, 0.95, 1, this.opacity])
-        : new Float32Array([0.18, 0.92, 0.72, this.opacity]);
+      : this.kind === 'currents'
+        ? new Float32Array([0.18, 0.92, 0.72, this.opacity])
+        : new Float32Array([0.88, 0.95, 1, this.opacity]);
     const upload = (vertexPositions: Float32Array, vertexAlpha: Float32Array) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.positionBuffer);
       gl.bufferData(gl.ARRAY_BUFFER, vertexPositions, gl.DYNAMIC_DRAW);
@@ -348,17 +406,22 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
     const abort = new AbortController();
     this.loadAbort = abort;
     try {
-      const [fieldResponse, maskResponse] = await Promise.all([
+      const [fieldResponse, maskResponse, scalarResponse] = await Promise.all([
         fetchMarineResource(this.fieldUrl, abort.signal),
         fetchMarineResource(this.maskUrl, abort.signal),
+        this.scalarUrl ? fetchMarineResource(this.scalarUrl, abort.signal) : Promise.resolve(null),
       ]);
       if (!fieldResponse.ok) throw new Error(`Marine field returned ${fieldResponse.status}`);
       if (!maskResponse.ok) throw new Error(`Marine mask returned ${maskResponse.status}`);
-      const [fieldBody, maskBody] = await Promise.all([
+      if (scalarResponse && !scalarResponse.ok) throw new Error(`Layer values returned ${scalarResponse.status}`);
+      const [fieldBody, maskBody, scalarBody] = await Promise.all([
         fieldResponse.json() as Promise<MarineFieldResponse>,
         maskResponse.json() as Promise<FeatureCollection>,
+        scalarResponse ? scalarResponse.json() as Promise<FeatureCollection> : Promise.resolve(null),
       ]);
       if (abort.signal.aborted) return;
+      this.scalarSamples = scalarBody ? scalarValues(scalarBody) : null;
+      if (this.scalarSamples?.length === 0) throw new Error('Layer has no values in the area');
       this.field = normalizeField(fieldBody);
       this.marinePolygons = normalizePolygons(maskBody);
       this.marineMaskGrid = rasterizeMarineMask(this.marinePolygons, this.field.bounds);
@@ -367,7 +430,7 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
       this.metricsStartedAt = 0;
       this.renderedFrames = 0;
       this.renderCostTotalMs = 0;
-      if (this.onShade) this.onShade(this.waveShade(this.field));
+      if (this.onShade) this.onShade(this.shade(this.field));
       this.map?.triggerRepaint();
     } catch (error) {
       if (!abort.signal.aborted) {
@@ -396,9 +459,10 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
 
   private advect(elapsedSeconds: number): void {
     if (!this.field || !this.map) return;
-    const maxAge = this.kind === 'waves' ? WAVE_LIFE_SECONDS : this.kind === 'wind' ? 3 : 4;
+    const flow = flowOf(this.kind);
+    const maxAge = flow === 'waves' ? WAVE_LIFE_SECONDS : flow === 'wind' ? 3 : 4;
     // A crest only needs its heading: the last step.
-    const trailLimit = this.kind === 'waves' ? 2 : this.kind === 'wind' ? 9 : 7;
+    const trailLimit = flow === 'waves' ? 2 : flow === 'wind' ? 9 : 7;
     const metersPerPixelAtEquator = EARTH_CIRCUMFERENCE_M / (512 * 2 ** this.map.getZoom());
     for (let index = 0; index < this.particles.length; index++) {
       const particle = this.particles[index]!;
@@ -440,10 +504,11 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
     const positions: number[] = [];
     const alpha: number[] = [];
     for (const particle of this.particles) {
+      if (particle.weight <= 0) continue;
       for (let index = 1; index < particle.trail.length; index++) {
         const previous = particle.trail[index - 1]!;
         const current = particle.trail[index]!;
-        const opacity = index / particle.trail.length;
+        const opacity = particle.weight * index / particle.trail.length;
         positions.push(
           previous[0] - center[0], previous[1] - center[1],
           current[0] - center[0], current[1] - center[1],
@@ -495,42 +560,87 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
     return { positions: new Float32Array(positions), alpha: new Float32Array(alpha) };
   }
 
+  /** The value the tint shows at a point: the layer's own value, or the flow's speed (knots) or wave height. */
+  private shadeValue(field: ParticleField, longitude: number, latitude: number): number | null {
+    if (this.scalarSamples) return interpolateIdw(this.scalarSamples, longitude, latitude)?.u ?? null;
+    const vector = interpolateField(field, longitude, latitude);
+    if (!vector) return null;
+    return Math.hypot(vector.u, vector.v) * (this.kind === 'waves' ? 1 : KNOTS_PER_MPS);
+  }
+
   /**
-   * Sea-state tint of the field over the water, smooth between the model nodes, as a PNG laid on the
-   * field bounds. Rows are spaced evenly in Mercator, as MapLibre stretches an image source.
+   * The layer's tint over the water as a PNG laid on the field bounds. The values are computed on a coarse
+   * grid and scaled up smoothly (they are smooth between model nodes anyway), then cut along the coast
+   * polygons with a feathered edge: the water mask is built from grid cells, and a hard cut shows its
+   * steps. Rows are spaced evenly in Mercator, as MapLibre stretches an image source.
    */
-  private waveShade(field: ParticleField): WaveShade | null {
+  private shade(field: ParticleField): FieldShade | null {
     if (typeof document === 'undefined') return null;
     const [west, south, east, north] = field.bounds;
     const top = mercator(west, north);
     const bottom = mercator(east, south);
-    const width = 384;
-    const height = Math.max(32, Math.min(512, Math.round(width * (bottom[1] - top[1]) / (bottom[0] - top[0]))));
+    const aspect = (bottom[1] - top[1]) / (bottom[0] - top[0]);
+    const size = (width: number, min: number, max: number) => [width, Math.max(min, Math.min(max, Math.round(width * aspect)))] as const;
+    const [valueWidth, valueHeight] = size(160, 16, 320);
+    const [width, height] = size(1024, 64, 1536);
+    const values = document.createElement('canvas');
+    values.width = valueWidth;
+    values.height = valueHeight;
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
+    const valueContext = values.getContext('2d');
     const context = canvas.getContext('2d');
-    if (!context) return null;
-    const image = context.createImageData(width, height);
-    for (let row = 0; row < height; row++) {
-      const latitude = new maplibregl.MercatorCoordinate(top[0], top[1] + (row + 0.5) / height * (bottom[1] - top[1])).toLngLat().lat;
-      for (let column = 0; column < width; column++) {
-        const longitude = west + (column + 0.5) / width * (east - west);
-        if (!this.isMarine(longitude, latitude)) continue;
-        const vector = interpolateField(field, longitude, latitude);
-        if (!vector) continue;
-        const [r, g, b] = waveColor(Math.hypot(vector.u, vector.v));
-        const offset = (row * width + column) * 4;
+    if (!valueContext || !context) return null;
+    const image = valueContext.createImageData(valueWidth, valueHeight);
+    for (let row = 0; row < valueHeight; row++) {
+      const latitude = new maplibregl.MercatorCoordinate(top[0], top[1] + (row + 0.5) / valueHeight * (bottom[1] - top[1])).toLngLat().lat;
+      for (let column = 0; column < valueWidth; column++) {
+        // Land is coloured too, so the coast does not fade towards an empty neighbour; the clip removes it.
+        const value = this.shadeValue(field, west + (column + 0.5) / valueWidth * (east - west), latitude);
+        if (value === null) continue;
+        const [r, g, b, a] = shadeColor(this.kind, value);
+        const offset = (row * valueWidth + column) * 4;
         image.data[offset] = r;
         image.data[offset + 1] = g;
         image.data[offset + 2] = b;
-        image.data[offset + 3] = 255;
+        image.data[offset + 3] = a;
       }
     }
-    context.putImageData(image, 0, 0);
+    valueContext.putImageData(image, 0, 0);
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(values, 0, 0, width, height);
+    const clip = (polygons: number[][][][]) => {
+      const mask = document.createElement('canvas');
+      mask.width = width;
+      mask.height = height;
+      const maskContext = mask.getContext('2d');
+      if (!maskContext) return;
+      // Only the alpha of the default black fill matters to destination-in.
+      maskContext.filter = `blur(${Math.round(width / 160)}px)`;
+      maskContext.beginPath();
+      for (const polygon of polygons) {
+        for (const ring of polygon) {
+          ring.forEach(([longitude, latitude], index) => {
+            if (longitude === undefined || latitude === undefined) return;
+            const [x, y] = mercator(longitude, latitude);
+            const px = (x - top[0]) / (bottom[0] - top[0]) * width;
+            const py = (y - top[1]) / (bottom[1] - top[1]) * height;
+            if (index === 0) maskContext.moveTo(px, py);
+            else maskContext.lineTo(px, py);
+          });
+          maskContext.closePath();
+        }
+      }
+      maskContext.fill('evenodd');
+      context.globalCompositeOperation = 'destination-in';
+      context.drawImage(mask, 0, 0);
+    };
+    if (this.marinePolygons.length > 0) clip(this.marinePolygons);
+    if (this.zonePolygon) clip([this.zonePolygon]);
     return { url: canvas.toDataURL('image/png'), coordinates: [[west, north], [east, north], [east, south], [west, south]] };
   }
-
   private spawn(): Particle {
     const bounds = this.field?.bounds ?? [-9.05, 42.05, -8.4, 42.4];
     for (let attempt = 0; attempt < 30; attempt++) {
@@ -542,7 +652,7 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
         // A random head start, so the particles of a fresh field do not all expire together. A crest
         // waits instead (negative age, not drawn): appearing halfway through its life it would pop in.
         const age = this.kind === 'waves' ? -Math.random() * WAVE_LIFE_SECONDS : Math.random() * 2.5;
-        return { longitude, latitude, age, sinceTrail: 0, magnitude: 0, trail: [mercator(longitude, latitude)] };
+        return { longitude, latitude, age, sinceTrail: 0, magnitude: 0, weight: this.weightAt(longitude, latitude), trail: [mercator(longitude, latitude)] };
       }
     }
     const eligibleSamples = this.field?.samples.filter((candidate) =>
@@ -550,7 +660,13 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
     const sample = eligibleSamples[Math.floor(Math.random() * (eligibleSamples.length || 1))];
     const longitude = sample?.longitude ?? bounds[0];
     const latitude = sample?.latitude ?? bounds[1];
-    return { longitude, latitude, age: 0, sinceTrail: 0, magnitude: 0, trail: [mercator(longitude, latitude)] };
+    return { longitude, latitude, age: 0, sinceTrail: 0, magnitude: 0, weight: this.weightAt(longitude, latitude), trail: [mercator(longitude, latitude)] };
+  }
+
+  private weightAt(longitude: number, latitude: number): number {
+    const weight = TRAIL_WEIGHT[this.kind];
+    const value = weight && this.scalarSamples ? interpolateIdw(this.scalarSamples, longitude, latitude)?.u : undefined;
+    return weight && value !== undefined ? weight(value) : 1;
   }
 
   private isMarine(longitude: number, latitude: number): boolean {
@@ -657,6 +773,24 @@ const normalizeField = (response: MarineFieldResponse): ParticleField => {
     : undefined;
   return { samples, bounds, ...(regularGrid ? { regularGrid } : {}) };
 };
+
+/** `value` of each point, or of each cell at its centre. `u` carries the value so the IDW can be reused. */
+const scalarValues = (collection: FeatureCollection): VectorSample[] => (collection.features ?? []).flatMap((feature) => {
+  const value = feature.properties?.value;
+  const geometry = feature.geometry;
+  if (typeof value !== 'number' || !Number.isFinite(value) || !geometry?.coordinates) return [];
+  let position: number[] | undefined;
+  if (geometry.type === 'Point') position = geometry.coordinates as number[];
+  if (geometry.type === 'Polygon') {
+    // Corners without the closing one.
+    const corners = (geometry.coordinates as number[][][])[0]?.slice(0, -1) ?? [];
+    position = corners.length > 0
+      ? [0, 1].map((axis) => corners.reduce((sum, corner) => sum + (corner[axis] ?? 0), 0) / corners.length)
+      : undefined;
+  }
+  const [longitude, latitude] = position ?? [];
+  return Number.isFinite(longitude) && Number.isFinite(latitude) ? [{ longitude: longitude!, latitude: latitude!, u: value, v: 0 }] : [];
+});
 
 const normalizePolygons = (collection: FeatureCollection): number[][][][] => {
   const polygons: number[][][][] = [];
