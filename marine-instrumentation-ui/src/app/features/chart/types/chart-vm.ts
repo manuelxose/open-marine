@@ -56,15 +56,16 @@ export interface ChartControlsVm {
 }
 
 export type ChartImportKind = 'mbtiles' | 'raster' | 's57';
-export type ChartEngineStatus = 'unknown' | 'checking' | 'online' | 'offline' | 'error';
+export type ChartEngineStatus = 'unknown' | 'checking' | 'starting' | 'online' | 'offline' | 'error';
 
 export interface ChartSourceOptionVm {
   id: string;
   label: string;
   kind: 'raster' | 'vector' | 'bathymetry';
   description?: string;
+  /** Usable right now where the boat is; the others can still be picked, except with missing tiles. */
   available: boolean;
-  availability: 'available' | 'unavailable' | 'out-of-coverage';
+  availability: 'available' | 'needs-engine' | 'out-of-coverage' | 'missing-tiles';
   reason?: string;
   local: boolean;
   offline: boolean;
@@ -77,10 +78,11 @@ export interface ChartSourceOptionVm {
 
 export interface ChartImportJobVm {
   id: string;
-  kind: ChartImportKind;
+  kind: string;
   status: 'queued' | 'running' | 'completed' | 'failed';
   chartId: string;
   label: string;
+  progress?: { stage: 'downloading' | 'converting'; done?: number; total?: number };
   error?: string;
 }
 
@@ -96,7 +98,6 @@ export interface ChartImportRequestVm {
   file: File;
   id: string;
   label: string;
-  chartKind?: 'raster' | 'vector';
 }
 
 export interface ChartWaypointVm {

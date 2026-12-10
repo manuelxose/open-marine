@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
 import { APP_ENVIRONMENT } from '../../core/config/app-environment.token';
-import type { EngineChartSource } from './chart-engine-api.service';
+import type { EngineChartJob, EngineChartSource } from './chart-engine-api.service';
 
 export interface ChartCatalogSource {
   id: string;
@@ -12,6 +12,7 @@ export interface ChartCatalogSource {
   kind: string;
   availability: string;
   attribution: string;
+  license: string;
   minZoom?: number;
   maxZoom?: number;
   enabled: boolean;
@@ -26,7 +27,8 @@ export interface ChartCatalogEntry {
   label: string;
   description?: string;
   scale?: number;
-  bounds: [number, number, number, number];
+  /** Not published by the inland catalogues. */
+  bounds?: [number, number, number, number];
   minZoom?: number;
   maxZoom?: number;
   format: string;
@@ -70,25 +72,6 @@ export interface AreaEstimate {
   totalTiles: number;
   estimatedSizeMb: number;
   warning?: string;
-}
-
-export interface ChartDownloadJob {
-  id: string;
-  kind: string;
-  status: 'queued' | 'running' | 'completed' | 'failed';
-  chartId: string;
-  label: string;
-  createdAt: string;
-  updatedAt: string;
-  error?: string;
-}
-
-export interface AreaDownloadProgress {
-  totalTiles: number;
-  downloadedTiles: number;
-  skippedTiles: number;
-  failedTiles: number;
-  currentZoom: number;
 }
 
 export interface AreaGeometry {
@@ -209,12 +192,12 @@ export class ChartRemoteCatalogService {
   }
 
   downloadArea(request: AreaDownloadRequest) {
-    return this.http.post<ChartDownloadJob>(`${this.baseUrl}/catalog/download/area`, request);
+    return this.http.post<EngineChartJob>(`${this.baseUrl}/catalog/download/area`, request);
   }
 
   /** Download a catalog chart (e.g. NOAA ENC) by its catalog chartId. */
   downloadChart(request: ChartDownloadRequest) {
-    return this.http.post<ChartDownloadJob>(`${this.baseUrl}/catalog/download/chart`, request);
+    return this.http.post<EngineChartJob>(`${this.baseUrl}/catalog/download/chart`, request);
   }
 
   /** Estimate tiles/size for an area download before starting it. */
@@ -222,19 +205,7 @@ export class ChartRemoteCatalogService {
     return this.http.post<AreaEstimate>(`${this.baseUrl}/catalog/download/estimate`, request);
   }
 
-  /** Poll an engine job by id (shared with imports). */
-  getJob(jobId: string) {
-    return this.http.get<ChartDownloadJob>(`${this.baseUrl}/charts/jobs/${encodeURIComponent(jobId)}`);
-  }
-
-  /** Latest progress for a running area download, keyed by its chart id. */
-  getAreaProgress(chartId: string) {
-    return this.http.get<AreaDownloadProgress>(
-      `${this.baseUrl}/catalog/download/${encodeURIComponent(chartId)}/progress`,
-    );
-  }
-
-  /** Cancel a running area download by its chart id. */
+  /** Cancel a download, waiting or running, by its chart id. */
   cancelDownload(chartId: string) {
     return this.http.post<{ cancelled: boolean }>(
       `${this.baseUrl}/catalog/download/${encodeURIComponent(chartId)}/cancel`,

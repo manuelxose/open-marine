@@ -1,0 +1,11 @@
+@use '../panel-controls';
+
+.downloads { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5); }
+.downloads__filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.downloads__field { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); min-width: 180px; font-size: 0.8125rem; color: var(--gb-text-unit); }
+.downloads__check { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; font-size: 0.875rem; }
+.downloads__list { max-height: 420px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.downloads__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: 60px; padding: var(--space-2) 0; border-top: 1px solid var(--gb-hairline); }
+.downloads__name { display: flex; flex: 1 1 200px; flex-direction: column; min-width: 0; font-size: 0.875rem; overflow-wrap: anywhere; }
+.downloads__warn { color: var(--gb-data-warn); }
+.downloads__error { color: var(--gb-data-stale); }

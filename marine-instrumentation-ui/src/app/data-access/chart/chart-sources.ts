@@ -15,6 +15,8 @@ export interface ChartSourceDefinition {
   description?: string;
   available?: boolean;
   local?: boolean;
+  /** Its images only come through the chart engine. */
+  needsEngine?: boolean;
   /** WGS84 [west, south, east, north] for regional sources. */
   bounds?: [number, number, number, number];
 }
@@ -26,7 +28,7 @@ export const BATHYMETRY_CHART_SOURCE_ID = 'bathymetry';
 export const GEBCO_CHART_SOURCE_ID = 'gebco';
 export const NOAA_WMS_CHART_SOURCE_ID = 'noaa-wms';
 export const IHM_WMS_CHART_SOURCE_ID = 'ihm-enc-wms';
-export const EMODNET_LIVE_CHART_SOURCE_ID = 'emodnet-bathymetry-live';
+export const EMODNET_CHART_SOURCE_ID = 'emodnet-bathymetry';
 
 const OSM_RASTER_STYLE: StyleSpecification = {
   version: 8,
@@ -107,9 +109,11 @@ const GEBCO_STYLE: StyleSpecification = {
   ],
 };
 
+// NOAA draws nothing in world views or outside US waters: the base map keeps the user oriented there.
 const NOAA_WMS_STYLE: StyleSpecification = {
   version: 8,
   sources: {
+    ...OSM_RASTER_STYLE.sources,
     'noaa-wms': {
       type: 'raster',
       tiles: ['http://localhost:8088/proxy/wms/noaa-wms/{z}/{x}/{y}.png'],
@@ -120,6 +124,7 @@ const NOAA_WMS_STYLE: StyleSpecification = {
     },
   },
   layers: [
+    ...OSM_RASTER_STYLE.layers,
     {
       id: 'noaa-wms-layer',
       type: 'raster',
@@ -127,6 +132,30 @@ const NOAA_WMS_STYLE: StyleSpecification = {
     },
   ],
 };
+
+/** A national chart over the base map, which keeps the user oriented beyond its coverage. */
+const nationalChartStyle = (
+  id: string,
+  attribution: string,
+  layers: string[],
+  zooms: { minzoom: number; maxzoom: number },
+): StyleSpecification => ({
+  version: 8,
+  sources: {
+    ...OSM_RASTER_STYLE.sources,
+    ...Object.fromEntries(layers.map((path, index) => [`${id}-${index}`, {
+      type: 'raster' as const,
+      tiles: [`http://localhost:8088/proxy/${path}/{z}/{x}/{y}.png`],
+      tileSize: 256,
+      ...zooms,
+      attribution,
+    }])),
+  },
+  layers: [
+    ...OSM_RASTER_STYLE.layers,
+    ...layers.map((_, index) => ({ id: `${id}-${index}-layer`, type: 'raster' as const, source: `${id}-${index}` })),
+  ],
+});
 
 export const buildIhmWmsStyle = (chartEngineApiUrl: string): StyleSpecification => {
   const baseUrl = chartEngineApiUrl.replace(/\/$/, '');
@@ -218,6 +247,16 @@ export const CHART_SOURCES: ChartSourceDefinition[] = [
     style: GEBCO_STYLE,
     description: 'Global bathymetry from GEBCO 2026.',
     available: true,
+    needsEngine: true,
+  },
+  {
+    // Listed here so it can be picked before the engine runs; its style comes from the engine's catalogue.
+    id: EMODNET_CHART_SOURCE_ID,
+    label: 'EMODnet Bathymetry',
+    kind: 'bathymetry',
+    description: 'Live EMODnet bathymetry through the chart-engine WMS proxy and disk cache.',
+    available: true,
+    needsEngine: true,
   },
   {
     id: NOAA_WMS_CHART_SOURCE_ID,
@@ -226,6 +265,7 @@ export const CHART_SOURCES: ChartSourceDefinition[] = [
     style: NOAA_WMS_STYLE,
     description: 'Official NOAA chart display for US waters.',
     available: true,
+    needsEngine: true,
     bounds: [-179, 18, -65, 72],
   },
   {
@@ -234,7 +274,59 @@ export const CHART_SOURCES: ChartSourceDefinition[] = [
     kind: 'raster',
     description: 'Current unified RasterENC WMTS from the IHM, including all published detail levels through zoom 21. Not valid for official navigation.',
     available: true,
+    needsEngine: true,
     bounds: [-20, 25, 6, 46],
+  },
+  {
+    id: 'kartverket-charts',
+    label: 'Kartverket Charts (Norway)',
+    kind: 'raster',
+    style: nationalChartStyle('kartverket-charts', '&copy; Kartverket', ['xyz/kartverket-charts'], { minzoom: 0, maxzoom: 18 }),
+    description: 'Norwegian nautical charts. Not valid for official navigation.',
+    needsEngine: true,
+    bounds: [2, 57, 32, 72],
+  },
+  {
+    id: 'traficom-charts',
+    label: 'Traficom Charts (Finland)',
+    kind: 'raster',
+    style: nationalChartStyle(
+      'traficom-charts',
+      'Source: Traficom, CC BY 4.0. Not for navigational use.',
+      ['xyz/traficom-coastal', 'xyz/traficom-series'],
+      { minzoom: 5, maxzoom: 15 },
+    ),
+    description: 'Finnish coastal charts and chart series, lakes included. Not valid for official navigation.',
+    needsEngine: true,
+    bounds: [19, 59, 31, 69],
+  },
+  {
+    id: 'bsh-charts',
+    label: 'BSH Charts (Germany)',
+    kind: 'raster',
+    style: nationalChartStyle(
+      'bsh-charts',
+      '&copy; BSH. Not for navigational use.',
+      ['wms/bsh-skinoftheearth', 'wms/bsh-hydrography', 'wms/bsh-aidsandservices'],
+      { minzoom: 5, maxzoom: 18 },
+    ),
+    description: 'German depths, hazards and aids to navigation. Not valid for official navigation.',
+    needsEngine: true,
+    bounds: [3, 53, 15, 56],
+  },
+  {
+    id: 'chs-nonna',
+    label: 'CHS NONNA Bathymetry (Canada)',
+    kind: 'bathymetry',
+    style: nationalChartStyle(
+      'chs-nonna',
+      'Canadian Hydrographic Service (NONNA). Not for navigational use.',
+      ['wms/chs-nonna'],
+      { minzoom: 0, maxzoom: 18 },
+    ),
+    description: 'Canadian bathymetry at 10 and 100 m. Not valid for official navigation.',
+    needsEngine: true,
+    bounds: [-141, 41, -52, 84],
   },
 ];
 
@@ -249,14 +341,30 @@ export const encCellFromChart = (chart: EngineChartSource): EncCell => {
     ...(Number.isFinite(scale) && scale > 0 ? { compilationScale: scale } : {}),
     ...(contours?.length ? { contours } : {}),
     ...(bounds ? { bounds } : {}),
+    ...(chart.maxZoom ? { maxZoom: chart.maxZoom } : {}),
   };
 };
 
-/** Installed ENC cells to quilt with `chart`: other vector charts the engine imported from S-57. */
+// shortcut: each cell adds about 25 map layers, so only the nearest ones are joined; load cells as the map moves if passages need more.
+const MAX_QUILTED_CELLS = 24;
+
+/** Distance in degrees between the areas of two charts, 0 if they touch. */
+const gapBetween = (a: EngineChartSource, b: EngineChartSource): number => {
+  const [boxA, boxB] = [a, b].map((chart) => parseEngineBounds(chart.metadata?.['bounds']));
+  if (!boxA || !boxB) return Infinity;
+  return Math.max(0, boxB[0] - boxA[2], boxA[0] - boxB[2], boxB[1] - boxA[3], boxA[1] - boxB[3]);
+};
+
+/** Installed ENC cells to quilt with `chart`: the nearest vector charts the engine imported from S-57. */
 export const encCellsFor = (chart: EngineChartSource, charts: EngineChartSource[]): EncCell[] => [
   chart,
-  ...charts.filter((other) => other.id !== chart.id && other.kind === 'vector' && other.available
-    && other.tileUrl && other.metadata?.['enc_compilation_scale']),
+  ...charts
+    .filter((other) => other.id !== chart.id && other.kind === 'vector' && other.available
+      && other.tileUrl && other.metadata?.['enc_compilation_scale'])
+    .map((other) => ({ other, gap: gapBetween(chart, other) }))
+    .sort((a, b) => a.gap - b.gap)
+    .slice(0, MAX_QUILTED_CELLS - 1)
+    .map(({ other }) => other),
 ].map(encCellFromChart);
 
 export const buildEngineChartStyle = (

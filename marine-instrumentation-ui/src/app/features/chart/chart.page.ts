@@ -50,7 +50,7 @@ import {
   type ManagerSection,
 } from './components/chart-manager/chart-manager.component';
 import type { AreaSelectionMode } from './components/chart-source-catalog/chart-source-catalog.component';
-import type { AreaGeometry } from '../../data-access/chart/chart-remote-catalog.service';
+import type { AreaGeometry, ChartDownloadRequest } from '../../data-access/chart/chart-remote-catalog.service';
 import { APP_ENVIRONMENT } from '../../core/config/app-environment.token';
 import { ChartTopBarComponent } from './components/chart-top-bar/chart-top-bar.component';
 import { AisTargetDetailsComponent } from '../ais/components/ais-target-details/ais-target-details.component';
@@ -78,7 +78,7 @@ import { toDegrees } from '../../core/calculations/navigation';
 import { PreferencesService } from '../../core/preferences/preferences.service';
 import { sortAisTargets, type AisSortBy } from '../ais/sort-ais-targets';
 import { siToDisplayUnits } from '../../core/formatting/si-units';
-import { ChartImportRequestVm, ChartLeftPanelTab, MapOrientation } from './types/chart-vm';
+import { ChartImportRequestVm, ChartLeftPanelTab, ChartSourceOptionVm, MapOrientation } from './types/chart-vm';
 import { FeatureCollection, LineString, Point } from 'geojson';
 import { RouteFeatureCollection, WaypointFeatureCollection } from './types/chart-geojson';
 import {
@@ -822,8 +822,21 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     this.leftPanelTab.set(tab);
   }
 
-  handleSelectChartSource(sourceId: string) {
-    void this.facade.selectChartSource(sourceId);
+  async handleSelectChartSource(source: ChartSourceOptionVm): Promise<void> {
+    const shown = await this.facade.selectChartSource(source.id);
+    if (!shown || !source.bounds) return;
+    const [west, south, east, north] = source.bounds;
+    const view = this.viewBounds();
+    const inView = view && view[0] <= east && view[2] >= west && view[1] <= north && view[3] >= south;
+    if (source.availability === 'out-of-coverage' || !inView) this.handleViewCoverage(source.bounds);
+  }
+
+  handleDownloadChart(request: ChartDownloadRequest): void {
+    this.facade.downloadChart(request);
+  }
+
+  handleStartChartEngine(): void {
+    this.facade.startChartEngine();
   }
 
   handleImportChart(request: ChartImportRequestVm) {
@@ -861,6 +874,8 @@ export class ChartPage implements AfterViewInit, OnDestroy {
 
   handleViewCoverage(bounds: [number, number, number, number]): void {
     this.chartManagerOpen.set(false);
+    // Following the boat would pull the map back at the next fix.
+    if (this.isTracking()) this.facade.toggleAutoCenter();
     this.zone.runOutsideAngular(() => this.engine.fitBounds(bounds));
   }
 

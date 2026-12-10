@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 export interface ToolDiagnostic {
-  id: 'gdal_translate' | 'gdaladdo' | 'ogr2ogr' | 'tippecanoe' | 'osmium';
+  id: 'gdal_translate' | 'gdaladdo' | 'tippecanoe' | 'osmium';
   available: boolean;
   purpose: string;
   requiredFor: string[];
@@ -39,8 +39,7 @@ export class InstallationDiagnosticsService {
     const tools: ToolDiagnostic[] = [
       this.tool('gdal_translate', 'Raster and GRIB conversion', ['GeoTIFF', 'KAP', 'MBAR', 'GRIB']),
       this.tool('gdaladdo', 'Raster overviews', ['GeoTIFF', 'KAP', 'MBAR']),
-      this.tool('ogr2ogr', 'S-57 feature conversion', ['S-57', 'decrypted S-63 cells']),
-      this.tool('tippecanoe', 'Vector MBTiles generation', ['S-57', 'coastline', 'seamarks']),
+      this.tool('tippecanoe', 'Vector MBTiles generation', ['coastline', 'seamarks']),
       this.tool('osmium', 'Legal regional OSM extract filtering', ['OpenSeaMap seamarks']),
     ];
     const userPermit = normalizeUserPermit(process.env['CHART_ENGINE_S63_USERPERMIT']);
@@ -52,8 +51,6 @@ export class InstallationDiagnosticsService {
     const blockers: string[] = [];
     if (!userPermit) blockers.push('No compliant USERPERMIT is configured. Generate it with registered OEM credentials or official IHO test credentials.');
     if (mode === 'pending-oem') blockers.push('S-63 OEM/distributor registration is pending; production exchange sets cannot be processed.');
-    if (!tools.find((tool) => tool.id === 'ogr2ogr')?.available) blockers.push('ogr2ogr is required after compliant S-63 decryption.');
-    if (!tools.find((tool) => tool.id === 'tippecanoe')?.available) blockers.push('tippecanoe is required to build vector MBTiles.');
     const storageStats = fs.statfsSync(this.dataDir);
     return {
       tools,

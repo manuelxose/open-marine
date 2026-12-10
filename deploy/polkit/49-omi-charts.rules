@@ -1,0 +1,10 @@
+// Lets the UI service (user manu) start the chart engine, and only that: no stop, no other unit.
+// Install: sudo cp deploy/polkit/49-omi-charts.rules /etc/polkit-1/rules.d/
+polkit.addRule(function (action, subject) {
+  if (action.id == "org.freedesktop.systemd1.manage-units"
+      && action.lookup("unit") == "omi-charts.service"
+      && action.lookup("verb") == "start"
+      && subject.user == "manu") {
+    return polkit.Result.YES;
+  }
+});

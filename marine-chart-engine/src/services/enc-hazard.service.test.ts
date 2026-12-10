@@ -102,7 +102,7 @@ const square = (lon: number, lat: number, size: number) => ({
   coordinates: [[[lon, lat], [lon + size, lat], [lon + size, lat + size], [lon, lat + size], [lon, lat]]],
 });
 
-test('route check flags only the leg that crosses shallow water, land or a wreck', async () => {
+test('route check flags only the leg that crosses shallow or unsurveyed water, land or a wreck', async () => {
   const { service, cleanup } = await indexedChart([
     // Depth area 0–10.9 m on leg 0: its least depth (DRVAL1) is what counts.
     { objectClass: 'DEPARE', layer: 'depth_areas', geometry: square(-8.805, 42.204, 0.01), properties: { drval1: 0, drval2: 10.9 }, bbox: [-8.805, 42.204, -8.795, 42.214] },
@@ -112,6 +112,8 @@ test('route check flags only the leg that crosses shallow water, land or a wreck
     { objectClass: 'WRECKS', layer: 'hazards', geometry: { type: 'Point', coordinates: [-8.8, 42.35] }, properties: { valsou: 30 }, bbox: [-8.8, 42.35, -8.8, 42.35] },
     // Land on leg 2.
     { objectClass: 'LNDARE', layer: 'land', geometry: square(-8.705, 42.395, 0.01), properties: {}, bbox: [-8.705, 42.395, -8.695, 42.405] },
+    // Unsurveyed water on leg 3.
+    { objectClass: 'UNSARE', layer: 'depth_areas', geometry: square(-8.605, 42.445, 0.01), properties: {}, bbox: [-8.605, 42.445, -8.595, 42.455] },
   ]);
   try {
     const result = service.checkRoute({
@@ -121,6 +123,7 @@ test('route check flags only the leg that crosses shallow water, land or a wreck
         { latitude: 42.3, longitude: -8.8 },
         { latitude: 42.4, longitude: -8.8 },
         { latitude: 42.4, longitude: -8.6 },
+        { latitude: 42.5, longitude: -8.6 },
       ],
       draftM: 1.5,
       underKeelClearanceM: 0.5,
@@ -129,7 +132,7 @@ test('route check flags only the leg that crosses shallow water, land or a wreck
     }) as { coverage: string; safetyDepthM: number; legs: Array<{ index: number; unsafe: boolean; minDepthM: number | null; truncated: boolean }> };
     assert.equal(result.coverage, 'available');
     assert.equal(result.safetyDepthM, 2);
-    assert.deepEqual(result.legs.map((leg) => leg.unsafe), [true, false, true]);
+    assert.deepEqual(result.legs.map((leg) => leg.unsafe), [true, false, true, true]);
     assert.equal(result.legs[0]!.minDepthM, 0);
     assert.equal(result.legs[1]!.minDepthM, 20);
     assert.ok(result.legs.every((leg) => !leg.truncated));

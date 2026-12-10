@@ -1,4 +1,5 @@
 import { XMLParser } from 'fast-xml-parser';
+import { inView } from './in-view.js';
 import type { RemoteChartEntry, ChartCatalogFilter } from '../types/catalog.types.js';
 
 /**
@@ -81,12 +82,7 @@ export class WmsCapabilitiesClient {
   ) {}
 
   async fetchLayers(filter?: ChartCatalogFilter): Promise<RemoteChartEntry[]> {
-    const entries = await this.load();
-    if (!filter?.bbox) {
-      return entries;
-    }
-    const box = filter.bbox;
-    return entries.filter((entry) => boundsIntersect(entry.bounds, box));
+    return inView(await this.load(), filter);
   }
 
   private async load(): Promise<RemoteChartEntry[]> {
@@ -197,13 +193,6 @@ function slug(value: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-}
-
-function boundsIntersect(
-  a: [number, number, number, number],
-  b: [number, number, number, number],
-): boolean {
-  return a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 }
 
 function toNumber(value: number | string | undefined): number | undefined {

@@ -1,0 +1,64 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { APP_ENVIRONMENT, buildEnvironment } from '../../../../core/config/app-environment.token';
+import type { ChartDownloadRequest } from '../../../../data-access/chart/chart-remote-catalog.service';
+import type { ChartControlsVm, ChartImportJobVm, ChartSourceOptionVm } from '../../types/chart-vm';
+import { ChartManagerComponent } from './chart-manager.component';
+
+const missing = (id: string): ChartSourceOptionVm => ({
+  id, label: id.toUpperCase(), kind: 'vector', available: false, availability: 'missing-tiles',
+  reason: 'The file of this chart is missing.', local: true, offline: true, category: 'local',
+});
+
+const setup = (source: ChartSourceOptionVm, chartJobs: ChartImportJobVm[] = []) => {
+  TestBed.configureTestingModule({
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: APP_ENVIRONMENT, useValue: buildEnvironment('localhost') },
+    ],
+  });
+  const fixture = TestBed.createComponent(ChartManagerComponent);
+  fixture.componentRef.setInput('vm', {
+    chartEngineOnline: true, sourceId: 'osm-raster', chartSources: [source], baseChartSources: [],
+    localChartSources: [source], chartJobs, mapErrors: [],
+  } as unknown as ChartControlsVm);
+  fixture.componentRef.setInput('open', true);
+  fixture.detectChanges();
+  const restored: ChartDownloadRequest[] = [];
+  fixture.componentInstance.downloadChart.subscribe((request) => restored.push(request));
+  const row = fixture.nativeElement.querySelector('.source') as HTMLElement;
+  return { manager: fixture.componentInstance, restored, row, button: row.querySelector<HTMLButtonElement>('.source__main + .mfd-btn')! };
+};
+
+describe('ChartManagerComponent: a local chart whose file is missing', () => {
+  it('downloads a NOAA cell again under the id it was registered with', () => {
+    const { restored, button } = setup(missing('us5lgbcf'));
+    button.click();
+    expect(restored).toEqual([{ providerId: 'noaa-enc', chartId: 'noaa-us5lgbcf', id: 'us5lgbcf', label: 'US5LGBCF' }]);
+  });
+
+  it('downloads any other catalogue chart again from the source its id names', () => {
+    const { restored, button } = setup(missing('euris-ienc-1h7d1430'));
+    button.click();
+    expect(restored).toEqual([{ providerId: 'euris-ienc', chartId: 'euris-ienc-1h7d1430', id: 'euris-ienc-1h7d1430', label: 'EURIS-IENC-1H7D1430' }]);
+  });
+
+  it('opens the import form, filled in, for any other chart', () => {
+    const { manager, restored, button } = setup(missing('rias-baixas'));
+    button.click();
+    expect(restored).toEqual([]);
+    expect(manager.section()).toBe('offline');
+    expect([manager.importId, manager.importLabel]).toEqual(['rias-baixas', 'RIAS-BAIXAS']);
+  });
+
+  it('blocks a second download while one runs, and shows why the last one failed', () => {
+    const job: ChartImportJobVm = { id: 'j', kind: 'enc-download', chartId: 'us5lgbcf', label: 'US5LGBCF', status: 'running' };
+    expect(setup(missing('us5lgbcf'), [job]).button.disabled).toBe(true);
+    TestBed.resetTestingModule();
+    const failed = setup(missing('us5lgbcf'), [{ ...job, status: 'failed', error: 'fetch failed' }]);
+    expect(failed.button.disabled).toBe(false);
+    expect(failed.row.textContent).toContain('fetch failed');
+  });
+});

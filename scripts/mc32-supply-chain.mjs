@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 
 // The pinned lockfile is an inventory baseline, not legal clearance.
 export const LOCK_SHA256 =
-  "cf77ebac50a51abccea994674ccb55a2f4b4b264781923b81c677d43e2eca318";
+  "d7d8c18eac15f83190b58a984456fd4fb61d2404de2f44ba8c9fd7fbbe4fdf80";
 const binary =
   /\.(?:exe|dll|so|dylib|bin|hex|elf|wasm|apk|uf2|node|a|lib|o|obj|zip|tar|gz|xz|7z|img|iso|dfu|deb|rpm)$/i;
 const firmwareSource =

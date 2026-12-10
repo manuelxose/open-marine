@@ -29,7 +29,7 @@ test('DownloadStateService round-trips records through disk', async () => {
   await service.upsert(makeRecord());
   assert.equal(service.get('noaa-us5example')?.status, 'available');
 
-  await service.patch('noaa-us5example', { status: 'outdated' });
+  await service.upsert(makeRecord({ status: 'outdated' }));
   assert.equal(service.get('noaa-us5example')?.status, 'outdated');
 
   // A fresh instance reads what was persisted.

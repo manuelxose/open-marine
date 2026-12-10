@@ -1,6 +1,6 @@
 import path from 'node:path';
 import fs from 'node:fs';
-import fsPromises from 'node:fs/promises';
+import { writeJsonAtomic } from './json-file.js';
 import type { LocalChartRegistryEntry, LocalChartRegistryFile, LocalChartSource } from '../types/chart-source.types.js';
 import type { MbtilesService } from './mbtiles.service.js';
 import type { TilePathService } from './tile-path.service.js';
@@ -45,7 +45,7 @@ export class ChartRegistryService {
     } else {
       registry.charts.push(entry);
     }
-    await this.writeLocalRegistry(registry);
+    this.writeLocalRegistry(registry);
     const chart = this.get(entry.id);
     if (!chart) {
       throw new Error(`Failed to register chart: ${entry.id}`);
@@ -59,7 +59,7 @@ export class ChartRegistryService {
     if (nextCharts.length === registry.charts.length) {
       return false;
     }
-    await this.writeLocalRegistry({ ...registry, charts: nextCharts });
+    this.writeLocalRegistry({ ...registry, charts: nextCharts });
     return true;
   }
 
@@ -115,11 +115,10 @@ export class ChartRegistryService {
     return parsed;
   }
 
-  private async writeLocalRegistry(registry: LocalChartRegistryFile): Promise<void> {
+  private writeLocalRegistry(registry: LocalChartRegistryFile): void {
     if (!this.localRegistryFile) {
       throw new Error('Local registry file is not configured');
     }
-    await fsPromises.mkdir(path.dirname(this.localRegistryFile), { recursive: true });
-    await fsPromises.writeFile(this.localRegistryFile, `${JSON.stringify(registry, null, 2)}\n`, 'utf8');
+    writeJsonAtomic(this.localRegistryFile, registry);
   }
 }

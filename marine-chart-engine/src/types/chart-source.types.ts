@@ -35,9 +35,16 @@ export interface LocalChartRegistryFile {
   charts: LocalChartRegistryEntry[];
 }
 
-export type ChartImportKind = 'mbtiles' | 'raster' | 's57' | 'area-download' | 'enc-download';
+export type ChartImportKind = 'mbtiles' | 'raster' | 's57' | 'area-download' | 'enc-download' | 'mbtiles-download';
 
 export type ChartJobStatus = 'queued' | 'running' | 'completed' | 'failed';
+
+export interface ChartJobProgress {
+  stage: 'downloading' | 'converting';
+  /** Bytes, or tiles in an area download. */
+  done?: number;
+  total?: number;
+}
 
 export interface ChartJob {
   id: string;
@@ -47,6 +54,7 @@ export interface ChartJob {
   label: string;
   createdAt: string;
   updatedAt: string;
+  progress?: ChartJobProgress;
   error?: string;
   result?: LocalChartSource;
 }
@@ -61,4 +69,6 @@ export interface ChartImportRequest {
   minZoom?: number;
   maxZoom?: number;
   force?: boolean;
+  /** The source is a temporary file of the engine: move it instead of copying gigabytes. */
+  moveSource?: boolean;
 }

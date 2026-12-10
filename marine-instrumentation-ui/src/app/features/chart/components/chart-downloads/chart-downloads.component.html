@@ -1,0 +1,115 @@
+<section class="downloads" aria-labelledby="downloads-title">
+  <div>
+    <h3 id="downloads-title">{{ 'chart.downloads.title' | translate }}</h3>
+    <p>{{ 'chart.downloads.description' | translate }}</p>
+  </div>
+
+  <label class="downloads__field">
+    {{ 'chart.downloads.source' | translate }}
+    <select [value]="providerId()" (change)="providerId.set($any($event.target).value)">
+      <option value="">{{ 'chart.downloads.choose_source' | translate }}</option>
+      <optgroup [label]="'chart.downloads.group_charts' | translate">
+        @for (source of chartSources(); track source.id) {
+          <option [value]="source.id">{{ source.name | translate }}</option>
+        }
+      </optgroup>
+      <optgroup [label]="'chart.downloads.group_areas' | translate">
+        @for (source of tileSources(); track source.id) {
+          <option [value]="source.id">{{ source.name | translate }}</option>
+        }
+      </optgroup>
+    </select>
+  </label>
+
+  @if (provider(); as provider) {
+    <p>{{ provider.description | translate }} {{ provider.attribution }} · {{ provider.license }}</p>
+
+    @if (isArea()) {
+      <div class="downloads__filters">
+        <label class="downloads__field">
+          {{ 'chart.downloads.area_detail' | translate }}
+          <select (change)="areaMaxZoom.set(+$any($event.target).value)">
+            @for (zoom of areaZooms(); track zoom) {
+              <option [value]="zoom" [selected]="zoom === areaMaxZoom()">{{ zoom }}</option>
+            }
+          </select>
+        </label>
+        <button type="button" [disabled]="!estimate() || areaTooLarge()" (click)="downloadArea()">
+          {{ 'chart.downloads.area_save' | translate }}
+        </button>
+      </div>
+      @if (estimate(); as estimate) {
+        <p role="status" [class.downloads__error]="areaTooLarge()">
+          {{ (areaTooLarge() ? 'chart.downloads.area_too_large' : 'chart.downloads.area_size') | translate: { mb: estimate.estimatedSizeMb, tiles: estimate.totalTiles } }}
+        </p>
+      }
+    } @else {
+      <div class="downloads__filters">
+        <label class="downloads__field">
+          {{ 'chart.downloads.search' | translate }}
+          <input type="search" [value]="query()" (input)="query.set($any($event.target).value)" />
+        </label>
+        @if (hasBounds()) {
+          <label class="downloads__check">
+            <input type="checkbox" [checked]="onlyInView()" (change)="onlyInView.set($any($event.target).checked)" />
+            {{ 'chart.downloads.only_in_view' | translate }}
+          </label>
+        }
+      </div>
+
+      @if (!catalog()) {
+        <p role="status">{{ 'chart.downloads.loading' | translate }}</p>
+      } @else if (catalog()?.failed) {
+        <p class="downloads__error" role="alert">{{ 'chart.downloads.error_catalog' | translate }}</p>
+      } @else if (rows().length === 0) {
+        <p role="status">{{ (hasBounds() && onlyInView() ? 'chart.downloads.empty_view' : 'chart.downloads.empty') | translate }}</p>
+      } @else {
+        @if (matches().length > rows().length) {
+          <p role="status">{{ 'chart.downloads.more' | translate: { shown: rows().length, total: matches().length } }}</p>
+        }
+        <ul class="downloads__list">
+          @for (row of rows(); track row.entry.id) {
+            @let chartId = row.installedAs ?? row.entry.id;
+            @let job = jobFor(chartId);
+            <li class="downloads__row">
+              <div class="downloads__name">
+                <strong>{{ row.entry.label }}</strong>
+                <small>
+                  @if (row.entry.scale) { 1:{{ row.entry.scale | number: '1.0-0' : ('locale' | translate) }} · }
+                  @if (row.entry.sizeBytes) { {{ row.entry.sizeBytes / 1048576 | number: '1.0-1' : ('locale' | translate) }} MB · }
+                  @if (row.entry.lastUpdated) { {{ row.entry.lastUpdated | date: 'mediumDate' : undefined : ('locale' | translate) }} }
+                </small>
+                @if (job && isJobActive(job)) {
+                  @let stage = jobStage(job);
+                  <small role="status">{{ stage.key | translate: stage.params }}</small>
+                  <progress [attr.value]="job.progress?.total ? job.progress?.done : null" [attr.max]="job.progress?.total ?? null" [attr.aria-label]="row.entry.label"></progress>
+                } @else if (job?.status === 'failed') {
+                  <small class="downloads__error" role="alert">{{ job?.error ?? 'chart.downloads.job_failed' | translate }}</small>
+                } @else if (row.state !== 'new') {
+                  <small [class.downloads__warn]="row.state === 'outdated'">
+                    {{ (row.state === 'outdated' ? 'chart.downloads.state_outdated' : 'chart.downloads.state_installed') | translate }}
+                  </small>
+                }
+              </div>
+              @if (row.entry.bounds; as bounds) {
+                <button type="button" (click)="viewCoverage.emit(bounds)">{{ 'View coverage' | translate }}</button>
+              }
+              @if (isJobActive(job)) {
+                <button type="button" (click)="cancel(chartId)">{{ 'Cancel' | translate }}</button>
+              } @else {
+                @if (row.installedAs) {
+                  <button type="button" (click)="openChart.emit(chartId)">{{ 'chart.downloads.open' | translate }}</button>
+                }
+                @if (row.state !== 'installed') {
+                  <button type="button" (click)="download(row)">
+                    {{ (row.state === 'outdated' ? 'chart.downloads.update' : 'chart.downloads.download') | translate }}
+                  </button>
+                }
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</section>

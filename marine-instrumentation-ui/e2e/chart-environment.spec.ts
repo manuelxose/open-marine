@@ -42,8 +42,7 @@ test.beforeEach(async ({ page }, testInfo) => {
   await page.route('**/catalog/installation', (route) => route.fulfill({
     json: {
       tools: [
-        { id: 'ogr2ogr', available: true, purpose: 'S-57 feature conversion', requiredFor: ['S-57'] },
-        { id: 'tippecanoe', available: true, purpose: 'Vector MBTiles generation', requiredFor: ['S-57'] },
+        { id: 'tippecanoe', available: true, purpose: 'Vector MBTiles generation', requiredFor: ['coastline', 'seamarks'] },
       ],
       storage: { path: 'C:/charts', totalBytes: 10000000000, availableBytes: 8000000000, writable: true, recommendedMedium: 'SSD' },
       s63: {

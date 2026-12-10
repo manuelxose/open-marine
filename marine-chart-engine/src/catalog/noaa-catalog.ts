@@ -1,4 +1,5 @@
 import { XMLParser } from 'fast-xml-parser';
+import { inView } from './in-view.js';
 import type { RemoteChartEntry, ChartCatalogFilter } from '../types/catalog.types.js';
 
 /**
@@ -83,8 +84,7 @@ export class NoaaCatalogClient {
    * Fetch the NOAA ENC catalog and return chart entries, optionally filtered.
    */
   async fetchCatalog(filter?: ChartCatalogFilter): Promise<RemoteChartEntry[]> {
-    const entries = await this.loadEntries();
-    return this.applyFilter(entries, filter);
+    return inView(await this.loadEntries(), filter);
   }
 
   /** @deprecated use the exported noaaDownloadUrl() */
@@ -116,14 +116,6 @@ export class NoaaCatalogClient {
       console.warn(`[noaa-catalog] Catalogue unavailable: ${(error as Error).message}`);
       return this.cache?.entries ?? [];
     }
-  }
-
-  private applyFilter(entries: RemoteChartEntry[], filter?: ChartCatalogFilter): RemoteChartEntry[] {
-    if (!filter?.bbox) {
-      return entries;
-    }
-    const box = filter.bbox;
-    return entries.filter((entry) => boundsIntersect(entry.bounds, box));
   }
 }
 
@@ -229,13 +221,6 @@ function computeBounds(cov?: NoaaCov): [number, number, number, number] | null {
     return null;
   }
   return [minLon, minLat, maxLon, maxLat];
-}
-
-function boundsIntersect(
-  a: [number, number, number, number],
-  b: [number, number, number, number],
-): boolean {
-  return a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 }
 
 function toNumber(value: number | string | undefined): number | undefined {

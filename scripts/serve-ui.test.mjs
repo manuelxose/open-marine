@@ -32,3 +32,29 @@ test('serve-ui: app shell for routes, cached hashed assets, gzip, no escape from
     fs.rmSync(path.join(os.tmpdir(), 'secret.txt'), { force: true });
   }
 });
+
+test('serve-ui: starts the chart engine for its own pages only, and says why it could not', async () => {
+  let starts = 0;
+  let failure = null;
+  const server = createUiServer(os.tmpdir(), async () => {
+    starts += 1;
+    if (failure) throw failure;
+  }).listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const post = (headers) => fetch(`${base}/api/chart-engine/start`, { method: 'POST', headers });
+  try {
+    assert.equal((await fetch(`${base}/api/chart-engine/start`)).status, 405);
+    assert.equal((await post({})).status, 403);
+    assert.equal((await post({ origin: 'http://evil.example' })).status, 403);
+    assert.equal(starts, 0);
+    assert.equal((await post({ origin: base })).status, 200);
+    assert.equal(starts, 1);
+    failure = new Error('no tsx');
+    const failed = await post({ origin: base });
+    assert.equal(failed.status, 503);
+    assert.equal((await failed.json()).message, 'no tsx');
+  } finally {
+    server.close();
+  }
+});

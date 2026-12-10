@@ -1,3 +1,4 @@
+import { inView } from './in-view.js';
 import type { RemoteChartEntry, ChartCatalogFilter } from '../types/catalog.types.js';
 
 const IHM_ATTRIBUTION = '(c) Instituto Hidrografico de la Marina. Not valid for navigation.';
@@ -23,15 +24,6 @@ const IHM_ENC_WMTS: RemoteChartEntry = {
  */
 export class IhmCatalogClient {
   async fetchCatalog(filter?: ChartCatalogFilter): Promise<RemoteChartEntry[]> {
-    if (!filter?.bbox || boundsIntersect(IHM_ENC_WMTS.bounds, filter.bbox)) {
-      return [IHM_ENC_WMTS];
-    }
-    return [];
+    return inView([IHM_ENC_WMTS], filter);
   }
 }
-
-const boundsIntersect = (
-  a: [number, number, number, number],
-  b: [number, number, number, number],
-): boolean =>
-  a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];

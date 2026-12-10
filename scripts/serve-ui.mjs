@@ -6,6 +6,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
+import { CHART_ENGINE_START_PATH, handleChartEngineStart } from './chart-engine-launcher.mjs';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -17,7 +18,7 @@ const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '
 // Angular's build names bundles with a content hash (main-ABC123XY.js): they never change.
 const HASHED = /-[A-Z0-9]{8}\.(?:js|mjs|css)$/;
 
-export const createUiServer = (root) => {
+export const createUiServer = (root, startChartEngine) => {
   const base = path.resolve(root);
   const gzipCache = new Map();
 
@@ -30,6 +31,10 @@ export const createUiServer = (root) => {
   };
 
   return http.createServer((req, res) => {
+    if (req.url === CHART_ENGINE_START_PATH) {
+      void handleChartEngineStart(req, res, startChartEngine);
+      return;
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { Allow: 'GET, HEAD' }).end();
       return;

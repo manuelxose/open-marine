@@ -1,6 +1,5 @@
-import path from 'node:path';
 import fs from 'node:fs';
-import fsPromises from 'node:fs/promises';
+import { writeJsonAtomic } from './json-file.js';
 
 export type DownloadedChartFormat = 's57' | 'mbtiles' | 'geotiff' | 'wms-cache' | 'xyz-cache';
 
@@ -50,19 +49,8 @@ export class DownloadStateService {
     } else {
       state.downloads.push(record);
     }
-    await this.write(state);
+    writeJsonAtomic(this.stateFile, state);
     return record;
-  }
-
-  /** Patch an existing record (no-op if it does not exist). */
-  async patch(chartId: string, patch: Partial<DownloadedChartRecord>): Promise<void> {
-    const state = this.read();
-    const index = state.downloads.findIndex((entry) => entry.chartId === chartId);
-    if (index < 0) {
-      return;
-    }
-    state.downloads[index] = { ...state.downloads[index], ...patch } as DownloadedChartRecord;
-    await this.write(state);
   }
 
   async delete(chartId: string): Promise<boolean> {
@@ -71,7 +59,7 @@ export class DownloadStateService {
     if (next.length === state.downloads.length) {
       return false;
     }
-    await this.write({ ...state, downloads: next });
+    writeJsonAtomic(this.stateFile, { ...state, downloads: next });
     return true;
   }
 
@@ -84,14 +72,6 @@ export class DownloadStateService {
       throw new Error(`Invalid download state file: ${this.stateFile}`);
     }
     return parsed;
-  }
-
-  private async write(state: DownloadStateFile): Promise<void> {
-    await fsPromises.mkdir(path.dirname(this.stateFile), { recursive: true });
-    // Atomic write: write to a temp file then rename into place.
-    const tmpFile = `${this.stateFile}.tmp`;
-    await fsPromises.writeFile(tmpFile, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
-    await fsPromises.rename(tmpFile, this.stateFile);
   }
 }
 
