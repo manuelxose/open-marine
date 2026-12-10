@@ -61,7 +61,7 @@ export const routes: Routes = [
   {
     path: 'diagnostics',
     loadComponent: () => import('./features/diagnostics/diagnostics.page').then(m => m.DiagnosticsPage),
-    title: 'Banco de pruebas',
+    title: 'Simulation lab',
   },
   // The live data table lives in Diagnostics → Data; keep old links working.
   { path: 'system-diagnostics', redirectTo: 'diagnostics' },
@@ -83,6 +83,6 @@ export const routes: Routes = [
       import('./features/chart-legend/chart-legend-standalone.page').then(
         m => m.ChartLegendStandalonePage,
       ),
-    title: 'Chart Legend | OMI',
+    title: 'Chart legend',
   },
 ];

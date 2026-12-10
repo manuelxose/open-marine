@@ -49,8 +49,6 @@
     border: 1px solid var(--chart-overlay-border);
     border-radius: var(--radius-lg);
     box-shadow: var(--chart-overlay-shadow);
-    backdrop-filter: var(--chart-overlay-blur);
-    -webkit-backdrop-filter: var(--chart-overlay-blur);
   }
 
   .maplibregl-popup-close-button {
@@ -388,4 +386,14 @@
     width: 44px;
     height: 44px;
   }
+}
+
+.maplibregl-ctrl-attrib.maplibregl-ctrl {
+  padding: 2px var(--space-2);
+  background: var(--gb-surface);
+  color: var(--gb-text-unit);
+  font-family: var(--font-family);
+  font-size: 0.6875rem;
+
+  a { display: inline; min-height: 0; color: inherit; } // not a key: undo the 44px touch height
 }

@@ -26,6 +26,7 @@ import {
   errorMessage,
   isNotFoundError,
 } from './simulation-facade-helpers';
+import { LanguageService } from '../../core/services/language.service';
 
 export type SimulationTab = 'scenarios' | 'execution' | 'charts' | 'data' | 'history';
 
@@ -51,7 +52,9 @@ export interface ChannelSample {
 }
 
 const MAX_EVENTS = 500;
-const MAX_SAMPLES = 400;
+const MAX_SAMPLES = 2400; // two minutes at the bench's 20 Hz, the widest time window
+const SAMPLE_PAGE = 5000;
+const JOIN_BACKFILL_MS = 10_000;
 const SAMPLE_POLL_INTERVAL_MS = 500;
 const LIVE_ORIGIN_MAX_AGE_MS = 30_000;
 const FALLBACK_ORIGIN: SimulationRunOrigin = {
@@ -62,6 +65,7 @@ const FALLBACK_ORIGIN: SimulationRunOrigin = {
 
 @Injectable({ providedIn: 'root' })
 export class SimulationFacadeService {
+  private readonly language = inject(LanguageService);
   private readonly store = inject(DatapointStoreService);
   readonly api = inject(SimulationApiService);
   private readonly zone = inject(NgZone);
@@ -74,7 +78,6 @@ export class SimulationFacadeService {
   readonly events = signal<SimulationEvent[]>([]);
   readonly channelSnapshots = signal<Map<string, SimulationChannelSnapshot>>(new Map());
   readonly sampleHistory = signal<Map<string, ChannelSample[]>>(new Map());
-  readonly channelDefinitions = signal<Map<string, SimulationChannelDefinition>>(new Map());
   readonly lastSampleTick = signal<number>(0);
   readonly selectedScenarioId = signal<string>('');
   readonly parameters = signal<Record<string, number | boolean | string>>({});
@@ -127,6 +130,14 @@ export class SimulationFacadeService {
     () => this.scenarios().find((item) => item.id === this.selectedScenarioId()) ?? null,
   );
 
+  /** The running scenario's channels; before a run, those of the one picked in the list. */
+  private readonly channelScenario = computed(
+    () => this.scenarios().find((item) => item.id === this.activeRun()?.scenarioId) ?? this.selectedScenario(),
+  );
+  readonly channelDefinitions = computed(
+    () => new Map<string, SimulationChannelDefinition>(this.channelScenario()?.channels.map((c) => [c.id, c])),
+  );
+
   readonly canAbortActiveRun = computed(() => {
     const run = this.activeRun();
     return Boolean(
@@ -151,9 +162,9 @@ export class SimulationFacadeService {
       const [scenarios, runs] = await Promise.all([this.api.loadScenarios(), this.api.loadRuns()]);
       this.scenarios.set(scenarios);
       this.runHistory.set(runs);
-      const first = scenarios[0];
-      if (first) this.selectScenario(first.id);
       const active = runs.find((run) => run.status === 'running');
+      const initial = scenarios.find((item) => item.id === active?.scenarioId) ?? scenarios[0];
+      if (initial) this.selectScenario(initial.id);
       if (active) {
         const run = await this.api.getRun(active.id);
         this.activeRun.set(run);
@@ -163,7 +174,7 @@ export class SimulationFacadeService {
       // No local fake: without the bench there are no scenarios to run.
       this.scenarios.set([]);
       this.runHistory.set([]);
-      this.error.set(errorMessage(error));
+      this.error.set(this.language.translate(...errorMessage(error)));
     } finally {
       this.busy.set(false);
     }
@@ -187,7 +198,6 @@ export class SimulationFacadeService {
         number | boolean | string
       >,
     );
-    this.channelDefinitions.set(new Map(scenario.channels.map((c) => [c.id, c])));
   }
 
   setParameter(id: string, value: number | boolean | string): void {
@@ -226,11 +236,10 @@ export class SimulationFacadeService {
       this.sampleHistory.set(new Map());
       this.lastSampleTick.set(0);
       this.lastSequence = 0;
-      this.channelDefinitions.set(new Map(scenario.channels.map((c) => [c.id, c])));
       this.connectRun(run);
       await this.refreshHistory();
     } catch (error) {
-      this.error.set(errorMessage(error));
+      this.error.set(this.language.translate(...errorMessage(error)));
     } finally {
       this.busy.set(false);
     }
@@ -252,7 +261,7 @@ export class SimulationFacadeService {
       this.scenarios.update((current) => [...current, scenario]);
       this.selectScenario(scenario.id);
     } catch (error) {
-      this.error.set(errorMessage(error));
+      this.error.set(this.language.translate(...errorMessage(error)));
     } finally {
       this.busy.set(false);
     }
@@ -266,12 +275,12 @@ export class SimulationFacadeService {
       this.activeRun.set(await this.api.abortRun(run.id));
       await this.refreshHistory();
     } catch (error) {
-      this.error.set(errorMessage(error));
+      this.error.set(this.language.translate(...errorMessage(error)));
       this.activeRun.set({
         ...run,
         status: 'aborted',
         completedAtUtc: new Date().toISOString(),
-        failureReason: 'Abort requested locally; server response unavailable',
+        failureReason: this.language.translate('Abort requested locally; server response unavailable'),
       });
     } finally {
       this.stopSamplePolling();
@@ -289,7 +298,7 @@ export class SimulationFacadeService {
       await this.api.clearRuns();
       this.runHistory.set([]);
     } catch (error) {
-      this.error.set(errorMessage(error));
+      this.error.set(this.language.translate(...errorMessage(error)));
     } finally {
       this.busy.set(false);
     }
@@ -324,12 +333,12 @@ export class SimulationFacadeService {
             ...run,
             status: 'aborted',
             completedAtUtc: new Date().toISOString(),
-            failureReason: 'Run process is no longer active; returned to safe state',
+            failureReason: this.language.translate('Run process is no longer active; returned to safe state'),
           });
         }
         return;
       }
-      this.error.set(errorMessage(error));
+      this.error.set(this.language.translate(...errorMessage(error)));
     }
   }
 
@@ -385,7 +394,7 @@ export class SimulationFacadeService {
       () => {
         if (this.activeRun()?.status === 'running') {
           this.error.set(
-            'Conexión SSE interrumpida; el servidor aplicará estado seguro si no se recupera.',
+            this.language.translate('Live connection lost. The simulator goes to its safe state unless it comes back.'),
           );
         }
       },
@@ -438,7 +447,9 @@ export class SimulationFacadeService {
     if (this.paused()) return;
     try {
       const after = this.lastSampleTick();
-      const batches = await this.api.loadSamples(runId, after, 2000);
+      // Joining a run already under way: start near its present, not at its first tick.
+      const from = after === 0 ? Math.max(0, (this.activeRun()?.simulatedTimeMs ?? 0) - JOIN_BACKFILL_MS) : undefined;
+      const batches = await this.api.loadSamples(runId, after, SAMPLE_PAGE, from);
       if (batches.length === 0) return;
       let maxTick = after;
       for (const batch of batches) {
@@ -449,6 +460,10 @@ export class SimulationFacadeService {
           this.addSampleBatch(batch);
         }
         this.lastSampleTick.set(maxTick);
+        const simulatedTimeMs = batches[batches.length - 1]!.simulatedTimeMs;
+        this.activeRun.update((run) =>
+          run?.id === runId && run.status === 'running' ? { ...run, simulatedTimeMs } : run,
+        );
       });
     } catch {
       // Ignore transient sample load errors; the SSE connection will surface real failures.

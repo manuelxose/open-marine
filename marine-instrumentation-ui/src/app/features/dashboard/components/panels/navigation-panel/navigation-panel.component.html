@@ -4,36 +4,43 @@
   [statusTone]="vm.statusTone"
   [loading]="vm.isLoading"
   [error]="vm.error"
+  [updatedAt]="vm.updatedAt ?? null"
 >
-  <omi-gb-bezel class="panel-bezel" [quality]="panelQuality">
-    <div class="navigation-content">
-      <div class="position-display">
-        <span class="coord">{{ vm.position.lat }}</span>
-        <span class="coord">{{ vm.position.lon }}</span>
-      </div>
-
-      <div class="metrics-list">
-        @for (m of vm.metrics; track trackByMetric($index, m)) {
-          <div class="metric-row">
-            <div class="metric-info">
-              <span class="metric-label">{{ m.label | translate }}</span>
-              <div class="metric-value-group">
-                <span class="value">{{ m.value }}</span>
-                <span class="unit">{{ m.unit }}</span>
-              </div>
-            </div>
-            @if (m.series && m.series.length > 0) {
-              <div class="metric-trend">
-                <app-shared-sparkline
-                  [data]="m.series"
-                  [width]="80"
-                  [height]="24"
-                ></app-shared-sparkline>
-              </div>
-            }
+  <div class="dp">
+    <div class="dp-split">
+      @if (vm.metrics[0]; as sog) {
+        <div class="dp-hero">
+          <span class="dp-label">{{ sog.label | translate }}</span>
+          <div class="dp-reading">
+            <span class="dp-figure dp-figure--xl" [class.is-empty]="sog.value === '--'">{{ sog.value }}</span>
+            <span class="dp-unit">{{ sog.unit }}</span>
           </div>
-        }
+        </div>
+      }
+      <div class="dp-hero">
+        <span class="dp-label">{{ 'Position' | translate }}</span>
+        <span class="dp-row-value dp-position">{{ vm.position.lat }}</span>
+        <span class="dp-row-value dp-position">{{ vm.position.lon }}</span>
       </div>
     </div>
-  </omi-gb-bezel>
+
+    @if (vm.metrics[0]?.series; as series) {
+      @if (series.length > 1) {
+        <div class="dp-trend dp-trend--fill">
+          <app-shared-sparkline [data]="series" [width]="320" [height]="48" [minRelativeSpan]="0.3" [area]="true" stroke="var(--gb-needle-secondary)" />
+        </div>
+      }
+    }
+
+    <ul class="dp-rows">
+      @for (m of vm.metrics.slice(1); track trackByMetric($index, m)) {
+        <li class="dp-row">
+          <span class="dp-row-label">{{ m.label | translate }}</span>
+          <span class="dp-row-value" [class.is-empty]="m.value === '--'"
+            >{{ m.value }}<span class="dp-row-unit" [class.dp-row-unit--deg]="m.unit === '°'">{{ m.unit | translate }}</span></span
+          >
+        </li>
+      }
+    </ul>
+  </div>
 </app-shared-panel-card>

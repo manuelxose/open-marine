@@ -131,10 +131,12 @@ export class SimulationApiService {
     id: string,
     afterTick = 0,
     maxPoints?: number,
+    fromSimulatedMs?: number,
   ): Promise<SimulationSampleBatch[]> {
     const params = new URLSearchParams();
     params.set('after', String(afterTick));
     if (maxPoints !== undefined) params.set('maxPoints', String(maxPoints));
+    if (fromSimulatedMs !== undefined) params.set('from', String(fromSimulatedMs));
     return this.get<SimulationSampleBatch[]>(
       `/api/v2/runs/${encodeURIComponent(id)}/samples?${params.toString()}`,
     );

@@ -8,18 +8,20 @@ import { boundsContain, ChartSettingsService, type EnvironmentalLayerId } from '
 import type { ChartSourceOptionVm } from '../../types/chart-vm';
 import { GribManagerComponent } from '../grib-manager/grib-manager.component';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
+import { LanguageService } from '../../../../core/services/language.service';
+import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 
 @Component({
   selector: 'app-environment-panel',
   standalone: true,
-  imports: [CommonModule, GribManagerComponent, TranslatePipe],
+  imports: [CommonModule, GribManagerComponent, TranslatePipe, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './environment-panel.component.html',
   styleUrl: './environment-panel.component.scss',
 })
 export class EnvironmentPanelComponent {
+  private readonly language = inject(LanguageService);
   @Input() activeMapSource: ChartSourceOptionVm | null = null;
-  @Output() readonly dismiss = new EventEmitter<void>();
   @Output() readonly safetyDepthChange = new EventEmitter<number>();
   @Output() readonly requestAreaSelection = new EventEmitter<'viewport' | 'rectangle' | 'polygon'>();
   private readonly api = inject(EnvironmentApiService);
@@ -163,11 +165,11 @@ export class EnvironmentPanelComponent {
     if (layer.compatibilityNote) {
       return layer.compatibilityNote;
     }
-    const kinds = layer.compatibleMapKinds?.join(', ') ?? 'raster, vector and bathymetry';
+    const kinds = layer.compatibleMapKinds?.join(', ') ?? this.language.translate('raster, vector and bathymetry');
     const zoom = Number.isFinite(layer.minZoom) && Number.isFinite(layer.maxZoom)
       ? ` · zoom ${layer.minZoom}-${layer.maxZoom}`
       : '';
-    return `Works on ${kinds} maps${zoom}`;
+    return this.language.translate('Works on {kinds} maps', { kinds }) + zoom;
   }
 
   layerAvailableForArea(layer: EnvironmentalLayerDescriptor): boolean {

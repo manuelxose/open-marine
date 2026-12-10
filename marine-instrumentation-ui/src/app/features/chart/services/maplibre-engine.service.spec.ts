@@ -2,6 +2,7 @@ import type * as maplibregl from 'maplibre-gl';
 import { MapLibreEngineService } from './maplibre-engine.service';
 import { MapLibreEnvironmentOverlays } from './maplibre-environment-overlays';
 import { environmentPopupDetails } from './environment-popup';
+import { LanguageService } from '../../../core/services/language.service';
 
 interface FakeMap {
   loaded: boolean;
@@ -64,6 +65,7 @@ const fakeMap = (): FakeMap => ({
 const createOverlays = (map: FakeMap) => {
   const state = { generation: 20, ready: 19 };
   const overlays = new MapLibreEnvironmentOverlays({
+    language: new LanguageService(),
     map: () => map as unknown as maplibregl.Map,
     styleGeneration: () => state.generation,
     canMutateStyle: (generation = state.generation) =>
@@ -223,7 +225,11 @@ describe('MapLibre style generation guards', () => {
 });
 
 describe('Marine condition popup', () => {
+  afterEach(() => localStorage.clear());
+
   it('prioritizes navigational wave values and translates technical properties', () => {
+    const language = new LanguageService();
+    language.setLanguage('es');
     const details = environmentPopupDetails('waves', {
       heightMeters: 3.2,
       directionDeg: 308.5,
@@ -233,7 +239,7 @@ describe('Marine condition popup', () => {
       interpolated: true,
       sourceDistanceKm: 2.3,
       featureType: 'cell',
-    });
+    }, language);
 
     expect(details.title).toBe('Oleaje');
     expect(details.value).toBe('3.2');
@@ -244,7 +250,7 @@ describe('Marine condition popup', () => {
       expect.objectContaining({ label: 'Periodo medio', value: '7.9 s' }),
       expect.objectContaining({ label: 'Altura máxima', value: '5.1 m' }),
     ]));
-    expect(details.provenance).toContain('Interpolado · nodo a 2.3 km');
+    expect(details.provenance).toContain('Interpolado, nodo a 2.3 km');
   });
 
   it('shows current speed in knots and metres per second', () => {
@@ -252,15 +258,63 @@ describe('Marine condition popup', () => {
       speedKnots: 1.24,
       directionDeg: 181,
       interpolated: false,
-    });
+    }, new LanguageService());
 
-    expect(details.title).toBe('Corriente superficial');
+    expect(details.title).toBe('Surface current');
     expect(details.value).toBe('1.24');
-    expect(details.state).toBe('Fuerte');
+    expect(details.state).toBe('Strong current');
     expect(details.metrics).toEqual(expect.arrayContaining([
-      expect.objectContaining({ label: 'Dirección', value: 'S · 181°' }),
-      expect.objectContaining({ label: 'Velocidad', value: '0.64 m/s' }),
+      expect.objectContaining({ label: 'Direction', value: 'S · 181°' }),
+      expect.objectContaining({ label: 'Speed', value: '0.64 m/s' }),
     ]));
-    expect(details.provenance).toBe('Nodo del modelo');
+    expect(details.provenance).toBe('Model node');
+  });
+});
+
+describe('Base map without the chart engine', () => {
+  const setup = (engineAnswers: boolean) => {
+    const source = { type: 'raster', tiles: ['http://localhost:8088/proxy/xyz/osm/{z}/{x}/{y}.png'], setTiles: vi.fn() };
+    const reported: boolean[] = [];
+    const engine = Object.assign(Object.create(MapLibreEngineService.prototype), {
+      map: { getSource: () => source, getStyle: () => ({ sources: { base: source } }) },
+      reloadTimer: null,
+      chartEngineUrl: 'http://localhost:8088',
+      noBaseMap: false,
+      baseMapHandler: (available: boolean) => reported.push(available),
+    });
+    vi.stubGlobal('fetch', () => (engineAnswers ? Promise.resolve(new Response()) : Promise.reject(new TypeError('Failed to fetch'))));
+    const fail = async () => {
+      engine.handleMapError({ error: { message: 'Could not load image.' }, sourceId: 'base' });
+      await vi.advanceTimersByTimeAsync(100);
+    };
+    return { engine, source, reported, fail };
+  };
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('reloads once from the public servers when the engine is down, and reports only if they fail too', async () => {
+    const { engine, source, reported, fail } = setup(false);
+    await fail();
+    await fail(); // queued for the engine before the bypass
+    expect(engine.chartEngineDown).toBe(true);
+    expect(source.setTiles).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(source.setTiles).toHaveBeenCalledOnce();
+    expect(reported).toEqual([]);
+    await fail();
+    expect(source.setTiles).toHaveBeenCalledOnce();
+    expect(reported).toEqual([false]);
+  });
+
+  it('keeps the engine and its stored tiles while it answers', async () => {
+    const { engine, source, reported, fail } = setup(true);
+    await fail();
+    expect(engine.chartEngineDown).toBeFalsy();
+    expect(source.setTiles).not.toHaveBeenCalled();
+    expect(reported).toEqual([false]);
   });
 });

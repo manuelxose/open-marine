@@ -1,17 +1,18 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
-import { CommonModule, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import {
   AppIconComponent,
   IconName,
 } from '../../../../shared/components/app-icon/app-icon.component';
-import { AisTarget, AisNavStatus, getAisTargetKind } from '../../../../core/models/ais.model';
+import { AisTarget, AisNavStatus, aisNavStatusLabel, formatAisSpeed, formatTcpa, getAisTargetKind } from '../../../../core/models/ais.model';
 import { TimeAgoPipe } from '../../../../shared/pipes/time-ago.pipe';
 import { DistancePipe } from '../../../../shared/pipes/distance.pipe';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
+import { LanguageService } from '../../../../core/services/language.service';
 
 @Component({
   selector: 'app-ais-target-item',
   standalone: true,
-  imports: [CommonModule, AppIconComponent, DecimalPipe, TimeAgoPipe, DistancePipe],
+  imports: [AppIconComponent, TimeAgoPipe, DistancePipe, TranslatePipe],
   template: `
     <div
       class="ais-item"
@@ -24,46 +25,37 @@ import { DistancePipe } from '../../../../shared/pipes/distance.pipe';
       (keydown.enter)="clicked.emit()"
       (keydown.space)="$event.preventDefault(); clicked.emit()"
     >
-      <div class="ais-icon-col">
-        <app-icon
-          [name]="getIconName()"
-          [class.text-danger]="target.isDangerous"
-          [class.text-primary]="!target.isDangerous"
-          size="24"
-        />
-      </div>
-
-      <div class="ais-info">
-        <div class="ais-header">
-          <span class="ais-name">{{ getDisplayName() }}</span>
+      <app-icon class="ais-item__icon" [name]="getIconName()" [size]="20" />
+      <span class="ais-item__who">
+        <span class="ais-item__name">{{ getDisplayName() }}</span>
+        <span class="ais-item__status">
           @if (target.isDangerous) {
-            <span class="ais-badge">DANGEROUS</span>
+            <strong>{{ 'Collision risk.' | translate }}</strong>
           }
-        </div>
-
-        <div class="ais-details">
-          @if (target.cpa !== undefined && target.cpa !== null) {
-            <span>CPA: {{ target.cpa | distance }}</span>
-          }
-          @if (target.sog !== undefined) {
-            <span>{{ target.sog | number: '1.1-1' }} kn</span>
-          }
-        </div>
-      </div>
-
-      <div class="ais-meta">
-        <span class="ais-status">{{ getStatusLabel() }}</span>
-        <span class="ais-recency">{{ target.lastUpdated | timeAgo }}</span>
-      </div>
+          {{ getStatusLabel() | translate }}, {{ target.lastUpdated | timeAgo }}
+        </span>
+      </span>
+      @if (range !== null) {
+        <span class="ais-item__figure"><small>{{ 'Range' | translate }}</small>{{ range | distance }}</span>
+      }
+      <span class="ais-item__figure"><small>{{ 'Speed' | translate }}</small>{{ speed(target.sog) }}</span>
+      <span class="ais-item__figure"><small>CPA</small>{{ target.cpa | distance }}</span>
+      <span class="ais-item__figure"><small>{{ 'Time to CPA' | translate }}</small>{{ tcpa(target.tcpa) | translate }}</span>
     </div>
   `,
   styleUrl: './ais-target-item.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AisTargetItemComponent {
+  private readonly language = inject(LanguageService);
   @Input({ required: true }) target!: AisTarget;
   @Input() selected = false;
+  /** Distance from own ship in metres; null without an own position. */
+  @Input() range: number | null = null;
   @Output() clicked = new EventEmitter<void>();
+
+  readonly speed = formatAisSpeed;
+  readonly tcpa = formatTcpa;
 
   getIconName(): IconName {
     if (this.target.isDangerous) return 'alert-triangle';
@@ -87,37 +79,15 @@ export class AisTargetItemComponent {
     if (kind === 'navigation-aid') return 'Aid to navigation';
     if (kind === 'sart') return 'Search and rescue';
 
-    if (this.target.state === undefined) return 'Unknown';
-    switch (this.target.state) {
-      case AisNavStatus.UnderWayUsingEngine:
-        return 'Underway (Eng)';
-      case AisNavStatus.AtAnchor:
-        return 'Anchored';
-      case AisNavStatus.NotUnderCommand:
-        return 'NUC';
-      case AisNavStatus.RestrictedManeuverability:
-        return 'Restricted';
-      case AisNavStatus.ConstrainedByDraft:
-        return 'Constrained';
-      case AisNavStatus.Moored:
-        return 'Moored';
-      case AisNavStatus.Aground:
-        return 'Aground';
-      case AisNavStatus.EngagedInFishing:
-        return 'Fishing';
-      case AisNavStatus.UnderWaySailing:
-        return 'Sailing';
-      default:
-        return AisNavStatus[this.target.state] ?? 'Unknown';
-    }
+    return aisNavStatusLabel(this.target.state);
   }
 
   getDisplayName(): string {
     if (this.target.name) return this.target.name;
 
     const kind = getAisTargetKind(this.target);
-    if (kind === 'shore-station') return `AIS Station ${this.target.mmsi}`;
-    if (kind === 'navigation-aid') return `AIS Aid ${this.target.mmsi}`;
+    if (kind === 'shore-station') return this.language.translate('AIS Station {mmsi}', { mmsi: this.target.mmsi });
+    if (kind === 'navigation-aid') return this.language.translate('AIS Aid {mmsi}', { mmsi: this.target.mmsi });
     if (kind === 'sart') return `AIS SART ${this.target.mmsi}`;
 
     return this.target.mmsi;

@@ -111,8 +111,8 @@ export const LEGEND_CATEGORIES: LegendCategory[] = [
         descriptionKey: 'legend.omi.range_rings_desc',
         symbol: {
           type: 'composite', parts: [
-            { shape: 'circle', color: 'rgba(255,255,255,0.3)', position: 'r=30' },
-            { shape: 'circle', color: 'rgba(255,255,255,0.3)', position: 'r=20' },
+            { shape: 'circle', color: 'var(--gb-text-muted)', position: 'r=30' },
+            { shape: 'circle', color: 'var(--gb-text-muted)', position: 'r=20' },
           ],
         },
         searchTokens: ['range rings', 'anillos distancia', 'distancias', 'circles'],

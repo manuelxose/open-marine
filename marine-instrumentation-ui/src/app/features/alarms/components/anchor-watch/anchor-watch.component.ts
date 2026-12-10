@@ -10,11 +10,12 @@ import { AppButtonComponent } from '../../../../shared/components/app-button/app
 import { AppSliderComponent } from '../../../../shared/components/app-slider/app-slider.component';
 import { Subscription } from 'rxjs';
 import { AnchorWatchService } from '../../../../state/alarms/anchor-watch.service';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-anchor-watch',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppButtonComponent, AppSliderComponent],
+  imports: [CommonModule, FormsModule, AppButtonComponent, AppSliderComponent, TranslatePipe],
   templateUrl: './anchor-watch.component.html',
   styleUrls: ['./anchor-watch.component.scss'],
 })

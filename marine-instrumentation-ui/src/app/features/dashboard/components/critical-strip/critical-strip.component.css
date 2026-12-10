@@ -1,105 +1,72 @@
 :host {
   display: block;
-  width: 100%;
 }
 
 .strip {
-  display: flex;
-  gap: var(--space-3);
-  overflow-x: auto;
-  padding: var(--space-3) var(--space-5);
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.strip::-webkit-scrollbar {
-  display: none;
-}
-
-.strip-card {
-  flex: 1 0 auto;
-  min-width: 140px;
-  max-width: 200px;
-  align-self: stretch;
-}
-
-/* Glass tiles for critical strip cards */
-:host ::ng-deep app-instrument-card.strip-card .card {
-  background: var(--gb-bg-panel);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--gb-border-panel);
-  border-radius: var(--glass-card-radius-sm);
-  box-shadow:
-    var(--gb-glass-shine),
-    var(--gb-glass-shine),
-    var(--shadow-lg);
-  padding: var(--space-3) var(--space-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
-  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  background: var(--gb-surface);
   overflow: hidden;
 }
 
-:host ::ng-deep app-instrument-card.strip-card .card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 12%;
-  right: 12%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--glass-shine), transparent);
-  opacity: 0.5;
+.cell {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  /* Left and top lines only; the negative margin tucks the outer ones out of sight. */
+  margin: -1px 0 0 -1px;
+  border: solid var(--gb-hairline);
+  border-width: 1px 0 0 1px;
 }
 
-:host ::ng-deep app-instrument-card.strip-card .card:hover {
-  box-shadow: var(--gb-glass-shine), var(--gb-shadow-active), var(--shadow-lg);
-  border-color: color-mix(in srgb, var(--gb-border-panel) 70%, var(--gb-tick-reference) 30%);
-  transform: translateY(-1px);
+.head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+  line-height: 1.2;
 }
 
-:host ::ng-deep app-instrument-card.strip-card .value {
-  font-family: var(--font-mono);
-  font-size: 1.5rem;
-  font-weight: 500;
-  color: var(--gb-text-value);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
+.label {
+  color: var(--gb-text-unit);
+  white-space: nowrap;
 }
 
-:host ::ng-deep app-instrument-card.strip-card .label {
-  font-family: var(--font-family);
-  font-size: 0.6rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
+.unit {
   color: var(--gb-text-muted);
 }
 
-/* Loading skeleton */
-.strip--loading {
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-5);
+.value {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: clamp(2rem, 26cqi, 3.25rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--gb-text-value);
 }
 
-.tile-skeleton {
-  width: 140px;
-  height: 84px;
-  border-radius: var(--glass-card-radius-sm);
-  background: linear-gradient(110deg, var(--gb-bg-glass), var(--gb-bg-glass-active), var(--gb-bg-glass));
-  background-size: 200% 100%;
-  animation: shimmer 1.4s ease infinite;
-  border: 1px solid var(--gb-border-panel);
-  flex: 0 0 auto;
+.value.is-empty {
+  color: var(--gb-text-muted);
 }
 
-@keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+/* Tone colours the reading itself, so a shallow depth or a low battery reads at a glance. */
+.cell[data-tone='warn'] .value {
+  color: var(--gb-data-warn);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tile-skeleton { animation: none; }
+.cell[data-tone='alert'] .value {
+  color: var(--gb-data-stale);
+}
+
+@media (max-width: 760px) {
+  .strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }

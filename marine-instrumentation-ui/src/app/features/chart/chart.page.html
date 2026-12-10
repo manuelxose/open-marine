@@ -1,8 +1,4 @@
-<div
-  class="chart-page"
-  [class.fullscreen]="isFullscreen()"
-  [class.left-panel-open]="leftPanelOpen()"
->
+<div class="chart-page">
   <!-- Map Canvas -->
   @if (canvasVm$ | async; as vm) {
     <app-chart-canvas class="chart-map" [vm]="vm" />
@@ -72,10 +68,13 @@
     />
   </div>
 
-  <!-- ZONA: Top Right - Alarm Badge + simulation run indicator -->
-  <div class="chart-zone chart-zone--top-right">
-    <app-alarm-status-widget />
+  <!-- Status row: pilot, running simulation and chart warnings -->
+  <div class="chart-zone chart-zone--status">
+    <app-autopilot-chart-control />
     <app-simulation-run-banner variant="chip" />
+    @if (noBaseMap()) {
+      <p class="chart-notice" role="status">{{ 'Map images are missing: no connection to their source' | translate }}</p>
+    }
     @if (encOverzoom(); as overzoom) {
       <app-badge
         variant="warning"
@@ -85,11 +84,6 @@
         [attr.title]="'chart.overzoom_hint' | translate"
       />
     }
-  </div>
-
-  <!-- ZONA: Top Center - Autopilot control overlay -->
-  <div class="chart-zone chart-zone--autopilot">
-    <app-autopilot-chart-control />
   </div>
 
   <!-- ZONA: Left Panel (M2) -->
@@ -138,15 +132,7 @@
   }
 
   <!-- Instruments Drawer (M6) -->
-  <app-instruments-drawer
-    [isOpen]="showInstruments()"
-    [widgets]="instrumentWidgets()"
-    [data]="instrumentData()"
-    [depthUnit]="depthUnit()"
-    (close)="showInstruments.set(false)"
-    (reorder)="handleInstrumentReorder($event)"
-    (configure)="handleInstrumentConfigure()"
-  />
+  <app-instruments-drawer [isOpen]="showInstruments()" (close)="showInstruments.set(false)" />
 
   <!-- AIS Details Modal -->
   @if (selectedAisTarget()) {
@@ -161,19 +147,22 @@
   }
 
   @if (showWeather()) {
-    <section class="weather-panel" aria-label="Quick weather forecast">
-      <button
-        type="button"
-        class="weather-panel__close"
-        aria-label="Close weather"
-        (click)="showWeather.set(false)"
-      >
-        <app-icon name="close" [size]="18" />
-      </button>
-      <app-meteo-widget variant="map" />
-      <button type="button" class="weather-panel__pick" (click)="startForecastPointPick()">
-        {{ 'meteo.point.pick' | translate }}
-      </button>
+    <section class="chart-panel" [attr.aria-label]="'Quick weather forecast' | translate">
+      <header class="chart-panel__head">
+        <h2 class="mfd-title">{{ 'Forecast' | translate }}</h2>
+        <button type="button" class="mfd-btn" (click)="startForecastPointPick()">{{ 'meteo.point.pick' | translate }}</button>
+        <button
+          type="button"
+          class="mfd-btn mfd-btn--icon mfd-btn--quiet"
+          [attr.aria-label]="'Close weather' | translate"
+          (click)="showWeather.set(false)"
+        >
+          <app-icon name="close" [size]="18" />
+        </button>
+      </header>
+      <div class="chart-panel__body">
+        <app-meteo-widget />
+      </div>
     </section>
   }
 
@@ -183,7 +172,7 @@
         <strong>{{ 'meteo.point.pick_hint' | translate }}</strong>
         <small>{{ 'meteo.point.pick_detail' | translate }}</small>
       </div>
-      <button type="button" (click)="cancelForecastPointPick()">{{ 'meteo.point.cancel' | translate }}</button>
+      <button type="button" class="mfd-btn" (click)="cancelForecastPointPick()">{{ 'meteo.point.cancel' | translate }}</button>
     </div>
   }
 
@@ -210,24 +199,24 @@
     <div class="area-selection-help" role="status">
       <div>
         <strong>{{
-          selectionMode === 'rectangle' ? 'Select two corners' : 'Tap vertices on the map'
+          selectionMode === 'rectangle' ? ('Select two corners' | translate) : ('Tap vertices on the map' | translate)
         }}</strong>
         <small>
           @if (areaSelectionPurpose() === 'weather') {
-            The weather layer will reload with an adaptive high-density grid.
+            {{ 'The weather layer will reload with an adaptive high-density grid.' | translate }}
           } @else {
             {{
               selectionMode === 'polygon'
-                ? 'Use Finish after at least three points.'
-                : 'The package assistant reopens automatically.'
+                ? ('Use Finish after at least three points.' | translate)
+                : ('The package assistant reopens automatically.' | translate)
             }}
           }
         </small>
       </div>
       @if (selectionMode === 'polygon') {
-        <button type="button" (click)="finishAreaSelection()">Finish</button>
+        <button type="button" class="mfd-btn mfd-btn--primary" (click)="finishAreaSelection()">{{ 'Finish' | translate }}</button>
       }
-      <button type="button" (click)="cancelAreaSelection()">Cancel</button>
+      <button type="button" class="mfd-btn" (click)="cancelAreaSelection()">{{ 'Cancel' | translate }}</button>
     </div>
   }
 

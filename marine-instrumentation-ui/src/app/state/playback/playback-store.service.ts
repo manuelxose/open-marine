@@ -3,6 +3,7 @@ import { BehaviorSubject, Observable, map } from 'rxjs';
 import { HistoryService } from '../../core/services/history.service';
 import { HistoryPoint } from '../../core/models/datapoint.models';
 import { PlaybackEvent, PlaybackLoadRequest, PlaybackState } from './playback.models';
+import { LanguageService } from '../../core/services/language.service';
 
 interface PlaybackData {
   [path: string]: HistoryPoint[];
@@ -21,6 +22,7 @@ const INITIAL_STATE: PlaybackState = {
   providedIn: 'root',
 })
 export class PlaybackStoreService implements OnDestroy {
+  private readonly language = inject(LanguageService);
   private historyService = inject(HistoryService);
 
   private readonly stateSubject = new BehaviorSubject<PlaybackState>({ ...INITIAL_STATE });
@@ -161,7 +163,7 @@ export class PlaybackStoreService implements OnDestroy {
         events.push({
           time: previous + gap / 2,
           type: 'note',
-          label: `Gap ${labelMinutes} min`,
+          label: this.language.translate('Gap {n} min', { n: labelMinutes }),
         });
       }
       previous = current;

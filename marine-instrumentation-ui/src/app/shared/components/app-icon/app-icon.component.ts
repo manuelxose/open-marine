@@ -81,6 +81,14 @@ export type IconName =
   // Theme
   | 'sun'
   | 'moon'
+  // Weather
+  | 'cloud'
+  | 'cloud-sun'
+  | 'cloud-moon'
+  | 'cloud-rain'
+  | 'cloud-storm'
+  | 'cloud-snow'
+  | 'cloud-fog'
   // Measurement
   | 'ruler'
   // Export

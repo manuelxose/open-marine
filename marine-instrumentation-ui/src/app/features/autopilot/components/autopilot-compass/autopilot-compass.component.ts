@@ -1,62 +1,26 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs';
-import { PATHS } from '@omi/marine-data-contract';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
+import { HeadingDialComponent } from '../../../../shared/components/dials/heading-dial.component';
+import { InstrumentReadingsService } from '../../../instruments/instrument-readings.service';
 import { AutopilotFacadeService } from '../../autopilot.facade';
-import { DatapointStoreService } from '../../../../state/datapoints/datapoint-store.service';
-import { AutopilotCompassWidgetComponent } from '../../../instruments/widgets/autopilot-compass-widget/autopilot-compass-widget.component';
 
-const HEADING_PATH = PATHS.navigation.headingTrue;
-
-/**
- * Autopilot-page container for the heading dial. Owns the Signal K / facade data
- * wiring and feeds the reusable, presentational {@link AutopilotCompassWidgetComponent}.
- * All heading/degree/rotation geometry lives in the widget — this component only
- * converts radians → degrees and selects the mode.
- */
+/** Heading dial with the autopilot's target as a hollow mark while it is steering to a heading. */
 @Component({
   selector: 'app-autopilot-compass',
   standalone: true,
-  imports: [AutopilotCompassWidgetComponent],
+  imports: [HeadingDialComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <app-autopilot-compass-widget
-      [headingDeg]="headingDeg()"
-      [targetDeg]="targetDeg()"
-      [rudderDeg]="rudderDeg()"
-      [mode]="mode()"
-    />
-  `,
+  template: `<app-heading-dial [name]="'Heading' | translate" [bearingDeg]="heading()" [bugDeg]="target()" />`,
+  styles: ':host { display: block; width: 100%; height: 100%; } app-heading-dial { height: 100%; }',
 })
 export class AutopilotCompassComponent {
-  private readonly facade = inject(AutopilotFacadeService);
-  private readonly store = inject(DatapointStoreService);
+  private readonly readings = inject(InstrumentReadingsService).readings;
+  private readonly state = toSignal(inject(AutopilotFacadeService).state$, { initialValue: 'standby' as const });
 
-  readonly mode = toSignal(this.facade.state$, { initialValue: 'standby' as const });
-
-  private readonly headingRad = toSignal(
-    this.store.observe<number>(HEADING_PATH).pipe(map((dp) => dp?.value)),
-    { initialValue: undefined },
+  readonly heading = computed(() => this.readings().get('hdg_true')?.value ?? null);
+  // In standby and wind modes the published heading target is not what the pilot steers to.
+  readonly target = computed(() =>
+    this.state() === 'auto' || this.state() === 'route' ? (this.readings().get('ap_heading')?.value ?? null) : null,
   );
-  private readonly targetRad = toSignal(this.facade.targetHeadingTrue$, { initialValue: undefined });
-  private readonly rudderRad = toSignal(this.facade.rudderAngle$, { initialValue: undefined });
-
-  readonly headingDeg = computed(() => this.toDeg(this.headingRad()));
-  readonly targetDeg = computed(() => this.toDeg(this.targetRad()));
-  readonly rudderDeg = computed(() => {
-    const d = this.rudderRad();
-    return d === undefined ? null : (d * 180) / Math.PI;
-  });
-
-  private toDeg(rad: number | undefined): number | null {
-    if (rad === undefined) {
-      return null;
-    }
-    let deg = (rad * 180) / Math.PI;
-    deg %= 360;
-    if (deg < 0) {
-      deg += 360;
-    }
-    return deg;
-  }
 }

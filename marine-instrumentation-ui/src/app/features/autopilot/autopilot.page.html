@@ -1,0 +1,59 @@
+<div class="mfd-page">
+  <header class="mfd-bar">
+    <h1 class="mfd-title">{{ 'autopilot.title' | translate }}</h1>
+    <p class="mfd-status" role="status" [attr.data-tone]="(facade.isConnected$ | async) ? 'ok' : 'alert'">
+      {{ ((facade.isConnected$ | async) ? 'autopilot.engine.online' : 'autopilot.engine.offline') | translate }}
+    </p>
+    <span class="mfd-spacer"></span>
+    <button class="mfd-btn" type="button" (click)="showManual.set(true)">{{ 'autopilot.manual' | translate }}</button>
+    <button class="mfd-btn" type="button" (click)="showCalibration.set(true)">{{ 'autopilot.calibration' | translate }}</button>
+    <button class="mfd-btn estop" type="button" (click)="onEmergencyStop()">{{ 'autopilot.estop' | translate }}</button>
+  </header>
+
+  @for (alert of alerts$ | async; track alert.labelKey) {
+    <div class="alert" role="alert" [attr.data-severity]="alert.severity">
+      <app-icon name="alert-triangle" [size]="20" />
+      <span class="alert__text">
+        {{ alert.labelKey | translate }}
+        @if (alert.reason) {
+          ({{ alert.reason | translate }})
+        }
+      </span>
+      @if (alert.action === 'clearFault') {
+        <button class="mfd-btn" type="button" (click)="facade.clearFault()">{{ 'autopilot.fault.clear' | translate }}</button>
+      }
+    </div>
+  }
+
+  <!-- Engaging towards a new destination is always an explicit action. -->
+  @if (pendingDestination$ | async) {
+    <div class="follow">
+      <p class="mfd-note"><strong>{{ 'autopilot.log.follow.banner' | translate }}.</strong> {{ 'autopilot.log.follow.hint' | translate }}</p>
+      <button class="mfd-btn" type="button" (click)="onFollow()">{{ 'autopilot.log.follow.action' | translate }}</button>
+    </div>
+  }
+
+  <div class="mfd-scroll">
+    <div class="cockpit">
+      <app-autopilot-compass class="dial" />
+      <app-autopilot-console class="console" />
+    </div>
+
+    <div class="mfd-cells readings">
+      @for (tile of tiles; track tile.instrument.id) {
+        @if (!tile.track || (facade.state$ | async) === 'route') {
+          <app-instrument-tile [instrument]="tile.instrument" [compact]="true" [label]="tile.labelKey | translate" />
+        }
+      }
+    </div>
+
+    <app-autopilot-decision-log />
+  </div>
+
+  @if (showCalibration()) {
+    <app-autopilot-calibration (close)="showCalibration.set(false)" />
+  }
+  @if (showManual()) {
+    <app-autopilot-manual (close)="showManual.set(false)" />
+  }
+</div>

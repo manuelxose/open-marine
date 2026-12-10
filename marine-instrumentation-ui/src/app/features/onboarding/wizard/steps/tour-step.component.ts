@@ -12,11 +12,11 @@ import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
       <p class="step-desc">{{ 'onboarding.tour.desc' | translate }}</p>
 
       <ul class="tour-preview-list">
-        <li><span class="tour-icon">📊</span> <strong>Dashboard</strong> — {{ 'onboarding.tour.preview.dashboard' | translate }}</li>
-        <li><span class="tour-icon">🗺️</span> <strong>Chart</strong> — {{ 'onboarding.tour.preview.chart' | translate }}</li>
-        <li><span class="tour-icon">⚓</span> <strong>Instruments</strong> — {{ 'onboarding.tour.preview.instruments' | translate }}</li>
-        <li><span class="tour-icon">🔔</span> <strong>Alarms</strong> — {{ 'onboarding.tour.preview.alarms' | translate }}</li>
-        <li><span class="tour-icon">⚙️</span> <strong>Settings</strong> — {{ 'onboarding.tour.preview.settings' | translate }}</li>
+        <li><span class="tour-icon">📊</span> <strong>{{ 'Dashboard' | translate }}</strong> — {{ 'onboarding.tour.preview.dashboard' | translate }}</li>
+        <li><span class="tour-icon">🗺️</span> <strong>{{ 'Chart' | translate }}</strong> — {{ 'onboarding.tour.preview.chart' | translate }}</li>
+        <li><span class="tour-icon">⚓</span> <strong>{{ 'Instruments' | translate }}</strong> — {{ 'onboarding.tour.preview.instruments' | translate }}</li>
+        <li><span class="tour-icon">🔔</span> <strong>{{ 'Alarms' | translate }}</strong> — {{ 'onboarding.tour.preview.alarms' | translate }}</li>
+        <li><span class="tour-icon">⚙️</span> <strong>{{ 'Settings' | translate }}</strong> — {{ 'onboarding.tour.preview.settings' | translate }}</li>
       </ul>
 
       <p class="tour-time">{{ 'onboarding.tour.time' | translate }}</p>

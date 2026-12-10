@@ -1,7 +1,7 @@
 {
-  "name": "Open Marine Instrumentation",
-  "short_name": "OMI",
-  "description": "Professional marine navigation instrumentation",
+  "name": "MAREA NAV",
+  "short_name": "MAREA NAV",
+  "description": "Navigation, charts and instruments for sail and motor boats",
   "start_url": "/chart",
   "display": "fullscreen",
   "display_override": ["window-controls-overlay", "fullscreen", "standalone"],
@@ -11,10 +11,16 @@
   "categories": ["navigation", "utilities"],
   "icons": [
     {
-      "src": "assets/icons/omi-pwa.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "assets/icons/marea-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "assets/icons/marea-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

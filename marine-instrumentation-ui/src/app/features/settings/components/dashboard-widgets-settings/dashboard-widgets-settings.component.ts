@@ -3,82 +3,56 @@ import { Component, ChangeDetectionStrategy, inject, computed } from '@angular/c
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { LayoutService } from '../../../../core/services/layout.service';
-import { DashboardLayoutService } from '../../../dashboard/services/dashboard-layout.service';
+import { getInstrumentById } from '../../../instruments/data/instrument-catalog';
 import {
   WIDGET_DEFINITIONS,
   type WidgetDefinition,
   type WidgetConfig,
 } from '../../../../core/models/widget.models';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
-import {
-  AppIconComponent,
-  type IconName,
-} from '../../../../shared/components/app-icon/app-icon.component';
+import { FormsModule } from '@angular/forms';
+import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
+import { AppToggleComponent } from '../../../../shared/components/app-toggle/app-toggle.component';
 
 interface DashboardItem {
   config: WidgetConfig;
   definition: WidgetDefinition | undefined;
+  title: string;
 }
 
 @Component({
   selector: 'app-dashboard-widgets-settings',
   standalone: true,
-  imports: [DragDropModule, TranslatePipe, AppIconComponent],
+  imports: [DragDropModule, FormsModule, TranslatePipe, AppIconComponent, AppToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="dws">
-      <!-- Widget list with drag & drop -->
-      <div
-        class="dws-list"
-        cdkDropList
-        [cdkDropListData]="dashboardWidgets()"
-        (cdkDropListDropped)="onDrop($event)"
-      >
-        @for (item of dashboardWidgets(); track item.config.id) {
-          <div class="dws-item" [class.dws-item--hidden]="!item.config.visible" cdkDrag>
-            <button class="dws-item__drag" cdkDragHandle aria-label="Reorder">
-              <app-icon name="menu" size="14"></app-icon>
-            </button>
-
-            <div class="dws-item__info">
-              <app-icon [name]="categoryIcon(item.definition)" size="16"></app-icon>
-              <div class="dws-item__text">
-                <span class="dws-item__label">{{
-                  item.definition?.title || item.config.id | translate
-                }}</span>
-                <span class="dws-item__desc">{{
-                  item.definition?.description || '' | translate
-                }}</span>
-              </div>
-            </div>
-
-            <div class="dws-item__controls">
-              <span class="dws-item__size">{{ item.definition?.size || '–' }}</span>
-              <button
-                class="toggle-btn"
-                [class.active]="item.config.visible"
-                (click)="toggleVisibility(item.config.id)"
-                [attr.aria-label]="item.config.visible ? 'Hide' : 'Show'"
-              >
-                <span class="toggle-slider"></span>
-              </button>
-            </div>
+    <div cdkDropList [cdkDropListData]="dashboardWidgets()" (cdkDropListDropped)="onDrop($event)">
+      @for (item of dashboardWidgets(); track item.config.id) {
+        @let title = item.title | translate;
+        <div class="setting-item" cdkDrag>
+          <span class="drag" cdkDragHandle aria-hidden="true"><app-icon name="menu" [size]="18" /></span>
+          <div class="setting-info">
+            <span class="setting-label">{{ title }}</span>
+            <span class="setting-description">{{ item.definition?.description || '' | translate }}</span>
           </div>
-        }
-      </div>
-
-      <!-- Reset -->
-      <button class="dws-reset" (click)="resetAll()">
-        <app-icon name="settings" size="14"></app-icon>
-        {{ 'settings.widgets.reset' | translate }}
-      </button>
+          <app-toggle [ariaLabel]="title" [ngModel]="item.config.visible" (ngModelChange)="toggleVisibility(item.config.id)" />
+        </div>
+      }
+    </div>
+    <div class="setting-item">
+      <button class="mfd-btn" type="button" (click)="resetAll()">{{ 'settings.widgets.reset' | translate }}</button>
     </div>
   `,
-  styleUrl: './dashboard-widgets-settings.component.scss',
+  styleUrl: '../../settings-panel.scss',
+  styles: `
+    .setting-info { margin-right: auto; }
+    .drag { display: flex; color: var(--gb-text-muted); cursor: grab; }
+    .cdk-drag-preview { background: var(--gb-surface); outline: 1px solid var(--gb-text-unit); }
+    .cdk-drag-placeholder { opacity: 0.3; }
+  `,
 })
 export class DashboardWidgetsSettingsComponent {
   private readonly layoutService = inject(LayoutService);
-  private readonly dashLayout = inject(DashboardLayoutService);
 
   private readonly layoutSignal = toSignal(this.layoutService.layout$, {
     initialValue: this.layoutService.getSnapshot(),
@@ -89,35 +63,14 @@ export class DashboardWidgetsSettingsComponent {
     return layout.widgets
       .slice()
       .sort((a, b) => a.order - b.order)
-      .map((config) => ({
-        config,
-        definition: WIDGET_DEFINITIONS.find((def) => def.id === config.id),
-      }));
+      .map((config) => {
+        const definition = WIDGET_DEFINITIONS.find((def) => def.id === config.id);
+        return { config, definition, title: definition?.title ?? getInstrumentById(config.refId)?.label ?? config.refId };
+      });
   });
 
-  categoryIcon(definition: WidgetDefinition | undefined): IconName {
-    switch (definition?.category) {
-      case 'navigation':
-        return 'compass';
-      case 'environment':
-        return 'wind';
-      case 'electrical':
-        return 'battery';
-      case 'system':
-        return 'settings';
-      default:
-        return 'activity';
-    }
-  }
-
   toggleVisibility(widgetId: string): void {
-    // Try DashboardLayoutService first
-    const dashWidgets = this.dashLayout.getAllWidgets();
-    if (dashWidgets.some((w) => w.id === widgetId)) {
-      this.dashLayout.toggleWidget(widgetId);
-    } else {
-      this.layoutService.toggleWidget(widgetId);
-    }
+    this.layoutService.toggleWidget(widgetId);
   }
 
   onDrop(event: CdkDragDrop<DashboardItem[]>): void {
@@ -127,7 +80,6 @@ export class DashboardWidgetsSettingsComponent {
   }
 
   resetAll(): void {
-    this.dashLayout.reset();
     this.layoutService.reset();
   }
 }

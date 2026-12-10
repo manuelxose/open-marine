@@ -10,11 +10,13 @@ import {
   AutopilotTuning,
 } from '../../data-access/signalk/autopilot/signalk-autopilot.service';
 import { NotificationService } from '../../state/connectivity/notification.service';
+import { LanguageService } from '../../core/services/language.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AutopilotFacadeService {
+  private readonly language = inject(LanguageService);
   private store = inject(AutopilotStoreService);
   private api = inject(SignalKAutopilotService);
   private notification = inject(NotificationService);
@@ -152,7 +154,7 @@ export class AutopilotFacadeService {
       return error.message;
     }
     if (typeof err?.status === 'number') {
-      return `autopilot command failed (${err.status})`;
+      return this.language.translate('autopilot command failed ({status})', { status: err.status });
     }
     return 'autopilot command failed';
   }

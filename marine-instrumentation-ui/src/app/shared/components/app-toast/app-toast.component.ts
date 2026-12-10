@@ -2,11 +2,12 @@ import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from 
 
 import { AppIconComponent, IconName } from '../app-icon/app-icon.component';
 import { ToastConfig } from './app-toast.service';
+import { TranslatePipe } from '../../pipes/translate.pipe';
 
 @Component({
   selector: 'app-toast',
   standalone: true,
-  imports: [AppIconComponent],
+  imports: [AppIconComponent, TranslatePipe],
   template: `
     <div class="toast" [class]="'toast-' + config.type" role="alert">
       <div class="toast-icon">
@@ -14,16 +15,16 @@ import { ToastConfig } from './app-toast.service';
       </div>
 
       <div class="toast-content">
-        <span class="message">{{ config.message }}</span>
+        <span class="message">{{ config.message | translate }}</span>
       </div>
 
       @if (config.action) {
         <button class="action-btn" (click)="onAction()">
-          {{ config.action.label }}
+          {{ config.action.label | translate }}
         </button>
       }
 
-      <button class="close-btn" (click)="dismiss.emit()" aria-label="Dismiss">
+      <button class="close-btn" (click)="dismiss.emit()" [attr.aria-label]="'Dismiss' | translate">
         <app-icon name="x" [size]="16" />
       </button>
     </div>

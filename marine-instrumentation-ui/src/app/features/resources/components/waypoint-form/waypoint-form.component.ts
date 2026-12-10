@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AppButtonComponent } from '../../../../shared/components/app-button/app-button.component';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 
 export interface WaypointFormValue {
   name: string;
@@ -23,56 +23,12 @@ export interface WaypointFormValue {
 @Component({
   selector: 'app-waypoint-form',
   standalone: true,
-  imports: [ReactiveFormsModule, AppButtonComponent],
+  imports: [ReactiveFormsModule, TranslatePipe],
   templateUrl: './waypoint-form.component.html',
-  styles: [
-    `
-      .wp-form {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-      }
-      .form-field {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-      }
-      .form-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1rem;
-      }
-      label {
-        font-size: 0.875rem;
-        color: var(--gb-text-muted);
-        font-weight: 500;
-      }
-      .input-control {
-        padding: 0.75rem;
-        border: 1px solid var(--gb-border-panel);
-        background: var(--gb-bg-panel);
-        color: var(--gb-text-value);
-        border-radius: 4px;
-        font-family: inherit;
-      }
-      .input-control:focus {
-        border-color: var(--gb-needle-secondary);
-      }
-      textarea.input-control {
-        resize: vertical;
-      }
-      .form-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 1rem;
-        margin-top: 1rem;
-      }
-      .error {
-        color: var(--gb-data-warn);
-        font-size: 0.75rem;
-      }
-    `,
-  ],
+  styles: `
+    .pair { display: flex; gap: var(--space-4); }
+    .error { color: var(--gb-data-stale); }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WaypointFormComponent implements OnChanges {

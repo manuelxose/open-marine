@@ -14,13 +14,14 @@ import {
 import { CommonModule } from '@angular/common';
 import { trigger, style, animate, transition } from '@angular/animations';
 import { AppIconComponent } from '../app-icon/app-icon.component';
+import { TranslatePipe } from '../../pipes/translate.pipe';
 
 export type DrawerPosition = 'left' | 'right' | 'bottom';
 
 @Component({
   selector: 'app-drawer',
   standalone: true,
-  imports: [CommonModule, AppIconComponent],
+  imports: [CommonModule, AppIconComponent, TranslatePipe],
   template: `
     @if (isOpen) {
       <div class="drawer-backdrop" (click)="onBackdropClick()" [@fadeIn]></div>
@@ -43,7 +44,7 @@ export type DrawerPosition = 'left' | 'right' | 'bottom';
             <button
               class="close-btn"
               (click)="close.emit()"
-              aria-label="Close drawer"
+              [attr.aria-label]="'Close drawer' | translate"
               type="button"
             >
               <app-icon name="x" [size]="24" />

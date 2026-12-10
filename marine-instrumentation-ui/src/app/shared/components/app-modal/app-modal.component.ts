@@ -16,13 +16,14 @@ import {
 
 import { trigger, style, animate, transition } from '@angular/animations';
 import { AppIconComponent } from '../app-icon/app-icon.component';
+import { TranslatePipe } from '../../pipes/translate.pipe';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'fullscreen';
 
 @Component({
   selector: 'app-modal',
   standalone: true,
-  imports: [AppIconComponent],
+  imports: [AppIconComponent, TranslatePipe],
   template: `
     @if (isOpen) {
       <div class="modal-backdrop" (click)="onBackdropClick($event)" [@fadeIn]>
@@ -43,7 +44,7 @@ export type ModalSize = 'sm' | 'md' | 'lg' | 'fullscreen';
               <button
                 class="close-btn"
                 (click)="close.emit()"
-                aria-label="Close dialog"
+                [attr.aria-label]="'Close dialog' | translate"
                 type="button"
               >
                 <app-icon name="x" [size]="24" />

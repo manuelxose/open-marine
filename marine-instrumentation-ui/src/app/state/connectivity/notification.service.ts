@@ -2,6 +2,7 @@ import { Injectable, inject, OnDestroy } from '@angular/core';
 import { pairwise, Subscription } from 'rxjs';
 import { AppToastService } from '../../shared/components/app-toast/app-toast.service';
 import { ConnectivityService } from './connectivity.service';
+import { LanguageService } from '../../core/services/language.service';
 
 /**
  * Central notification bus for the entire application.
@@ -18,6 +19,7 @@ import { ConnectivityService } from './connectivity.service';
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationService implements OnDestroy {
+  private readonly language = inject(LanguageService);
   private readonly toast = inject(AppToastService);
   private readonly connectivity = inject(ConnectivityService);
   private sub?: Subscription;
@@ -31,7 +33,7 @@ export class NotificationService implements OnDestroy {
   /** Critical failure (8 s). */
   error(message: string, source?: string): void {
     this.toast.show({
-      message: source ? `[${source}] ${message}` : message,
+      message: source ? `${this.language.translate(source)}: ${this.language.translate(message)}` : message,
       type: 'error',
       duration: 8000,
     });
@@ -40,7 +42,7 @@ export class NotificationService implements OnDestroy {
   /** Non-critical warning (5 s). */
   warn(message: string, source?: string): void {
     this.toast.show({
-      message: source ? `[${source}] ${message}` : message,
+      message: source ? `${this.language.translate(source)}: ${this.language.translate(message)}` : message,
       type: 'warning',
       duration: 5000,
     });
@@ -49,7 +51,7 @@ export class NotificationService implements OnDestroy {
   /** Informational (4 s). */
   info(message: string, source?: string): void {
     this.toast.show({
-      message: source ? `[${source}] ${message}` : message,
+      message: source ? `${this.language.translate(source)}: ${this.language.translate(message)}` : message,
       type: 'info',
       duration: 4000,
     });
@@ -58,7 +60,7 @@ export class NotificationService implements OnDestroy {
   /** Positive confirmation (3 s). */
   success(message: string, source?: string): void {
     this.toast.show({
-      message: source ? `[${source}] ${message}` : message,
+      message: source ? `${this.language.translate(source)}: ${this.language.translate(message)}` : message,
       type: 'success',
       duration: 3000,
     });
@@ -68,18 +70,18 @@ export class NotificationService implements OnDestroy {
 
   connectivityLost(host?: string): void {
     this.warn(
-      host ? `Signal K connection lost to ${host}` : 'Signal K connection lost',
+      host ? this.language.translate('Signal K connection lost to {host}', { host }) : 'Signal K connection lost',
       'Connectivity',
     );
   }
 
   connectivityRestored(host?: string): void {
-    this.success(host ? `Reconnected to ${host}` : 'Signal K reconnected', 'Connectivity');
+    this.success(host ? this.language.translate('Reconnected to {host}', { host }) : 'Signal K reconnected', 'Connectivity');
   }
 
   autopilotUnreachable(): void {
     this.error(
-      'Autopilot engine unreachable — verify the Raspberry Pi is running omi-autopilot.service',
+      'Autopilot engine unreachable. Check that the onboard computer is running the autopilot service.',
       'Autopilot',
     );
   }

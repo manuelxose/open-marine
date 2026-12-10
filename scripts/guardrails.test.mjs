@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { compare, countColorLiterals } from './check-color-literals.mjs';
 import { missingCommands } from './check-docs-commands.mjs';
+import { usedTexts } from './check-i18n.mjs';
 
 test('colour literals: hex and numeric rgb/hsl count, tokens and interpolation do not', () => {
   assert.equal(countColorLiterals('color: #fff; background: #1a2b3c80; border: rgba(0, 0, 0, .4);'), 3);
@@ -26,4 +27,10 @@ test('docs commands: flags missing scripts, workspaces and files', () => {
     missingCommands(markdown, (name) => scripts[name], (file) => file === 'scripts/here.mjs'),
     ['npm run gone', 'npm run lint -w ui', 'npm run x: unknown workspace nope', 'node scripts/missing.mjs'],
   );
+});
+
+test('i18n: finds the texts that reach the translator', () => {
+  const source = `{{ 'Depth' | translate }} {{ (on ? 'Stop' : 'Start') | translate }} {{ name }}`
+    + ` this.language.translate('{n} more', { n }); const tab = { id: 'general', label: 'General' };`;
+  assert.deepEqual([...usedTexts(source)].sort(), ['Depth', 'General', 'Start', 'Stop', '{n} more']);
 });

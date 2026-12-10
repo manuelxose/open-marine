@@ -1,186 +1,156 @@
+// Covers the screen without taking clicks: only the button and the overlays do.
 :host {
-    display: block;
-    z-index: 9999;
-    position: fixed;
-    top: 0;
-    left: 0;
-    pointer-events: none; /* Allow click-through when inactive */
-    width: 100%;
-    height: 100%;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: block;
+  pointer-events: none;
+}
+
+// Sits in the slot the navigation rail leaves free (--mob-slot), so it never hides a control.
+.mob-trigger {
+  position: absolute;
+  bottom: 8px;
+  left: 6px;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gb-data-stale);
+  color: var(--gb-text-on-fill);
+  font-family: var(--font-family);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+
+  &:active { background: var(--gb-mob); }
+
+  &:focus-visible {
+    outline: 2px solid var(--gb-text-value);
+    outline-offset: 2px;
   }
-  
-  /* Trigger Button (FAB) */
-  .mob-trigger-container {
-    position: absolute;
-    bottom: 88px;
-    right: 24px;
-    pointer-events: auto;
+}
+
+@media (max-width: 640px) {
+  .mob-trigger {
+    bottom: 4px;
+    right: 4px;
+    left: auto;
+    width: 48px;
+    height: 48px;
   }
-  
-  .mob-fab {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background-color: var(--gb-data-stale);
-    color: var(--gb-text-on-fill);
-    font-weight: 900;
-    font-size: 1.2rem;
-    border: 4px solid var(--gb-sheen);
-    box-shadow: var(--shadow-lg);
-    cursor: pointer;
-    transition: transform 0.2s, background-color 0.2s;
-  
-    &:active {
-      transform: scale(0.95);
-      background-color: var(--gb-mob);
-    }
+}
+
+// The chart hides the navigation rail: there the button closes the tools column, above the alarm bar.
+:host-context(body:has(.app-layout--chart)) .mob-trigger {
+  bottom: 72px;
+  left: 8px;
+  width: 64px;
+  height: 64px;
+  font-size: 1.125rem;
+  box-shadow: var(--shadow-lg);
+}
+
+.mob-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  padding: var(--space-5);
+  background: color-mix(in srgb, var(--gb-bg-canvas) 85%, transparent);
+  font-family: var(--font-family);
+  text-align: center;
+  pointer-events: auto;
+}
+
+.mob-overlay--emergency {
+  background: var(--gb-mob);
+  color: var(--gb-text-on-fill);
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2rem, 8vw, 3.5rem);
+    font-weight: 600;
+    line-height: 1.1;
   }
-  
-  /* Overlays */
-  .mob-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: auto;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    backdrop-filter: blur(8px);
-  
-    &.confirmation {
-      background-color: color-mix(in srgb, var(--gb-bg-canvas) 85%, transparent);
-    }
-  
-    &.emergency {
-      background-color: color-mix(in srgb, var(--gb-mob) 95%, transparent);
-      animation: pulse-bg 2s infinite;
-    }
+}
+
+.mob-dialog {
+  width: min(440px, 100%);
+  padding: var(--space-6);
+  border: 1px solid var(--gb-data-stale);
+  border-radius: var(--radius-lg, 12px);
+  background: var(--gb-bg-canvas);
+  color: var(--gb-text-value);
+  text-align: left;
+
+  h2 {
+    margin: 0 0 var(--space-2);
+    font-size: 1.25rem;
+    font-weight: 500;
   }
-  
-  /* Confirmation Dialog */
-  .mob-dialog {
-    background: var(--gb-bg-panel);
-    border: 2px solid var(--gb-data-stale);
-    padding: 32px;
-    border-radius: 12px;
-    text-align: center;
-    color: var(--gb-text-value);
-    max-width: 90%;
-    width: 400px;
-  
-    .dialog-header {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      margin-bottom: 16px;
-      
-      h2 {
-        margin: 0;
-        font-size: 1.8rem;
-        color: var(--gb-data-stale);
-      }
-      
-      .warning-icon {
-        font-size: 2rem;
-      }
-    }
-  
-    .dialog-actions {
-      display: flex;
-      justify-content: center;
-      gap: 16px;
-      margin-top: 32px;
-    }
+
+  p {
+    margin: 0 0 var(--space-6);
+    color: var(--gb-text-unit);
   }
-  
-  /* Emergency Active UI */
-  .emergency-header {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 48px;
-  
-    h1 {
-      font-size: 3rem;
-      font-weight: 900;
-      color: var(--gb-text-on-fill);
-      margin: 0;
-      letter-spacing: 2px;
-    }
-  
-    .pulse-indicator {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--gb-text-on-fill);
-      animation: blink 0.5s infinite;
-    }
+}
+
+.mob-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+
+  > * { flex: 1; }
+}
+
+.mob-elapsed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+
+  strong {
+    font-family: var(--font-mono);
+    font-size: clamp(4rem, 18vw, 7rem);
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
   }
-  
-  .emergency-data {
-    text-align: center;
-    margin-bottom: 64px;
-    
-    .data-row {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      
-      .label {
-        color: color-mix(in srgb, var(--gb-text-on-fill) 80%, transparent);
-        font-size: 1rem;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-      }
-      
-      .value {
-        font-size: 5rem;
-        font-weight: 700;
-        font-family: monospace;
-        color: var(--gb-text-on-fill);
-      }
-    }
-    
-    .info-row {
-      margin-top: 16px;
-      font-size: 1.2rem;
-      color: color-mix(in srgb, var(--gb-text-on-fill) 90%, transparent);
-    }
+}
+
+.mob-key {
+  min-height: 64px;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--gb-hairline);
+  border-radius: var(--radius-md, 8px);
+  background: var(--gb-surface);
+  color: var(--gb-text-value);
+  font-family: var(--font-family);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
   }
-  
-  .emergency-actions {
-    .clear-btn {
-      background: var(--gb-text-on-fill);
-      color: var(--gb-mob);
-      border: none;
-      padding: 24px 48px;
-      border-radius: 8px;
-      font-size: 1.5rem;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      box-shadow: var(--shadow-lg);
-      
-      &:active {
-        transform: scale(0.98);
-        background: color-mix(in srgb, var(--gb-text-on-fill) 90%, var(--gb-mob));
-      }
-    }
-  }
-  
-  @keyframes pulse-bg {
-    0% { background-color: color-mix(in srgb, var(--gb-mob) 90%, transparent); }
-    50% { background-color: color-mix(in srgb, var(--gb-mob-bright) 95%, transparent); }
-    100% { background-color: color-mix(in srgb, var(--gb-mob) 90%, transparent); }
-  }
-  
-  @keyframes blink {
-    0% { opacity: 1; }
-    50% { opacity: 0.3; }
-    100% { opacity: 1; }
-  }
+}
+
+.mob-key--alarm {
+  border-color: var(--gb-data-stale);
+  background: var(--gb-data-stale);
+  color: var(--gb-text-on-fill);
+}
+
+.mob-key--recovered {
+  border-color: var(--gb-text-on-fill);
+  background: var(--gb-text-on-fill);
+  color: var(--gb-mob);
+}

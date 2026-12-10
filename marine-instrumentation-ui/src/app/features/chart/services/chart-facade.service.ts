@@ -77,6 +77,7 @@ import { TrackStoreService } from '../../../state/resources/track-store.service'
 import { outsideZoneTicker } from '../../../shared/rxjs/outside-zone-ticker';
 import { positiveOr, formatUtcClock, formatLocalClock, formatTtg, extractPosition, mapWaypoint, metersPerPixel } from './chart-facade-helpers';
 import { buildAisTargetsGeoJson, buildCpaLinesGeoJson, buildAisTracksGeoJson, buildAisPredictionsGeoJson } from './chart-ais-geojson';
+import { LanguageService } from '../../../core/services/language.service';
 
 const DEFAULT_CENTER: ChartPosition = { lat: 42.2406, lon: -8.7207 };
 const FIX_THRESHOLD_MS = 2000;
@@ -293,6 +294,7 @@ const legChecks = (
   providedIn: 'root',
 })
 export class ChartFacadeService {
+  private readonly language = inject(LanguageService);
   private readonly store = inject(DatapointStoreService);
   private readonly aisStore = inject(AisStoreService);
   private readonly signalKClient = inject(SignalKClientService);
@@ -341,7 +343,7 @@ export class ChartFacadeService {
         if (manifest) void this.selectChartPackage(manifest);
       },
       error: () => {
-        this.recordMapError(`Saved package is unavailable: ${packageId}`, packageId);
+        this.recordMapError(this.language.translate('Saved package is unavailable: {name}', { name: packageId }), packageId);
       },
     });
   }
@@ -1568,7 +1570,7 @@ export class ChartFacadeService {
 
       const route: ChartRoutesPanelVm['routes'][number] = {
         id: 'current-route',
-        name: 'Current route',
+        name: this.language.translate('Current route'),
         waypointCount: waypoints.length,
         totalDistanceNm,
         isActive: activeId !== null,
@@ -1725,7 +1727,7 @@ export class ChartFacadeService {
     const charts = await firstValueFrom(this.chartCatalog.charts$);
     const chart = charts.find((candidate) => candidate.id === sourceId && candidate.available);
     if (!chart) {
-      this.recordMapError(`Chart source is not available: ${sourceId}`, sourceId);
+      this.recordMapError(this.language.translate('Chart source is not available: {source}', { source: sourceId }), sourceId);
       this._baseSource$.next(DEFAULT_BASE_SOURCE);
       this.preferences.setMapSourceId(DEFAULT_CHART_SOURCE_ID);
       return;
@@ -1743,7 +1745,7 @@ export class ChartFacadeService {
       && charts.some((chart) => chart.id === layer.chartId && chart.available),
     );
     if (!hasReadyChart) {
-      this.recordMapError(`Package has no installed renderable layers: ${manifest.name}`, manifest.id);
+      this.recordMapError(this.language.translate('Package has no installed renderable layers: {name}', { name: manifest.name }), manifest.id);
       return;
     }
     this._baseSource$.next({
@@ -1800,7 +1802,7 @@ export class ChartFacadeService {
 
   fallbackToDefaultSource(reason: string): void {
     if (this._baseSource$.value.id === DEFAULT_CHART_SOURCE_ID) return;
-    this.recordMapError(`Falling back to OpenStreetMap: ${reason}`, this._baseSource$.value.id);
+    this.recordMapError(this.language.translate('Falling back to OpenStreetMap: {reason}', { reason: this.language.translate(reason) }), this._baseSource$.value.id);
     this._baseSource$.next(DEFAULT_BASE_SOURCE);
     this.preferences.setMapSourceId(DEFAULT_CHART_SOURCE_ID);
   }
@@ -1894,7 +1896,7 @@ export class ChartFacadeService {
         : null;
 
     return {
-      name: 'Direct To',
+      name: this.language.translate('Direct To'),
       nextWaypointName: waypointName,
       dtwNm: distanceNm,
       btwDeg: bearingDeg,

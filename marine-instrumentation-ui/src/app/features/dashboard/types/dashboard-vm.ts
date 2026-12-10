@@ -28,6 +28,7 @@ export interface NavigationPanelVm {
     lon: string;
   };
   metrics: DashboardMetricVm[];
+  updatedAt?: number | null;
   isLoading: boolean;
   error?: string;
 }
@@ -36,6 +37,9 @@ export interface WindPanelVm {
   title: string;
   metrics: DashboardMetricVm[];
   primarySeries?: HistoryPoint[];
+  /** Apparent / true wind angle in degrees relative to the bow, for the dial. */
+  awaDeg?: number | null;
+  twaDeg?: number | null;
   updatedAt?: number | null;
   isLoading: boolean;
   error?: string;
@@ -45,6 +49,8 @@ export interface DepthPanelVm {
   title: string;
   metrics: DashboardMetricVm[];
   series?: HistoryPoint[];
+  /** Shallow alarm depth in metres, drawn on the sounder profile. */
+  shallowThreshold?: number;
   updatedAt?: number | null;
   isLoading: boolean;
   error?: string;

@@ -88,7 +88,7 @@ export const WIDGET_DEFINITIONS: WidgetDefinition[] = [
         id: 'system-card',
         title: 'dashboard.panels.system',
         description: 'settings.widgets.desc.system',
-        size: 'S',
+        size: 'M',
         requiredPaths: [],
         category: 'system'
     },
@@ -119,7 +119,7 @@ export const WIDGET_DEFINITIONS: WidgetDefinition[] = [
         id: 'weather-card',
         title: 'Live Weather',
         description: 'Real-time conditions and 12-hour sensor trends',
-        size: 'L',
+        size: 'M',
         requiredPaths: [
             PATHS.environment.outside.temperature,
             PATHS.environment.outside.pressure,

@@ -4,25 +4,26 @@
   width: 100%;
 }
 
+// Tools on the left edge, view on the right edge, one status row on top. Every panel opens between the
+// rails and above the bottom edge, so it never hides a rail, the MOB button or the alarm bar.
 .chart-page {
+  --chart-edge-gap: var(--space-2);
   --chart-top-bar-height: 56px;
-  --chart-top-controls-offset: calc(
-    var(--chart-top-bar-height) + (var(--chart-edge-gap) * 0.25)
-  );
-  --chart-left-panel-anchor: 72px; // tools rail (64px) + gap
-  --chart-left-panel-width: 340px;
+  --chart-tools-width: 64px;
+  --chart-view-width: 48px;
+  --chart-top: calc(var(--chart-top-bar-height) + var(--chart-edge-gap));
+  --chart-left: calc(var(--chart-tools-width) + 2 * var(--chart-edge-gap));
+  --chart-right: calc(var(--chart-view-width) + 2 * var(--chart-edge-gap));
+  --chart-panel-width: min(560px, calc(100% - var(--chart-left) - var(--chart-right)));
+  --chart-panel-bottom: 28px; // the chart credits stay readable
+  // The MOB button is fixed to the screen, while this page shrinks when the alarm bar shows.
+  --chart-above-mob: calc(100% - 100dvh + 144px);
 
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
   background: var(--gb-bg-canvas);
-
-  &.fullscreen {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-fullscreen, 100);
-  }
 }
 
 .chart-map {
@@ -33,16 +34,9 @@
 
 .chart-top-bar-host {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  inset: 0 0 auto;
   z-index: calc(var(--z-map-controls) + 1);
-  animation: chart-zone-enter-slide-down 0.35s var(--ease-out) both;
 }
-
-// ═══════════════════════════════════════════════
-// FLOATING ZONES
-// ═══════════════════════════════════════════════
 
 .chart-zone {
   position: absolute;
@@ -54,102 +48,86 @@
   }
 }
 
-// LEFT RAIL: chart tools
 .chart-zone--top-left {
-  top: var(--chart-top-controls-offset);
+  top: var(--chart-top);
+  bottom: var(--chart-above-mob); // the MOB button sits below the tools
   left: var(--chart-edge-gap);
-  z-index: var(--z-chart-panels);
-  animation: chart-zone-enter 0.4s var(--ease-out) both;
-  animation-delay: 0.1s;
 }
 
-// TOP RIGHT: Alarm badge (next to fullscreen FAB)
-.chart-zone--top-right {
-  top: var(--chart-top-controls-offset);
-  right: var(--chart-edge-gap);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  z-index: calc(var(--z-chart-panels) + 2);
-  animation: chart-zone-enter-right 0.35s var(--ease-out) both;
-  animation-delay: 0.15s;
-}
-
-// RIGHT RAIL: chart view, below the status chips
 .chart-zone--right {
-  top: calc(var(--chart-top-controls-offset) + 60px);
+  top: var(--chart-top);
+  bottom: 28px;
   right: var(--chart-edge-gap);
-  z-index: var(--z-chart-panels);
-  animation: chart-zone-enter-right 0.35s var(--ease-out) both;
-  animation-delay: 0.12s;
 }
 
-// TOP CENTER: Autopilot control overlay
-.chart-zone--autopilot {
-  top: var(--chart-top-controls-offset);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: calc(var(--z-chart-panels) + 2);
-  animation: chart-zone-enter 0.4s var(--ease-out) both;
-  animation-delay: 0.18s;
+.chart-zone--status {
+  top: var(--chart-top);
+  left: var(--chart-left);
+  right: var(--chart-right);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--chart-edge-gap);
 }
 
-@media (max-width: 768px) {
-  .chart-zone--autopilot {
-    left: var(--chart-edge-gap);
-    top: calc(var(--chart-top-controls-offset) + 112px); // tools row, then status chips, then this
-    transform: none;
-  }
+.chart-notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--gb-data-warn);
+  border-radius: var(--radius-lg);
+  background: var(--gb-surface);
+  color: var(--gb-text-value);
+  font-size: 0.875rem;
 }
 
-// LEFT PANEL: Floating tabs panel
 .chart-zone--left-panel {
-  top: var(--chart-top-controls-offset);
-  bottom: var(--chart-edge-gap);
-  left: calc(var(--chart-edge-gap) + var(--chart-left-panel-anchor));
+  top: calc(var(--chart-top) + 48px + var(--chart-edge-gap)); // below the status row
+  bottom: var(--chart-panel-bottom);
+  left: var(--chart-left);
   z-index: var(--z-chart-panels);
-  animation: chart-zone-enter 0.4s var(--ease-out) both;
-  animation-delay: 0.2s;
+
+  // The area is larger than the panel: only the panel itself takes the touch.
+  app-left-panel { pointer-events: none; }
+}
+
+.chart-zone--bottom-center {
+  bottom: var(--chart-panel-bottom);
+  left: var(--chart-left);
+  right: var(--chart-right);
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.chart-panel {
+  position: absolute;
+  top: var(--chart-top);
+  right: var(--chart-right);
+  z-index: var(--z-chart-panels);
   display: flex;
   flex-direction: column;
-}
-
-.chart-zone--left-panel > app-left-panel {
-  display: block;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-// BOTTOM CENTER: Playback Bar
-.chart-zone--bottom-center {
-  bottom: var(--chart-edge-gap);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(720px, calc(100% - 320px));
-  z-index: var(--z-chart-panels);
-  animation: chart-zone-enter-bottom 0.4s var(--ease-out) both;
-}
-
-// ═══════════════════════════════════════════════
-// AIS DETAILS MODAL
-// ═══════════════════════════════════════════════
-
-.ais-details-modal {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: var(--z-chart-modals);
-  max-width: 420px;
-  width: 90%;
-  max-height: min(80vh, 600px);
-  border-radius: 14px;
-  border: 1px solid var(--chart-overlay-border);
-  background: var(--chart-overlay-bg);
-  backdrop-filter: var(--chart-overlay-blur);
-  box-shadow: var(--chart-overlay-shadow);
+  width: var(--chart-panel-width);
+  max-height: calc(100% - var(--chart-top) - var(--chart-panel-bottom));
   overflow: hidden;
-  animation: modal-enter 0.3s var(--ease-out) both;
+  border: 1px solid var(--chart-overlay-border);
+  border-radius: var(--radius-lg);
+  background: var(--chart-overlay-bg);
+  box-shadow: var(--chart-overlay-shadow);
+}
+
+.chart-panel__head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--gb-hairline);
+
+  .mfd-title { flex: 1; white-space: nowrap; }
+}
+
+.chart-panel__body {
+  min-height: 0;
+  overflow: auto;
 }
 
 .ais-details-overlay {
@@ -157,210 +135,84 @@
   inset: 0;
   z-index: var(--z-chart-modals);
   background: color-mix(in srgb, var(--gb-bg-canvas) 40%, transparent);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
-  pointer-events: auto;
 }
 
-// ═══════════════════════════════════════════════
-// ENTRANCE ANIMATIONS
-// ═══════════════════════════════════════════════
-
-@keyframes chart-zone-enter {
-  from {
-    opacity: 0;
-    transform: translateX(-12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes chart-zone-enter-slide-down {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes chart-zone-enter-top {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-}
-
-@keyframes chart-zone-enter-right {
-  from {
-    opacity: 0;
-    transform: translateX(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes chart-zone-enter-bottom {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes modal-enter {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.92);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-.weather-panel {
+.ais-details-modal {
   position: absolute;
-  top: calc(var(--chart-top-bar-height) + var(--chart-edge-gap));
+  top: 50%;
   left: 50%;
-  transform: translateX(-50%);
-  z-index: calc(var(--z-chart-panels) + 3);
-  width: min(1040px, calc(100% - (var(--chart-edge-gap) * 2)));
-  max-height: calc(100% - var(--chart-top-bar-height) - (var(--chart-edge-gap) * 2));
-  overflow: auto;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  max-width: 420px;
+  max-height: min(80%, 600px);
+  overflow: hidden;
   border: 1px solid var(--chart-overlay-border);
   border-radius: var(--radius-lg);
-  background: var(--chart-overlay-bg);
-  backdrop-filter: var(--chart-overlay-blur);
+  background: var(--gb-surface);
   box-shadow: var(--chart-overlay-shadow);
-  pointer-events: auto;
-  animation: chart-zone-enter-right 0.25s var(--ease-out) both;
-}
-
-.weather-panel__close {
-  position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
-  z-index: 2;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--gb-border-panel);
-  border-radius: var(--radius-full);
-  color: var(--gb-text-value);
-  background: var(--gb-bg-glass);
-  cursor: pointer;
 }
 
 .area-selection-help {
   position: absolute;
-  top: calc(var(--chart-top-bar-height) + var(--chart-edge-gap));
-  left: 50%;
-  transform: translateX(-50%);
+  top: var(--chart-top);
+  left: var(--chart-left);
+  right: var(--chart-right);
   z-index: var(--z-chart-modals);
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2);
-  width: min(560px, calc(100% - (var(--chart-edge-gap) * 2)));
-  box-sizing: border-box;
-  color: var(--gb-text-value);
-  background: var(--chart-overlay-bg);
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
   border: 1px solid var(--chart-overlay-border);
   border-radius: var(--radius-lg);
+  background: var(--chart-overlay-bg);
   box-shadow: var(--chart-overlay-shadow);
-  backdrop-filter: var(--chart-overlay-blur);
-}
-.area-selection-help > div {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-.area-selection-help small {
-  color: var(--gb-text-muted);
-  font-size: 0.72rem;
-}
-.area-selection-help button {
-  min-width: 72px;
-  min-height: 44px;
-  padding: 0 var(--space-2);
   color: var(--gb-text-value);
-  background: var(--gb-bg-glass);
-  border: 1px solid var(--gb-border-panel);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
 
-// ═══════════════════════════════════════════════
-// RESPONSIVE
-// ═══════════════════════════════════════════════
-
-@media (max-width: 768px) {
-  .chart-page {
-    --chart-edge-gap: var(--space-2);
-    height: 100dvh;
+  > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
   }
 
-  // Tools rail: one row under the data bar.
+  strong { font-size: 0.9375rem; font-weight: 500; }
+  small { font-size: 0.8125rem; color: var(--gb-text-unit); }
+}
+
+// Phone: the tools are one row under the data bar and panels take the whole width.
+@media (max-width: 640px) {
+  .chart-page {
+    --chart-left: var(--chart-edge-gap);
+    --chart-below-tools: calc(var(--chart-top) + 48px + var(--chart-edge-gap));
+    --chart-panel-bottom: var(--chart-above-mob);
+  }
+
   .chart-zone--top-left {
+    right: var(--chart-edge-gap);
+    bottom: auto;
+  }
+
+  .chart-zone--right,
+  .chart-zone--status {
+    top: var(--chart-below-tools);
+  }
+
+  .chart-zone--left-panel,
+  .chart-panel,
+  .area-selection-help {
+    top: var(--chart-below-tools);
+    left: var(--chart-edge-gap);
     right: var(--chart-edge-gap);
     width: auto;
   }
 
-  // Status chips and the view rail sit below the tools row.
-  .chart-zone--top-right {
-    top: calc(var(--chart-top-controls-offset) + 56px);
-  }
-
-  .chart-zone--right {
-    top: calc(var(--chart-top-controls-offset) + 112px);
-  }
-
-  .chart-zone--left-panel {
-    top: auto;
-    left: var(--chart-edge-gap);
-    right: var(--chart-edge-gap);
-    bottom: var(--chart-edge-gap);
-    max-height: 60dvh;
-  }
+  .chart-panel { max-height: calc(100% - var(--chart-below-tools) - var(--chart-panel-bottom)); }
 
   .chart-zone--bottom-center {
-    width: calc(100% - 2 * var(--chart-edge-gap));
-    bottom: calc(var(--chart-edge-gap) + 84px); // clear of the MOB button
-  }
-
-  .weather-panel {
-    top: calc(var(--chart-top-bar-height) + var(--space-1));
-    width: calc(100% - (var(--chart-edge-gap) * 2));
-    height: auto;
-    max-height: calc(100% - var(--chart-top-bar-height) - var(--space-2));
-    overflow: auto;
+    bottom: 28px;
+    left: 80px; // beside the MOB button, below the view rail
+    right: var(--chart-edge-gap);
   }
 }
-
-.weather-panel__pick {
-  min-height: 44px;
-  margin-top: var(--space-2);
-  padding: 0 var(--space-3);
-  color: var(--gb-text-value);
-  background: var(--gb-bg-glass);
-  border: 1px solid var(--gb-border-panel);
-  border-radius: var(--radius-full);
-  font: inherit;
-  cursor: pointer;
-}
-.weather-panel__pick:hover { background: var(--gb-bg-glass-active); border-color: var(--gb-border-active); }

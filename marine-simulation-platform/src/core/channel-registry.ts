@@ -80,6 +80,9 @@ export const AUTOPILOT_CHANNELS: SimulationChannelDefinition[] = [
 // Remaining paths of the UI instrument catalogue, so one scenario (`full-sensor`) can light every tile.
 export const NAV_EXTRA_CHANNELS: SimulationChannelDefinition[] = [
   { id: "nav.headingMagnetic", label: "Heading (magnetic)", path: PATHS.navigation.headingMagnetic, kind: "analog", dimension: "angle", canonicalUnit: "rad", allowedUnits: ["rad", "deg"], precision: 3, range: { min: 0, max: 6.283 } },
+  { id: "nav.variation", label: "Magnetic variation", path: PATHS.navigation.magneticVariation, kind: "analog", dimension: "angle", canonicalUnit: "rad", allowedUnits: ["rad", "deg"], precision: 3, range: { min: -3.142, max: 3.142 } },
+  { id: "gps.satellites", label: "Satellites in view", path: PATHS.sensors.gps.satellitesInView, kind: "analog", dimension: "count", canonicalUnit: "count", allowedUnits: ["count"], precision: 0, range: { min: 0, max: 40 } },
+  { id: "gps.hdop", label: "HDOP", path: PATHS.sensors.gps.horizontalDilution, kind: "analog", dimension: "ratio", canonicalUnit: "ratio", allowedUnits: ["ratio"], precision: 1, range: { min: 0, max: 50 } },
   { id: "nav.stw", label: "STW", path: PATHS.navigation.speedThroughWater, kind: "analog", dimension: "speed", canonicalUnit: "m/s", allowedUnits: ["m/s", "kn"], precision: 2, range: { min: 0, max: 15 } },
   { id: "nav.leeway", label: "Leeway", path: PATHS.navigation.leeway, kind: "analog", dimension: "angle", canonicalUnit: "rad", allowedUnits: ["rad", "deg"], precision: 3, range: { min: -0.5, max: 0.5 } },
   { id: "nav.attitude", label: "Attitude", path: PATHS.navigation.attitude, kind: "text", dimension: "attitude", canonicalUnit: "rad", allowedUnits: ["rad"], precision: 3 },

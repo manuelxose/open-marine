@@ -8,6 +8,7 @@ import {
   type VesselTypeColors,
   type VesselTypeFilter,
 } from '../../core/models/chart-vessel-types';
+import { LanguageService } from '../../core/services/language.service';
 
 export type AisDisplayAge = '1h' | '24h';
 export type TrackDuration = '1d' | '7d' | '90d';
@@ -250,6 +251,7 @@ const STORAGE_KEY = 'omi-chart-settings';
   providedIn: 'root',
 })
 export class ChartSettingsService {
+  private readonly language = inject(LanguageService);
   private platformId = inject(PLATFORM_ID);
 
   private readonly settingsSubject = new BehaviorSubject<ChartSettings>(DEFAULT_SETTINGS);
@@ -650,7 +652,7 @@ export class ChartSettingsService {
     const id = `weather-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const zone: WeatherZone = {
       id,
-      name: name.trim() || `Zone ${this.settingsSubject.value.weatherZones.length + 1}`,
+      name: name.trim() || this.language.translate('Zone {n}', { n: this.settingsSubject.value.weatherZones.length + 1 }),
       source,
       geometry: this.normalizeWeatherGeometry(geometry),
       bounds: this.normalizeWeatherBounds(bounds),

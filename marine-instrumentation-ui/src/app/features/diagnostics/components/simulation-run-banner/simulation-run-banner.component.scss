@@ -5,10 +5,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: 36px;
+  height: 48px; // fits the 44px touch target of Abort
   padding: 0 var(--space-4);
-  background: var(--gb-alarm-info-bg);
-  border-bottom: 1px solid var(--gb-alarm-info-border);
+  background: var(--gb-surface);
+  border-bottom: 1px solid var(--gb-hairline);
 }
 // Chart chip: two lines (status + time over the full scenario name) so the name is not cut to "T…".
 .sim-run-banner--chip {
@@ -17,15 +17,15 @@
   grid-template-areas:
     'dot label time abort'
     'dot name name abort';
-  column-gap: var(--space-2);
+  gap: 0 var(--space-2);
+  line-height: 1.3;
   height: auto;
   min-height: 48px;
-  max-width: min(360px, calc(100vw - 2 * var(--chart-edge-gap, 1rem)));
+  max-width: 320px;
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
   border: 1px solid var(--chart-overlay-border);
   border-radius: var(--radius-lg);
   background: var(--chart-overlay-bg);
-  backdrop-filter: var(--chart-overlay-blur);
   box-shadow: var(--chart-overlay-shadow);
 
   .sim-run-banner__dot {
@@ -34,15 +34,18 @@
 
   .sim-run-banner__label {
     grid-area: label;
-    font-size: 0.6875rem;
+    align-self: end;
+    font-size: 0.8125rem;
   }
 
   .sim-run-banner__time {
     grid-area: time;
+    align-self: end;
   }
 
   .sim-run-banner__name {
     grid-area: name;
+    align-self: start;
     font-size: 0.875rem;
   }
 
@@ -50,7 +53,7 @@
     grid-area: abort;
     height: 40px;
     margin-left: var(--space-2);
-    font-size: 0.6875rem;
+    font-size: 0.8125rem;
   }
 }
 .sim-run-banner__dot {
@@ -61,38 +64,41 @@
   flex-shrink: 0;
 }
 .sim-run-banner__label {
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--gb-text-muted);
+  font-size: 0.875rem;
+  color: var(--gb-text-unit);
 }
+
 .sim-run-banner__name {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--gb-text-value);
   flex: 1;
   overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--gb-text-value);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .sim-run-banner__time {
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
-  font-size: 0.75rem;
-  color: var(--gb-text-muted);
+  color: var(--gb-text-unit);
 }
+
 .sim-run-banner__abort {
-  height: 26px;
   padding: 0 var(--space-3);
-  border-radius: var(--radius-sm, 4px);
-  border: 1px solid var(--gb-data-stale);
+  border: 0;
+  background: none;
   color: var(--gb-data-stale);
-  background: transparent;
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  font-family: var(--font-family);
+  font-size: 0.875rem;
+  font-weight: 500;
   cursor: pointer;
-}
-.sim-run-banner__abort:hover {
-  background: var(--gb-alarm-emergency-bg);
+
+  &:hover { text-decoration: underline; }
+
+  &:focus-visible {
+    outline: 2px solid var(--gb-needle-secondary);
+    outline-offset: -2px;
+  }
 }

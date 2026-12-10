@@ -12,6 +12,7 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { AlarmSettings, AlarmSettingsService } from '../../../state/alarms/alarm-settings.service';
 import { PlaybackStoreService } from '../../../state/playback/playback-store.service';
 import { outsideZoneTicker } from '../../../shared/rxjs/outside-zone-ticker';
+import { LanguageService } from '../../../core/services/language.service';
 
 const METERS_PER_NM = 1852;
 const ANCHOR_STORAGE_KEY = 'omi-anchor-watch';
@@ -20,6 +21,7 @@ const ANCHOR_STORAGE_KEY = 'omi-anchor-watch';
   providedIn: 'root'
 })
 export class AlarmsFacadeService implements OnDestroy {
+  private readonly language = inject(LanguageService);
   private readonly alarmStore = inject(AlarmStoreService);
   private readonly datapointStore = inject(DatapointStoreService);
   private readonly audioService = inject(AudioService);
@@ -82,10 +84,6 @@ export class AlarmsFacadeService implements OnDestroy {
 
   silenceAlarm(id: string): void {
     this.alarmStore.silenceAlarm(id);
-  }
-
-  clearAlarm(id: string): void {
-    this.alarmStore.clearAlarm(id);
   }
 
   private initAudioSync(): void {
@@ -188,7 +186,7 @@ export class AlarmsFacadeService implements OnDestroy {
         'anchor-watch',
         'anchor-watch',
         AlarmSeverity.Warning,
-        'Anchor Watch Active',
+        'Anchor watch active',
         {
           anchorPosition: parsed.anchorPosition,
           radius: parsed.radius,
@@ -274,7 +272,7 @@ export class AlarmsFacadeService implements OnDestroy {
             anchorAlarm.id,
             anchorAlarm.type,
             AlarmSeverity.Critical,
-            'ANCHOR DRAG DETECTED',
+            'Anchor dragging',
             { ...anchorAlarm.data, currentDistance: distance }
           );
         } else if (!isDrifting && anchorAlarm.severity === AlarmSeverity.Critical) {
@@ -282,7 +280,7 @@ export class AlarmsFacadeService implements OnDestroy {
             anchorAlarm.id,
             anchorAlarm.type,
             AlarmSeverity.Warning,
-            'Anchor Watch Active',
+            'Anchor watch active',
             { ...anchorAlarm.data, currentDistance: distance }
           );
         } else {
@@ -332,7 +330,7 @@ export class AlarmsFacadeService implements OnDestroy {
             'shallow-water',
             'shallow-water',
             AlarmSeverity.Warning,
-            `SHALLOW WATER ${value.toFixed(1)} m`,
+            this.language.translate('Shallow water, {value} m', { value: value.toFixed(1) }),
             { threshold, value }
           );
           return;
@@ -349,7 +347,7 @@ export class AlarmsFacadeService implements OnDestroy {
             'shallow-water',
             'shallow-water',
             AlarmSeverity.Warning,
-            `SHALLOW WATER ${value.toFixed(1)} m`,
+            this.language.translate('Shallow water, {value} m', { value: value.toFixed(1) }),
             { threshold, value }
           );
         }
@@ -387,7 +385,7 @@ export class AlarmsFacadeService implements OnDestroy {
             'battery-low',
             'battery-low',
             AlarmSeverity.Critical,
-            `LOW BATTERY ${value.toFixed(1)} V`,
+            this.language.translate('Low battery, {value} V', { value: value.toFixed(1) }),
             { threshold, value }
           );
           return;
@@ -404,7 +402,7 @@ export class AlarmsFacadeService implements OnDestroy {
             'battery-low',
             'battery-low',
             AlarmSeverity.Critical,
-            `LOW BATTERY ${value.toFixed(1)} V`,
+            this.language.translate('Low battery, {value} V', { value: value.toFixed(1) }),
             { threshold, value }
           );
         }
@@ -466,7 +464,7 @@ export class AlarmsFacadeService implements OnDestroy {
           'cpa-warning',
           'cpa-warning',
           AlarmSeverity.Warning,
-          `COLLISION WARNING (CPA ${cpaNm.toFixed(2)} NM)`,
+          this.language.translate('Collision risk, CPA {cpa} nm', { cpa: cpaNm.toFixed(2) }),
           { cpaMeters: minCpa, cpaNm, thresholdMeters, tcpaSeconds }
         );
       })
@@ -510,7 +508,7 @@ export class AlarmsFacadeService implements OnDestroy {
             'gps-lost',
             'gps-lost',
             AlarmSeverity.Warning,
-            `GPS LOST (${ageSeconds}s)`,
+            this.language.translate('GPS lost for {seconds} s', { seconds: ageSeconds }),
             { ageSeconds, thresholdSeconds: settings.gpsLostSeconds }
           );
           return;
@@ -524,7 +522,7 @@ export class AlarmsFacadeService implements OnDestroy {
             'gps-lost',
             'gps-lost',
             AlarmSeverity.Warning,
-            `GPS LOST (${ageSeconds}s)`,
+            this.language.translate('GPS lost for {seconds} s', { seconds: ageSeconds }),
             { ageSeconds, thresholdSeconds: settings.gpsLostSeconds }
           );
         }

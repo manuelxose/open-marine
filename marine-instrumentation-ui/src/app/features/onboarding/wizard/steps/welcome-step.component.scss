@@ -7,24 +7,11 @@
 }
 
 .welcome-logo {
-  width: 100px;
-  height: 100px;
-  color: var(--gb-tick-reference);
-  animation: logo-enter 0.8s ease-out;
-}
+  height: 72px;
+  margin: 0;
+  line-height: 0;
 
-.welcome-logo svg {
-  width: 100%;
-  height: 100%;
-}
-
-.welcome-title {
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: var(--gb-text-value);
-  margin-top: 1.25rem;
-  letter-spacing: 0.05em;
+  app-brand-logo { height: 100%; }
 }
 
 .welcome-desc {
@@ -51,11 +38,6 @@
   gap: 0.75rem;
   font-size: 0.875rem;
   color: var(--gb-text-value);
-}
-
-.feature-icon {
-  font-size: 1.2rem;
-  flex-shrink: 0;
 }
 
 .wizard-nav {
@@ -97,11 +79,6 @@
   text-decoration: underline;
 }
 
-@keyframes logo-enter {
-  0% { transform: scale(0.5); opacity: 0; }
-  100% { transform: scale(1); opacity: 1; }
-}
-
 @media (max-width: 640px), (max-height: 720px) {
   .welcome-step {
     box-sizing: border-box;
@@ -109,15 +86,7 @@
     padding: var(--space-2) 0;
   }
 
-  .welcome-logo {
-    width: 72px;
-    height: 72px;
-  }
-
-  .welcome-title {
-    margin: var(--space-3) 0 0;
-    font-size: 1.15rem;
-  }
+  .welcome-logo { height: 56px; }
 
   .welcome-desc {
     margin-top: var(--space-2);

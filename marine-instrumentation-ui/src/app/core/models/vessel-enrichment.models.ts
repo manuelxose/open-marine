@@ -168,5 +168,5 @@ export function decodeVesselType(typeCode: number | string | undefined): string 
     return 'Other';
   }
 
-  return `Type ${code}`;
+  return `AIS ${code}`;
 }

@@ -6,12 +6,11 @@
 .ais-details-panel {
   display: flex;
   flex-direction: column;
-  max-height: min(80vh, 600px);
+  max-height: var(--ais-details-max, min(80vh, 600px));
 }
 
 .details-header {
-  border-bottom: 1px solid color-mix(in srgb, var(--gb-border-panel) 35%, transparent);
-  background: color-mix(in srgb, var(--gb-bg-glass-active) 55%, transparent);
+  border-bottom: 1px solid var(--gb-hairline);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -37,8 +36,8 @@
 
 h2 {
   margin: 0;
-  font-size: 0.92rem;
-  font-weight: 700;
+  font-size: 1.0625rem;
+  font-weight: 500;
   color: var(--gb-text-value);
   white-space: nowrap;
   overflow: hidden;
@@ -49,14 +48,14 @@ h2 {
 }
 
 .mmsi {
-  font-size: 0.72rem;
-  color: var(--gb-text-muted, var(--gb-text-muted));
+  font-size: 0.8125rem;
+  color: var(--gb-text-unit);
   font-family: var(--font-mono);
 }
 
 .imo {
-  font-size: 0.72rem;
-  color: var(--gb-text-muted, var(--gb-text-muted));
+  font-size: 0.8125rem;
+  color: var(--gb-text-unit);
   font-family: var(--font-mono);
   display: block;
   margin-top: 2px;
@@ -66,7 +65,7 @@ h2 {
   width: 100%;
   max-height: 160px;
   overflow: hidden;
-  border-bottom: 1px solid color-mix(in srgb, var(--gb-border-panel) 25%, transparent);
+  border-bottom: 1px solid var(--gb-hairline);
 }
 
 .vessel-photo-img {
@@ -89,9 +88,9 @@ h2 {
 .flag-code {
   min-width: 24px;
   padding: 1px 4px;
-  border: 1px solid color-mix(in srgb, var(--gb-border-panel) 35%, transparent);
+  border: 1px solid var(--gb-hairline);
   border-radius: 3px;
-  font-size: 0.65rem;
+  font-size: 0.8125rem;
   line-height: 1rem;
   text-align: center;
   color: var(--gb-text-unit);
@@ -125,22 +124,20 @@ h2 {
 .alert-info {
   display: flex;
   flex-direction: column;
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
 }
 
 .details-section h3 {
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-weight: 700;
-  color: var(--gb-text-muted, var(--gb-text-muted));
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--gb-text-unit);
   margin: 0 0 var(--space-2, 0.5rem) 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--gb-border-panel) 30%, transparent);
+  border-bottom: 1px solid var(--gb-hairline);
   padding-bottom: 0.25rem;
 }
 
 .details-section--enriched {
-  border-top: 1px dashed color-mix(in srgb, var(--gb-border-panel) 30%, transparent);
+  border-top: 1px solid var(--gb-hairline);
   padding-top: 0.4rem;
 }
 
@@ -158,20 +155,18 @@ h2 {
 }
 
 .enrichment-state {
-  font-size: 0.62rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.8125rem;
   padding: 0.15rem 0.35rem;
-  border: 1px solid color-mix(in srgb, var(--gb-border-panel) 40%, transparent);
+  border: 1px solid var(--gb-hairline);
   border-radius: 999px;
-  color: var(--gb-text-muted, var(--gb-text-muted));
+  color: var(--gb-text-unit);
   background: color-mix(in srgb, var(--gb-bg-glass-active) 30%, transparent);
   font-family: var(--font-mono);
 }
 
 .enrichment-state.loading {
-  color: var(--gb-tick-reference);
-  border-color: color-mix(in srgb, var(--gb-tick-reference) 60%, transparent);
+  color: var(--gb-needle-secondary);
+  border-color: color-mix(in srgb, var(--gb-needle-secondary) 60%, transparent);
 }
 
 .enrichment-state.unavailable {
@@ -183,16 +178,16 @@ h2 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: var(--gb-text-muted, var(--gb-text-muted));
-  font-size: 0.8rem;
+  color: var(--gb-text-unit);
+  font-size: 0.875rem;
   padding: 0.5rem 0;
 }
 
 .loading-spinner {
   width: 14px;
   height: 14px;
-  border: 2px solid color-mix(in srgb, var(--gb-border-panel) 45%, transparent);
-  border-top-color: var(--gb-tick-reference);
+  border: 2px solid var(--gb-hairline);
+  border-top-color: var(--gb-needle-secondary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -221,21 +216,18 @@ h2 {
 }
 
 label {
-  font-size: 0.62rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--gb-text-muted, var(--gb-text-muted));
+  font-size: 0.8125rem;
+  color: var(--gb-text-unit);
 }
 
 .value {
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--gb-text-value);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .monospace {
   font-family: var(--font-mono);
-  letter-spacing: -0.5px;
 }
 
 .port-list {
@@ -249,30 +241,30 @@ label {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 
 .port-name {
   flex: 1;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--gb-text-value);
 }
 
 .port-country {
-  color: var(--gb-text-muted, var(--gb-text-muted));
-  font-size: 0.72rem;
+  color: var(--gb-text-unit);
+  font-size: 0.8125rem;
 }
 
 .port-date {
-  color: var(--gb-text-unit, var(--gb-text-muted));
-  font-size: 0.72rem;
+  color: var(--gb-text-unit);
+  font-size: 0.8125rem;
   font-family: var(--font-mono);
 }
 
 .details-footer {
   margin-top: auto;
   padding-top: var(--space-3, 0.75rem);
-  border-top: 1px solid color-mix(in srgb, var(--gb-border-panel) 30%, transparent);
+  border-top: 1px solid var(--gb-hairline);
   text-align: center;
   flex-shrink: 0;
   display: flex;
@@ -282,13 +274,13 @@ label {
 }
 
 .last-seen {
-  font-size: 0.68rem;
-  color: var(--gb-text-muted, var(--gb-text-muted));
+  font-size: 0.8125rem;
+  color: var(--gb-text-unit);
 }
 
 .external-link {
-  font-size: 0.75rem;
-  color: var(--gb-tick-reference);
+  font-size: 0.8125rem;
+  color: var(--gb-needle-secondary);
   text-decoration: none;
 }
 
@@ -298,6 +290,6 @@ label {
 
 .hint {
   margin: 0.4rem 0 0;
-  font-size: 0.68rem;
-  color: var(--gb-text-muted, var(--gb-text-muted));
+  font-size: 0.8125rem;
+  color: var(--gb-text-unit);
 }

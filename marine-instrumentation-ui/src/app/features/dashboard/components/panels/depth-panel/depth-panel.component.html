@@ -1,37 +1,38 @@
-<app-shared-panel-card [title]="vm.title | translate" [loading]="vm.isLoading" [error]="vm.error">
-  <omi-gb-bezel class="panel-bezel" [quality]="panelQuality">
-    @if (vm.metrics[0]; as depthMetric) {
-      <div
-        class="depth-content"
-        [class.depth-ok]="panelQuality === 'good'"
-        [class.depth-warn]="panelQuality === 'warn'"
-        [class.depth-danger]="panelQuality === 'stale' || panelQuality === 'missing'"
-      >
-        <span class="depth-label">{{ depthMetric.label | translate }}</span>
-        <div class="depth-value-group">
-          <span class="depth-value">{{ displayValue(depthMetric.value) }}</span>
-          @if (showUnit(depthMetric.value)) {
-            <span class="depth-unit">{{ depthMetric.unit }}</span>
+<app-shared-panel-card
+  [title]="vm.title | translate"
+  [loading]="vm.isLoading"
+  [error]="vm.error"
+  [updatedAt]="vm.updatedAt ?? null"
+>
+  @if (vm.metrics[0]; as depth) {
+    <div class="dp">
+      <div class="dp-hero">
+        <div class="dp-reading">
+          <span class="dp-figure dp-figure--xl" [class.is-empty]="!showUnit(depth.value)" [class.is-alert]="isShallow && !isUnavailable"
+            >{{ displayValue(depth.value) }}</span
+          >
+          @if (showUnit(depth.value)) {
+            <span class="dp-unit">{{ depth.unit }}</span>
           }
         </div>
-        @if (vm.series && vm.series.length > 1) {
-          <div class="depth-trend">
-            <span>LIVE</span>
-            <span>Trend</span>
-          </div>
-        }
-        @if (vm.series && vm.series.length > 0) {
-          <div class="trend-container">
-            <app-shared-sparkline
-              [data]="vm.series"
-              [width]="240"
-              [height]="60"
-              stroke="var(--gb-needle-secondary)"
-              mode="scope"
-            ></app-shared-sparkline>
-          </div>
-        }
       </div>
-    }
-  </omi-gb-bezel>
+
+      @if (vm.series && vm.series.length > 1) {
+        <!-- Sounder profile: the line is the bottom, deeper reads lower; dashed line is the shallow alarm. -->
+        <div class="dp-trend dp-trend--fill">
+          <app-shared-sparkline
+            [data]="vm.series"
+            [width]="320"
+            [height]="96"
+            [minRelativeSpan]="0.3"
+            [invert]="true"
+            [area]="true"
+            [threshold]="vm.shallowThreshold ?? null"
+            stroke="var(--gb-needle-secondary)"
+          />
+        </div>
+        <p class="dp-caption"><span>{{ 'Bottom profile' | translate }}</span><span>{{ '{n} soundings' | translate: { n: vm.series.length } }}</span></p>
+      }
+    </div>
+  }
 </app-shared-panel-card>

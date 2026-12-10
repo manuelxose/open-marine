@@ -4,8 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { AlarmsFacadeService } from './services/alarms-facade.service';
-import { AlarmSeverity, AlarmState } from '../../core/models/alarm.models';
-import { map } from 'rxjs';
+import { AlarmState } from '../../core/models/alarm.models';
+import { interval, map } from 'rxjs';
 import {
   ALARM_SETTINGS_PRESETS,
   AlarmSettingsService,
@@ -15,6 +15,9 @@ import {
 import { AnchorWatchComponent } from './components/anchor-watch/anchor-watch.component';
 import { AppModalComponent } from '../../shared/components/app-modal/app-modal.component';
 import { AppToggleComponent } from '../../shared/components/app-toggle/app-toggle.component';
+import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
+import { AlarmRowComponent } from '../../shared/components/alarm-row/alarm-row.component';
+import { alarmTone, sortAlarms } from '../../shared/components/alarm-row/alarm-presentation';
 
 @Component({
   selector: 'app-alarms-page',
@@ -26,6 +29,8 @@ import { AppToggleComponent } from '../../shared/components/app-toggle/app-toggl
     AnchorWatchComponent,
     AppModalComponent,
     AppToggleComponent,
+    AppIconComponent,
+    AlarmRowComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './alarms.page.html',
@@ -37,40 +42,36 @@ export class AlarmsPage {
   showSettings = false;
   readonly presetOptions = ALARM_SETTINGS_PRESETS;
 
+  /** Ticks the elapsed times; nothing else on the page needs it. */
+  readonly now = toSignal(interval(1000).pipe(map(() => Date.now())), { initialValue: Date.now() });
+
   readonly vm = toSignal(
     this.facade.activeAlarms$.pipe(
-      map((alarms) => {
-        const items = alarms.map((alarm) => {
-          const severity =
-            alarm.severity === AlarmSeverity.Critical || alarm.severity === AlarmSeverity.Emergency
-              ? 'critical'
-              : 'warning';
-
-          return {
-            id: alarm.id,
-            acknowledged: alarm.state !== AlarmState.Active,
-            severity,
-            message: alarm.message,
-            threshold: alarm.data?.['threshold'] ?? null,
-            severityClass: severity === 'critical' ? 'alarm-critical' : 'alarm-warning',
-          };
-        });
-
+      map((active) => {
+        const alarms = sortAlarms(active);
         return {
-          hasActiveAlarm: items.length > 0,
-          alarms: items,
+          alarms,
+          alarmCount: alarms.filter((a) => alarmTone(a.severity) === 'alarm').length,
+          warningCount: alarms.filter((a) => alarmTone(a.severity) === 'warning').length,
+          unacknowledged: alarms.filter((a) => a.state === AlarmState.Active).length,
         };
       }),
     ),
+    { initialValue: { alarms: [], alarmCount: 0, warningCount: 0, unacknowledged: 0 } },
   );
 
   readonly settings = toSignal(this.settingsService.settings$, {
     initialValue: this.settingsService.snapshot,
   });
 
-  onAcknowledge(id?: string): void {
-    if (!id) return;
+  onAcknowledge(id: string): void {
     this.facade.acknowledgeAlarm(id);
+  }
+
+  acknowledgeAll(): void {
+    for (const alarm of this.vm().alarms) {
+      if (alarm.state === AlarmState.Active) this.facade.acknowledgeAlarm(alarm.id);
+    }
   }
 
   toggleSetting(key: keyof AlarmSettings, value: boolean): void {

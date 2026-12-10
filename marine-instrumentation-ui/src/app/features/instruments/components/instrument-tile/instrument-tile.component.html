@@ -1,0 +1,65 @@
+@if (reading(); as r) {
+  <section class="cell" [class.cell--tall]="tall()" [attr.data-level]="r.level" [attr.data-quality]="r.quality" [attr.aria-label]="name() | translate">
+    <header class="cell__head">
+      <h3 class="cell__label">{{ name() | translate }}</h3>
+      @if (r.limit) {
+        <span class="cell__limit">{{ r.limit | translate }}</span>
+      }
+      @if (age(); as lost) {
+        <span class="cell__lost">{{ 'Lost {time} ago' | translate: { time: lost } }}</span>
+      }
+      @if (round()) {
+        <button class="cell__toggle" type="button" (click)="toggleView()"
+          [attr.aria-label]="(asFigure() ? 'Show gauge: {name}' : 'Show figure: {name}') | translate: { name: (name() | translate) }">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            @if (asFigure()) {
+              <path d="M4 17a8.5 8.5 0 1 1 16 0M12 15l4-5" />
+            } @else {
+              <path d="M4 18V9M10 18V5M16 18v-7M21 18H3" />
+            }
+          </svg>
+        </button>
+      } @else {
+        <span class="cell__unit">{{ r.unit | translate }}</span>
+      }
+    </header>
+
+    @switch (display()) {
+      @case ('dial') {
+        <app-gauge-dial class="cell__dial" [name]="name() | translate" [value]="r.value" [text]="r.text" [unit]="r.unit | translate" [scale]="r.scale" [level]="r.level" />
+      }
+      @case ('compass') {
+        <app-heading-dial class="cell__dial" [name]="name() | translate" [bearingDeg]="r.value" [unit]="instrument().unit" [bugDeg]="r.bugDeg" />
+      }
+      @case ('wind') {
+        <app-wind-dial class="cell__dial" [name]="instrument().id.toUpperCase()" [value]="r.text" [unit]="r.unit | translate" [angleDeg]="r.value" [secondaryDeg]="r.bugDeg" />
+      }
+      @default {
+        <p class="cell__reading">
+          <span class="cell__figure" [class.cell__figure--text]="instrument().format === 'position'" [class.is-empty]="r.text === '---'">{{ r.text | translate }}</span>
+          @if (round()) {
+            <span class="cell__unit">{{ r.unit | translate }}</span>
+          }
+        </p>
+        @if (display() === 'level') {
+          <div class="bar">
+            @if (percent() !== null) {
+              <div class="bar__fill" [style.width.%]="percent()"></div>
+            }
+          </div>
+        } @else if (display() === 'center') {
+          <div class="scale">
+            <span class="scale__zero"></span>
+            @if (percent() !== null) {
+              <span class="scale__mark" [style.left.%]="percent()"></span>
+            }
+          </div>
+        } @else if (hasTrend()) {
+          <div class="cell__trend">
+            <app-shared-sparkline [data]="trend()" [width]="320" [height]="tall() ? 140 : 40" [minRelativeSpan]="0.3" [invert]="display() === 'profile'" [area]="true" />
+          </div>
+        }
+      }
+    }
+  </section>
+}

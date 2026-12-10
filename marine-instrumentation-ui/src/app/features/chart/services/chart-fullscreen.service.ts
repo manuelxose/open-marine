@@ -22,15 +22,11 @@ export class ChartFullscreenService {
   
   async enter(): Promise<void> {
     try {
-      const chartElement = document.querySelector('.chart-page');
-      if (chartElement) {
-        await chartElement.requestFullscreen();
-        this._isFullscreen.set(true);
-      }
+      // The whole app, not only the chart: the MOB button and the alarm bar live outside it.
+      await document.documentElement.requestFullscreen();
+      this._isFullscreen.set(true);
     } catch (error) {
       console.warn('Fullscreen not supported:', error);
-      // Fallback: usar clase CSS para simular fullscreen
-      this._isFullscreen.set(true);
     }
   }
   

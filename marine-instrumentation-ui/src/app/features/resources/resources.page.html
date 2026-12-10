@@ -1,336 +1,189 @@
-<div class="page-container">
-  <header class="page-header">
-    <h1>{{ 'nav.resources' | translate }}</h1>
-    <div class="header-actions">
-      <app-button variant="ghost" (click)="showGuide = !showGuide" title="Info" ariaLabel="Info">
-        <app-icon name="info" size="18"></app-icon>
-      </app-button>
-      @if (viewMode === 'list') {
-        <app-button variant="secondary" (click)="viewMode = 'import'">
-          <app-icon name="arrow-up" size="18"></app-icon> Import GPX
-        </app-button>
+<div class="mfd-page">
+  <header class="mfd-bar">
+    @if (viewMode === 'list') {
+      <h1 class="mfd-title">{{ 'nav.resources' | translate }}</h1>
+      <span class="mfd-spacer"></span>
+      <button class="mfd-btn mfd-btn--quiet" type="button" [attr.aria-expanded]="showGuide" (click)="showGuide = !showGuide">
+        {{ 'resources.help' | translate }}
+      </button>
+      <button class="mfd-btn" type="button" (click)="viewMode = 'import'">{{ 'resources.import_gpx' | translate }}</button>
+      @if (activeTab === 'waypoints') {
+        <button class="mfd-btn mfd-btn--primary" type="button" (click)="startCreateWaypoint()">{{ 'resources.new_waypoint' | translate }}</button>
       }
-    </div>
+      @if (activeTab === 'routes') {
+        <button class="mfd-btn mfd-btn--primary" type="button" (click)="startCreateRoute()">{{ 'resources.new_route' | translate }}</button>
+      }
+    } @else {
+      <button class="mfd-btn mfd-btn--icon mfd-btn--quiet" type="button" (click)="viewMode = 'list'" [attr.aria-label]="'resources.cancel' | translate">
+        <app-icon name="x" [size]="20" />
+      </button>
+      <h1 class="mfd-title">{{ formTitles[viewMode] | translate }}</h1>
+    }
   </header>
 
-  <!-- INFO GUIDE -->
-  @if (showGuide) {
-    <div class="guide-panel">
-      <h3 class="guide-title">{{ 'resources.guide.title' | translate }}</h3>
-      <div class="guide-sections">
-        <div class="guide-section">
-          <strong>{{ 'resources.guide.waypoint_title' | translate }}</strong>
-          <p>{{ 'resources.guide.waypoint_desc' | translate }}</p>
-        </div>
-        <div class="guide-section">
-          <strong>{{ 'resources.guide.route_title' | translate }}</strong>
-          <p>{{ 'resources.guide.route_desc' | translate }}</p>
-        </div>
-        <div class="guide-section">
-          <strong>{{ 'resources.guide.track_title' | translate }}</strong>
-          <p>{{ 'resources.guide.track_desc' | translate }}</p>
-        </div>
-        <div class="guide-section">
-          <strong>{{ 'resources.guide.navigate_title' | translate }}</strong>
-          <p>{{ 'resources.guide.navigate_desc' | translate }}</p>
-        </div>
-      </div>
-      <app-button variant="ghost" (click)="dismissGuide()">{{
-        'resources.guide.dismiss' | translate
-      }}</app-button>
-    </div>
-  }
-
   @if (viewMode === 'list') {
-    <div class="tabs">
-      <button
-        class="tab-btn"
-        [class.active]="activeTab === 'waypoints'"
-        (click)="activeTab = 'waypoints'"
-      >
-        Waypoints
-      </button>
-      <button
-        class="tab-btn"
-        [class.active]="activeTab === 'routes'"
-        (click)="activeTab = 'routes'"
-      >
-        Routes
-      </button>
-      <button
-        class="tab-btn"
-        [class.active]="activeTab === 'tracks'"
-        (click)="activeTab = 'tracks'"
-      >
-        Tracks
-      </button>
+    @if (showGuide) {
+      <section class="guide" [attr.aria-label]="'resources.guide.title' | translate">
+        <dl>
+          @for (topic of guideTopics; track topic) {
+            <div>
+              <dt>{{ 'resources.guide.' + topic + '_title' | translate }}</dt>
+              <dd>{{ 'resources.guide.' + topic + '_desc' | translate }}</dd>
+            </div>
+          }
+        </dl>
+        <button class="mfd-btn" type="button" (click)="dismissGuide()">{{ 'resources.guide.dismiss' | translate }}</button>
+      </section>
+    }
+
+    <div class="mfd-tabs">
+      @for (tab of tabs; track tab) {
+        <button class="mfd-tab" type="button" [attr.aria-pressed]="activeTab === tab" (click)="activeTab = tab">
+          {{ 'resources.guide.' + tab.slice(0, -1) + '_title' | translate }}
+        </button>
+      }
     </div>
   }
 
-  <div class="content-area">
-    <!-- WAYPOINTS TAB -->
-    @if (activeTab === 'waypoints') {
-      @if (viewMode === 'list') {
-        <div class="tab-content">
-          <div class="tab-actions">
-            <app-button (click)="startCreateWaypoint()">
-              <app-icon name="plus" size="18"></app-icon> New Waypoint
-            </app-button>
-          </div>
-          @if (facade.waypoints$ | async; as waypoints) {
-            @if (waypoints.length > 0) {
-              <div class="track-list">
-                @for (wp of waypoints; track wp) {
-                  <div class="track-row">
-                    <div
-                      class="track-info"
-                      (click)="startEditWaypoint(wp.id, waypoints)"
-                      style="cursor: pointer"
-                    >
-                      <div class="track-name">{{ wp.name || 'Unnamed' }}</div>
-                      <div class="track-meta">{{ formatPosition(wp) }}</div>
-                    </div>
-                    <div class="row-actions">
-                      <app-button
-                        variant="ghost"
-                        (click)="facade.navigateToWaypoint(wp.id)"
-                        title="Navigate" ariaLabel="Navigate to waypoint"
-                      >
-                        <app-icon name="compass" size="16"></app-icon>
-                      </app-button>
-                      <app-button
-                        variant="ghost"
-                        (click)="facade.deleteWaypoint(wp.id)"
-                        title="Delete" ariaLabel="Delete waypoint"
-                      >
-                        <app-icon name="trash" size="16"></app-icon>
-                      </app-button>
-                    </div>
-                  </div>
-                }
+  <div class="mfd-scroll">
+    @switch (viewMode) {
+      @case ('list') {
+        @switch (activeTab) {
+          @case ('waypoints') {
+            @let waypoints = (facade.waypoints$ | async) ?? [];
+            <ul class="mfd-rows">
+              @for (wp of waypoints; track wp.id) {
+                <li class="mfd-row">
+                  <button class="mfd-row__main" type="button" (click)="startEditWaypoint(wp.id, waypoints)">
+                    {{ wp.name || ('resources.unnamed' | translate) }}
+                    <span class="mfd-row__meta">{{ formatPosition(wp) }}</span>
+                  </button>
+                  <button class="mfd-btn" type="button" (click)="facade.navigateToWaypoint(wp.id)">{{ 'resources.navigate' | translate }}</button>
+                  <button class="mfd-btn mfd-btn--icon mfd-btn--quiet" type="button" (click)="facade.deleteWaypoint(wp.id)" [attr.aria-label]="('resources.delete' | translate) + ' ' + wp.name">
+                    <app-icon name="trash" [size]="18" />
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (!waypoints.length) {
+              <div class="mfd-empty">
+                <h2>{{ 'resources.empty.waypoints' | translate }}</h2>
+                <p class="mfd-note">{{ 'resources.empty.waypoints_hint' | translate }}</p>
               </div>
-            } @else {
-              <div class="empty-state">No waypoints yet.</div>
             }
           }
-        </div>
+          @case ('routes') {
+            @let routes = (facade.routes$ | async) ?? [];
+            <ul class="mfd-rows">
+              @for (route of routes; track route.id) {
+                <li class="mfd-row">
+                  <button class="mfd-row__main" type="button" (click)="startEditRoute(route)">
+                    {{ route.name || ('resources.unnamed' | translate) }}
+                    <span class="mfd-row__meta">
+                      {{ routeWaypointCount(route) }} {{ 'resources.points' | translate }}
+                      @if (route.totalDistanceNm) {
+                        , {{ route.totalDistanceNm | number: '1.1-1' }} NM
+                      }
+                    </span>
+                  </button>
+                  <button class="mfd-btn" type="button" (click)="facade.navigateToRoute(route.id)">{{ 'resources.navigate' | translate }}</button>
+                  <button class="mfd-btn mfd-btn--icon mfd-btn--quiet" type="button" (click)="facade.deleteRoute(route.id)" [attr.aria-label]="('resources.delete' | translate) + ' ' + route.name">
+                    <app-icon name="trash" [size]="18" />
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (!routes.length) {
+              <div class="mfd-empty">
+                <h2>{{ 'resources.empty.routes' | translate }}</h2>
+                <p class="mfd-note">{{ 'resources.empty.routes_hint' | translate }}</p>
+              </div>
+            }
+          }
+          @case ('tracks') {
+            @let recording = facade.isRecordingTrack$ | async;
+            @let current = (facade.currentTrack$ | async) ?? [];
+            <div class="mfd-row">
+              <span class="mfd-row__main">
+                <span class="mfd-status" role="status" [attr.data-tone]="recording ? 'ok' : null">
+                  {{ (recording ? 'resources.recording' : 'resources.not_recording') | translate }}
+                </span>
+                @if (current.length) {
+                  <span class="mfd-row__meta">{{ current.length }} {{ 'resources.points' | translate }}</span>
+                }
+              </span>
+              @if (recording) {
+                <button class="mfd-btn" type="button" (click)="facade.stopTrackRecording()">{{ 'resources.stop' | translate }}</button>
+              } @else {
+                <button class="mfd-btn mfd-btn--primary" type="button" (click)="facade.startTrackRecording()">{{ 'resources.record' | translate }}</button>
+              }
+            </div>
+            @if (current.length > 1) {
+              <div class="mfd-row">
+                <input class="mfd-field track-name" [value]="trackName" (input)="onTrackNameInput($event)" [placeholder]="'resources.track_name' | translate" [attr.aria-label]="'resources.track_name' | translate" />
+                <button class="mfd-btn" type="button" (click)="saveTrack()" [disabled]="!trackName.trim()">{{ 'resources.save' | translate }}</button>
+                <button class="mfd-btn mfd-btn--quiet" type="button" (click)="facade.discardTrack()">{{ 'resources.discard' | translate }}</button>
+              </div>
+            }
+            @let tracks = (facade.tracks$ | async) ?? [];
+            <ul class="mfd-rows">
+              @for (track of tracks; track track.id) {
+                <li class="mfd-row">
+                  <span class="mfd-row__main">
+                    {{ track.name || ('resources.unnamed' | translate) }}
+                    <span class="mfd-row__meta">{{ trackPointCount(track) }} {{ 'resources.points' | translate }}</span>
+                  </span>
+                  <button class="mfd-btn mfd-btn--icon mfd-btn--quiet" type="button" (click)="facade.deleteTrack(track.id)" [attr.aria-label]="('resources.delete' | translate) + ' ' + track.name">
+                    <app-icon name="trash" [size]="18" />
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (!tracks.length) {
+              <div class="mfd-empty">
+                <h2>{{ 'resources.empty.tracks' | translate }}</h2>
+                <p class="mfd-note">{{ 'resources.empty.tracks_hint' | translate }}</p>
+              </div>
+            }
+          }
+        }
       }
-      @if (viewMode === 'create-waypoint' || viewMode === 'edit-waypoint') {
-        <div class="form-container">
-          <h3>{{ viewMode === 'create-waypoint' ? 'Create Waypoint' : 'Edit Waypoint' }}</h3>
+      @case ('import') {
+        <app-gpx-import (importData)="handleImport($event)" (cancelImport)="viewMode = 'list'" />
+      }
+      @default {
+        @if (viewMode === 'create-waypoint' || viewMode === 'edit-waypoint') {
           <app-waypoint-form
             [initialValue]="editingWaypointFormValue"
             [editMode]="viewMode === 'edit-waypoint'"
             (save)="handleSaveWaypoint($event)"
             (cancel)="viewMode = 'list'"
-          ></app-waypoint-form>
-        </div>
-      }
-    }
-
-    <!-- ROUTES TAB -->
-    @if (activeTab === 'routes') {
-      @if (viewMode === 'list') {
-        <div class="tab-content">
-          <div class="tab-actions">
-            <app-button (click)="startCreateRoute()">
-              <app-icon name="plus" size="18"></app-icon>
-              {{ 'resources.new_route' | translate }}
-            </app-button>
-          </div>
-          @if (facade.routes$ | async; as routes) {
-            @if (routes.length > 0) {
-              <div class="track-list">
-                @for (route of routes; track trackByRouteId($index, route)) {
-                  <div class="track-row">
-                    <div class="track-info">
-                      <div class="track-name">{{ route.name || 'Unnamed route' }}</div>
-                      <div class="track-meta">
-                        {{ routeWaypointCount(route) }} WP
-                        @if (route.totalDistanceNm) {
-                          <span>
-                            &middot; {{ route.totalDistanceNm | number: '1.1-1' }} NM</span
-                          >
-                        }
-                      </div>
-                    </div>
-                    <div class="row-actions">
-                      <app-button
-                        variant="ghost"
-                        (click)="facade.navigateToRoute(route.id)"
-                        title="Navigate" ariaLabel="Navigate to route"
-                      >
-                        <app-icon name="compass" size="16"></app-icon>
-                      </app-button>
-                      <app-button variant="ghost" (click)="startEditRoute(route)" title="Edit" ariaLabel="Edit route">
-                        <app-icon name="edit" size="16"></app-icon>
-                      </app-button>
-                      <app-button
-                        variant="ghost"
-                        (click)="facade.deleteRoute(route.id)"
-                        title="Delete" ariaLabel="Delete route"
-                      >
-                        <app-icon name="trash" size="16"></app-icon>
-                      </app-button>
-                    </div>
-                  </div>
-                }
-              </div>
-            } @else {
-              <div class="empty-state">No routes yet. Create one from your waypoints.</div>
-            }
-          }
-        </div>
-      }
-      <!-- CREATE / EDIT ROUTE -->
-      @if (viewMode === 'create-route' || viewMode === 'edit-route') {
-        <div class="form-container">
-          <h3>
-            {{
-              viewMode === 'create-route'
-                ? ('resources.create_route' | translate)
-                : ('resources.edit_route' | translate)
-            }}
-          </h3>
-          <div class="route-form">
-            <label class="route-form-label">{{ 'resources.route_name' | translate }}</label>
-            <input
-              class="input-control"
-              [value]="editingRouteName"
-              (input)="onRouteNameInput($event)"
-              [placeholder]="'resources.route_name' | translate"
-            />
-            @if (facade.waypoints$ | async; as waypoints) {
-              @if (waypoints.length > 0) {
-                <div class="route-wp-picker">
-                  <label class="route-form-label">{{
-                    'resources.select_waypoints' | translate
-                  }}</label>
-                  @for (wp of waypoints; track wp) {
-                    <div class="route-wp-row">
-                      <label class="route-wp-check">
-                        <input
-                          type="checkbox"
-                          [checked]="isWaypointSelected(wp.id)"
-                          (change)="toggleRouteWaypoint(wp)"
-                        />
-                        <span>{{ wp.name || 'Unnamed' }}</span>
-                        <span class="track-meta">{{ formatPosition(wp) }}</span>
-                      </label>
-                    </div>
-                  }
-                </div>
-              } @else {
-                <p class="track-meta">{{ 'resources.no_waypoints' | translate }}</p>
+          />
+        } @else {
+          <div class="mfd-form">
+            <label class="mfd-label">
+              {{ 'resources.route_name' | translate }}
+              <input class="mfd-field" [value]="editingRouteName" (input)="onRouteNameInput($event)" />
+            </label>
+            <fieldset class="picker">
+              <legend>{{ 'resources.select_waypoints' | translate }}</legend>
+              @for (wp of facade.waypoints$ | async; track wp.id) {
+                <label class="picker__row">
+                  <input type="checkbox" [checked]="isWaypointSelected(wp.id)" (change)="toggleRouteWaypoint(wp)" />
+                  <span>{{ wp.name || ('resources.unnamed' | translate) }}</span>
+                  <span class="mfd-row__meta">{{ formatPosition(wp) }}</span>
+                </label>
+              } @empty {
+                <p class="mfd-note">{{ 'resources.no_waypoints' | translate }}</p>
               }
-            }
-            <div class="route-form-actions">
-              <app-button variant="secondary" (click)="viewMode = 'list'">{{
-                'resources.cancel' | translate
-              }}</app-button>
-              <app-button
-                variant="primary"
-                (click)="saveRoute()"
-                [disabled]="!canSaveRoute()"
-                >{{ 'resources.save' | translate }}</app-button
-              >
+            </fieldset>
+            <div class="mfd-actions">
+              <button class="mfd-btn mfd-btn--primary" type="button" (click)="saveRoute()" [disabled]="!canSaveRoute()">{{ 'resources.save' | translate }}</button>
+              <button class="mfd-btn" type="button" (click)="viewMode = 'list'">{{ 'resources.cancel' | translate }}</button>
             </div>
           </div>
-        </div>
+        }
       }
-    }
-
-    <!-- TRACKS TAB -->
-    @if (activeTab === 'tracks') {
-      @if (viewMode === 'list') {
-        <div class="tab-content">
-          @if (facade.isRecordingTrack$ | async; as recording) {
-            <div class="track-controls">
-              <div class="track-status">
-                <span class="status-dot" [class.active]="recording"></span>
-                <span>{{ recording ? 'Recording track...' : 'Not recording' }}</span>
-              </div>
-              <div class="track-actions">
-                @if (!recording) {
-                  <app-button variant="primary" (click)="facade.startTrackRecording()"
-                    >Start Recording</app-button
-                  >
-                }
-                @if (recording) {
-                  <app-button variant="secondary" (click)="facade.stopTrackRecording()"
-                    >Stop</app-button
-                  >
-                }
-                @if (recording) {
-                  <app-button variant="ghost" (click)="facade.discardTrack()"
-                    >Discard</app-button
-                  >
-                }
-              </div>
-            </div>
-          }
-          @if (facade.currentTrack$ | async; as currentTrack) {
-            @if (currentTrack.length > 1) {
-              <div class="track-save">
-                <div class="track-save-info">
-                  <div class="track-points">{{ currentTrack.length }} points captured</div>
-                </div>
-                <div class="track-save-actions">
-                  <input
-                    class="input-control"
-                    [value]="trackName"
-                    (input)="onTrackNameInput($event)"
-                    placeholder="Track name"
-                  />
-                  <app-button
-                    variant="primary"
-                    (click)="saveTrack()"
-                    [disabled]="!trackName.trim()"
-                    >Save Track</app-button
-                  >
-                  <app-button variant="ghost" (click)="facade.discardTrack()"
-                    >Discard</app-button
-                  >
-                </div>
-              </div>
-            }
-          }
-          @if (facade.tracks$ | async; as tracks) {
-            @if (tracks.length > 0) {
-              <div class="track-list">
-                @for (track of tracks; track trackByTrackId($index, track)) {
-                  <div class="track-row">
-                    <div class="track-info">
-                      <div class="track-name">{{ track.name || 'Unnamed track' }}</div>
-                      <div class="track-meta">{{ trackPointCount(track) }} pts</div>
-                    </div>
-                    <app-button
-                      variant="ghost"
-                      (click)="facade.deleteTrack(track.id)"
-                      title="Delete" ariaLabel="Delete track"
-                    >
-                      <app-icon name="trash" size="16"></app-icon>
-                    </app-button>
-                  </div>
-                }
-              </div>
-            } @else {
-              <div class="empty-state">No saved tracks yet.</div>
-            }
-          }
-        </div>
-      }
-    }
-
-    <!-- IMPORT -->
-    @if (viewMode === 'import') {
-      <div class="form-container">
-        <h3>Import GPX</h3>
-        <app-gpx-import
-          (importData)="handleImport($event)"
-          (cancelImport)="viewMode = 'list'"
-        ></app-gpx-import>
-      </div>
     }
   </div>
 </div>

@@ -1,25 +1,25 @@
 @if (rail === 'tools') {
-  <div class="map-controls map-controls--tools" role="toolbar" aria-label="Chart tools" aria-orientation="vertical">
+  <div class="map-controls map-controls--tools" role="toolbar" [attr.aria-label]="'Chart tools' | translate" aria-orientation="vertical">
     <div class="control-group">
       <button
         type="button"
         class="control-btn"
         [class.active]="panelOpen"
         [attr.aria-expanded]="panelOpen"
-        aria-label="AIS, waypoints and routes"
+        [attr.aria-label]="'AIS, waypoints and routes' | translate"
         (click)="togglePanel.emit()"
       >
         <app-icon name="catalog" [size]="20" />
-        <span class="control-btn__label">Lists</span>
+        <span class="control-btn__label">{{ 'Lists' | translate }}</span>
       </button>
       <button
         type="button"
         class="control-btn"
-        aria-label="Open instruments"
+        [attr.aria-label]="'Open instruments' | translate"
         (click)="openInstruments.emit()"
       >
         <app-icon name="speedometer" [size]="20" />
-        <span class="control-btn__label">Gauges</span>
+        <span class="control-btn__label">{{ 'Gauges' | translate }}</span>
       </button>
     </div>
 
@@ -29,43 +29,43 @@
         class="control-btn"
         [class.active]="addWaypointModeActive"
         [attr.aria-pressed]="addWaypointModeActive"
-        aria-label="Add Waypoint"
+        [attr.aria-label]="'Add Waypoint' | translate"
         (click)="addWaypoint.emit()"
       >
         <app-icon name="waypoint" [size]="20" />
-        <span class="control-btn__label">{{ addWaypointModeActive ? 'Tap map' : 'Mark' }}</span>
+        <span class="control-btn__label">{{ addWaypointModeActive ? ('Tap map' | translate) : ('Mark' | translate) }}</span>
       </button>
       <button
         type="button"
         class="control-btn"
         [disabled]="!hasActiveWaypoint"
-        aria-label="Delete active waypoint"
+        [attr.aria-label]="'Delete active waypoint' | translate"
         (click)="deleteActiveWaypoint.emit()"
       >
         <app-icon name="trash" [size]="20" />
-        <span class="control-btn__label">Delete</span>
+        <span class="control-btn__label">{{ 'Delete' | translate }}</span>
       </button>
       <button
         type="button"
         class="control-btn"
         [class.active]="measureActive"
         [attr.aria-pressed]="measureActive"
-        [attr.aria-label]="measureActive ? 'Cancel Measurement' : 'Measure'"
+        [attr.aria-label]="measureActive ? ('Cancel Measurement' | translate) : ('Measure' | translate)"
         (click)="toggleMeasure.emit()"
       >
         <app-icon name="ruler" [size]="20" />
-        <span class="control-btn__label">Measure</span>
+        <span class="control-btn__label">{{ 'Measure' | translate }}</span>
       </button>
       <button
         type="button"
         class="control-btn"
         [class.active]="anchorWatchActive"
         [attr.aria-pressed]="anchorWatchActive"
-        [attr.aria-label]="anchorWatchActive ? 'Stop Anchor Watch' : 'Anchor Watch'"
+        [attr.aria-label]="anchorWatchActive ? ('Stop Anchor Watch' | translate) : ('Anchor Watch' | translate)"
         (click)="toggleAnchorWatch.emit()"
       >
         <app-icon name="anchor" [size]="20" />
-        <span class="control-btn__label">Anchor</span>
+        <span class="control-btn__label">{{ 'Anchor' | translate }}</span>
       </button>
     </div>
 
@@ -75,11 +75,11 @@
         class="control-btn"
         [class.active]="weatherOpen"
         [attr.aria-expanded]="weatherOpen"
-        aria-label="Open quick weather forecast"
+        [attr.aria-label]="'Open quick weather forecast' | translate"
         (click)="toggleQuickWeather.emit()"
       >
         <app-icon name="sun" [size]="20" />
-        <span class="control-btn__label">Forecast</span>
+        <span class="control-btn__label">{{ 'Forecast' | translate }}</span>
       </button>
       <button
         type="button"
@@ -90,17 +90,17 @@
         (click)="toggleLegend.emit()"
       >
         <app-icon name="info" [size]="20" />
-        <span class="control-btn__label">Legend</span>
+        <span class="control-btn__label">{{ 'Legend' | translate }}</span>
       </button>
     </div>
   </div>
 } @else {
-  <div class="map-controls map-controls--view" role="toolbar" aria-label="Chart view" aria-orientation="vertical">
+  <div class="map-controls map-controls--view" role="toolbar" [attr.aria-label]="'Chart view' | translate" aria-orientation="vertical">
     <div class="control-group">
-      <button type="button" class="control-btn" aria-label="Zoom In" title="Zoom in" (click)="zoomIn.emit()">
+      <button type="button" class="control-btn" [attr.aria-label]="'Zoom In' | translate" [title]="'Zoom in' | translate" (click)="zoomIn.emit()">
         <app-icon name="plus" [size]="20" />
       </button>
-      <button type="button" class="control-btn" aria-label="Zoom Out" title="Zoom out" (click)="zoomOut.emit()">
+      <button type="button" class="control-btn" [attr.aria-label]="'Zoom Out' | translate" [title]="'Zoom out' | translate" (click)="zoomOut.emit()">
         <app-icon name="minus" [size]="20" />
       </button>
     </div>
@@ -112,8 +112,8 @@
         [class.active]="autoCenter"
         [attr.aria-pressed]="autoCenter"
         [disabled]="!canCenter"
-        [attr.aria-label]="autoCenter ? 'Disable auto-tracking' : 'Center & follow vessel'"
-        [title]="autoCenter ? 'Following the vessel' : 'Center & follow vessel'"
+        [attr.aria-label]="autoCenter ? ('Disable auto-tracking' | translate) : ('Center & follow vessel' | translate)"
+        [title]="autoCenter ? ('Following the vessel' | translate) : ('Center & follow vessel' | translate)"
         (click)="centerOnVessel.emit()"
       >
         <app-icon name="crosshair" [size]="20" />
@@ -122,8 +122,8 @@
         type="button"
         class="control-btn control-btn--text"
         [class.active]="orientation === 'course-up'"
-        [attr.aria-label]="orientation === 'north-up' ? 'North up, switch to course up' : 'Course up, switch to north up'"
-        [title]="orientation === 'north-up' ? 'North up' : 'Course up'"
+        [attr.aria-label]="orientation === 'north-up' ? ('North up, switch to course up' | translate) : ('Course up, switch to north up' | translate)"
+        [title]="orientation === 'north-up' ? ('North up' | translate) : ('Course up' | translate)"
         (click)="toggleOrientation.emit()"
       >
         {{ orientation === 'north-up' ? 'N↑' : 'C↑' }}
@@ -134,7 +134,7 @@
       <button
         type="button"
         class="control-btn control-btn--stacked"
-        [attr.aria-label]="layerButtonAriaLabel"
+        [attr.aria-label]="layerButtonAriaLabel | translate"
         [title]="layerButtonLabel"
         (click)="toggleBaseLayer.emit()"
       >
@@ -146,8 +146,8 @@
         class="control-btn"
         [class.active]="showOpenSeaMap"
         [attr.aria-pressed]="showOpenSeaMap"
-        aria-label="Nautical marks overlay"
-        [title]="showOpenSeaMap ? 'Hide nautical marks' : 'Show nautical marks'"
+        [attr.aria-label]="'Nautical marks overlay' | translate"
+        [title]="showOpenSeaMap ? ('Hide nautical marks' | translate) : ('Show nautical marks' | translate)"
         (click)="toggleOpenSeaMap.emit()"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -162,7 +162,7 @@
         class="control-btn"
         [class.active]="showAisTracks"
         [attr.aria-pressed]="showAisTracks"
-        [attr.aria-label]="showAisTracks ? 'Hide vessel trails' : 'Show vessel trails'"
+        [attr.aria-label]="showAisTracks ? ('Hide vessel trails' | translate) : ('Show vessel trails' | translate)"
         [title]="'chart.controls.ais_tracks' | translate"
         (click)="toggleAisTracks.emit()"
       >
@@ -172,8 +172,8 @@
         type="button"
         class="control-btn"
         [class.active]="environmentPanelActive"
-        aria-label="Open weather and sea layers"
-        title="Weather and sea layers"
+        [attr.aria-label]="'Open weather and sea layers' | translate"
+        [title]="'Weather and sea layers' | translate"
         (pointerdown)="$event.stopPropagation()"
         (click)="openEnvironmentPanel.emit()"
       >
@@ -183,8 +183,8 @@
         type="button"
         class="control-btn"
         [class.active]="settingsPanelOpen && !environmentPanelActive"
-        aria-label="Map settings and layers"
-        title="Charts and layers"
+        [attr.aria-label]="'Map settings and layers' | translate"
+        [title]="'Charts and layers' | translate"
         (pointerdown)="$event.stopPropagation()"
         (click)="toggleSettingsPanel.emit()"
       >
@@ -197,8 +197,8 @@
         type="button"
         class="control-btn"
         [class.active]="isFullscreen"
-        aria-label="Toggle Fullscreen"
-        [title]="isFullscreen ? 'Exit fullscreen' : 'Fullscreen'"
+        [attr.aria-label]="'Toggle Fullscreen' | translate"
+        [title]="isFullscreen ? ('Exit fullscreen' | translate) : ('Fullscreen' | translate)"
         (click)="toggleFullscreen.emit()"
       >
         <app-icon [name]="isFullscreen ? 'minimize' : 'maximize'" [size]="20" />

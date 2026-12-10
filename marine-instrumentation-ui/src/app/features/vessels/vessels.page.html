@@ -1,80 +1,32 @@
-<div class="vessels-page">
-  <!-- Header -->
-  <div class="vessels-header">
-    <div class="vessels-header__left">
-      <h1 class="vessels-header__title">Vessels &amp; Traffic</h1>
-      <span class="vessels-header__count" aria-live="polite"
-        >{{ targetCount() }} targets in range</span
-      >
-    </div>
-    <div class="vessels-header__right">
-      <!-- Status indicators -->
-      <div class="vessels-header__status">
-        @if (dangerousCount() > 0) {
-          <span class="status-badge status-badge--danger">
-            <span class="status-dot status-dot--danger"></span>
-            {{ dangerousCount() }} dangerous
-          </span>
-        }
-        <span class="status-badge">
-          <span class="status-dot status-dot--ok"></span>
-          AIS Active
-        </span>
-      </div>
-    </div>
-  </div>
+<div class="mfd-page">
+  <header class="mfd-bar">
+    <h1 class="mfd-title">{{ 'Vessels' | translate }}</h1>
+    <p class="mfd-status" role="status" [attr.data-tone]="dangerousCount() ? 'alert' : targetCount() ? 'ok' : null">
+      {{ (targetCount() === 1 ? '1 target' : '{n} targets') | translate: { n: targetCount() } }}{{ dangerousCount() ? ', ' + ('{n} with collision risk' | translate: { n: dangerousCount() }) : '' }}
+    </p>
+  </header>
 
-  <!-- Content -->
-  <div class="vessels-content" [class.vessels-content--detail-open]="selectedTarget() !== null">
-    <!-- Target list -->
-    <div class="vessels-list-panel" role="region" aria-label="Vessel list">
-      <app-ais-target-list
-        [targets]="sortedTargets()"
-        [selectedMmsi]="selectedMmsi()"
-        [sortBy]="sortBy()"
-        (selectTarget)="selectTarget($event)"
-        (sortChange)="handleSortChange($event)"
-        (followTarget)="handleFollowTarget($event)"
-      ></app-ais-target-list>
-    </div>
-
-    <!-- Detail panel -->
+  <div class="vessels">
+    <app-ais-target-list
+      class="vessels__list"
+      role="region"
+      [attr.aria-label]="'Vessel list' | translate"
+      [targets]="sortedTargets()"
+      [ownShip]="ownShip()"
+      [selectedMmsi]="selectedMmsi()"
+      [sortBy]="sortBy()"
+      (selectTarget)="selectTarget($event)"
+      (sortChange)="handleSortChange($event)"
+      (followTarget)="handleFollowTarget($event)"
+    />
     @if (selectedTarget(); as target) {
-      <div class="vessels-detail-panel" role="complementary" aria-label="Vessel details">
-        <div class="vessels-detail-panel__header">
-          <h2 class="vessels-detail-panel__title">{{ target.name || target.mmsi }}</h2>
-          <button
-            class="vessels-detail-panel__close"
-            (click)="clearSelection()"
-            aria-label="Close details"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-        </div>
-        <app-ais-target-details [target]="target"></app-ais-target-details>
-      </div>
-    }
-
-    <!-- Empty state -->
-    @if (targetCount() === 0) {
-      <div class="vessels-empty">
-        <app-icon name="target" [size]="64" class="text-tertiary"></app-icon>
-        <h3>No AIS Targets</h3>
-        <p>No vessels detected in range. Ensure AIS receiver is connected and operational.</p>
-      </div>
+      <app-ais-target-details
+        class="vessels__details"
+        role="complementary"
+        [attr.aria-label]="'Vessel details' | translate"
+        [target]="target"
+        (close)="clearSelection()"
+      />
     }
   </div>
 </div>

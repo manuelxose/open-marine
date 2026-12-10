@@ -1,0 +1,171 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cell {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.cell__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-4);
+}
+
+.cell__label {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-family);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+  color: var(--gb-text-unit);
+}
+
+.cell__unit {
+  font-size: 0.8125rem;
+  color: var(--gb-text-muted);
+  white-space: nowrap;
+}
+
+/* The word carries the meaning; the colour only makes it findable. */
+.cell__limit,
+.cell__lost {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--gb-data-warn);
+}
+
+[data-level='danger'] .cell__limit { color: var(--gb-data-stale); }
+
+.cell__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -2px calc(-1 * var(--space-3)) -2px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gb-text-muted);
+  cursor: pointer;
+}
+
+.cell__toggle:hover { color: var(--gb-text-value); }
+
+.cell__toggle:focus-visible {
+  outline: 2px solid var(--gb-needle-secondary);
+  outline-offset: -4px;
+}
+
+.cell__toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cell__dial {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.cell__reading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  padding: var(--space-1) var(--space-4) 0;
+}
+
+.cell__figure {
+  font-family: var(--font-mono);
+  font-size: clamp(2.25rem, 20cqi, 3.25rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: pre-line;
+  color: var(--gb-text-value);
+}
+
+.cell--tall .cell__figure { font-size: clamp(3rem, 28cqi, 5rem); }
+
+.cell__figure--text {
+  font-size: clamp(1.125rem, 9cqi, 1.5rem);
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.cell__figure.is-empty { color: var(--gb-text-muted); }
+[data-level='warn'] .cell__figure { color: var(--gb-data-warn); }
+[data-level='danger'] .cell__figure { color: var(--gb-data-stale); }
+
+/* The trend runs to the cell's edges and takes whatever height is left. */
+.cell__trend {
+  flex: 1;
+  min-height: 0;
+  margin-top: var(--space-3);
+}
+
+.bar,
+.scale {
+  position: relative;
+  height: 12px;
+  margin: auto var(--space-4) var(--space-5);
+  background: color-mix(in srgb, var(--gb-text-muted) 22%, transparent);
+}
+
+.bar__fill {
+  height: 100%;
+  background: var(--gb-needle-secondary);
+}
+
+[data-level='warn'] .bar__fill { background: var(--gb-data-warn); }
+[data-level='danger'] .bar__fill { background: var(--gb-data-stale); }
+
+.scale__zero,
+.scale__mark {
+  position: absolute;
+  translate: -50% 0;
+}
+
+.scale__zero {
+  inset: -4px auto -4px 50%;
+  width: 1px;
+  background: var(--gb-text-unit);
+}
+
+.scale__mark {
+  inset-block: -3px;
+  width: 6px;
+  background: var(--gb-needle-secondary);
+  transition: left 500ms linear;
+}
+
+[data-level='warn'] .scale__mark { background: var(--gb-data-warn); }
+[data-level='danger'] .scale__mark { background: var(--gb-data-stale); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scale__mark { transition: none; }
+}

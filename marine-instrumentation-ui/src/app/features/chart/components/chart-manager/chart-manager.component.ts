@@ -33,14 +33,12 @@ import {
   EngineStorageStatus,
 } from '../../../../data-access/chart/chart-engine-api.service';
 import type { AreaGeometry } from '../../../../data-access/chart/chart-remote-catalog.service';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
+import { LanguageService } from '../../../../core/services/language.service';
 
 export type ManagerSection = 'active' | 'navigation' | 'environment' | 'offline' | 'diagnostics';
 
-/**
- * Consolidated chart management modal. Opens over the map as a wide dialog with a
- * side navigation: Active (choose displayed map/chart), Download (remote catalog),
- * Import (upload local charts). Styled with the map overlay / Glass Bridge tokens.
- */
+/** Chart management panel: which map is shown, its layers, offline charts and diagnostics. */
 @Component({
   selector: 'app-chart-manager',
   standalone: true,
@@ -51,12 +49,14 @@ export type ManagerSection = 'active' | 'navigation' | 'environment' | 'offline'
     NoaaEncCellsComponent,
     ChartSettingsComponent,
     EnvironmentPanelComponent,
+    TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chart-manager.component.html',
   styleUrl: './chart-manager.component.scss',
 })
 export class ChartManagerComponent implements OnChanges {
+  private readonly language = inject(LanguageService);
   private readonly chartEngineApi = inject(ChartEngineApiService);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
 
@@ -88,16 +88,12 @@ export class ChartManagerComponent implements OnChanges {
   readonly storage = signal<EngineStorageStatus | null>(null);
   readonly storageCleaning = signal(false);
   readonly storageError = signal<string | null>(null);
-  readonly sections: {
-    id: ManagerSection;
-    label: string;
-    icon: 'layers' | 'download' | 'plus' | 'compass' | 'sun' | 'activity';
-  }[] = [
-    { id: 'active', label: 'Base maps', icon: 'layers' },
-    { id: 'navigation', label: 'Navigation', icon: 'compass' },
-    { id: 'environment', label: 'Weather & sea', icon: 'sun' },
-    { id: 'offline', label: 'Offline charts', icon: 'download' },
-    { id: 'diagnostics', label: 'Diagnostics', icon: 'activity' },
+  readonly sections: { id: ManagerSection; label: string }[] = [
+    { id: 'active', label: 'Base maps' },
+    { id: 'navigation', label: 'Navigation' },
+    { id: 'environment', label: 'Weather & sea' },
+    { id: 'offline', label: 'Offline charts' },
+    { id: 'diagnostics', label: 'Diagnostics' },
   ];
 
   readonly importOptions: {
@@ -236,11 +232,7 @@ export class ChartManagerComponent implements OnChanges {
   }
 
   sourceMeta(source: ChartSourceOptionVm): string {
-    return `${source.offline ? 'Offline' : source.category === 'base' ? 'Online' : 'Local'} · ${source.kind}`;
-  }
-
-  trackSource(_index: number, source: ChartSourceOptionVm): string {
-    return source.id;
+    return `${this.language.translate(source.offline ? 'Offline' : source.category === 'base' ? 'Online' : 'Local')} · ${this.language.translate(source.kind)}`;
   }
 
   selectedFileName(kind: ChartImportKind): string {
@@ -307,7 +299,7 @@ export class ChartManagerComponent implements OnChanges {
       label,
       ...(kind === 'mbtiles' ? { chartKind: this.importChartKind } : {}),
     });
-    this.importNotice = `Import queued for "${label}". Track it under Jobs.`;
+    this.importNotice = this.language.translate('Import queued for "{label}". Track it under Jobs.', { label });
     this.selectedFiles = { ...this.selectedFiles, [kind]: undefined } as Partial<
       Record<ChartImportKind, File>
     >;

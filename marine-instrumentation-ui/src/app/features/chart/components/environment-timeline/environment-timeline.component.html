@@ -3,12 +3,12 @@
     <button type="button" class="timeline__now" [attr.aria-pressed]="selected() === null" (click)="now()">
       {{ 'chart.timeline.now' | translate }}
     </button>
-    <button type="button" (click)="step(-1)" [attr.aria-label]="'chart.timeline.previous' | translate">‹</button>
+    <button type="button" (click)="step(-1)" [attr.aria-label]="'chart.timeline.previous' | translate"><app-icon name="chevron-left" [size]="18" /></button>
     <button type="button" (click)="togglePlayback()" [attr.aria-pressed]="playing()"
       [attr.aria-label]="(playing() ? 'chart.timeline.pause' : 'chart.timeline.play') | translate">
-      {{ playing() ? '❚❚' : '▶' }}
+      <app-icon [name]="playing() ? 'pause' : 'play'" [size]="18" />
     </button>
-    <button type="button" (click)="step(1)" [attr.aria-label]="'chart.timeline.next' | translate">›</button>
+    <button type="button" (click)="step(1)" [attr.aria-label]="'chart.timeline.next' | translate"><app-icon name="chevron-right" [size]="18" /></button>
     <input
       type="range"
       min="0"
@@ -17,11 +17,11 @@
       [value]="index() < 0 ? 0 : index()"
       (input)="seek($event)"
       [attr.aria-label]="'chart.timeline.label' | translate"
-      [attr.aria-valuetext]="selected() ? (selected() | date: 'EEE d HH:mm' : 'UTC') + ' UTC' : ('chart.timeline.now' | translate)"
+      [attr.aria-valuetext]="selected() ? (selected() | date: 'EEE d HH:mm' : 'UTC' : ('locale' | translate)) + ' UTC' : ('chart.timeline.now' | translate)"
     />
     <output class="timeline__time" aria-live="polite">
       @if (selected(); as time) {
-        <strong>{{ time | date: 'EEE d HH:mm' : 'UTC' }} UTC</strong>
+        <strong>{{ time | date: 'EEE d HH:mm' : 'UTC' : ('locale' | translate) }} UTC</strong>
         <small>{{ time | date: 'HH:mm' }} {{ 'chart.timeline.local' | translate }}</small>
       } @else {
         <strong>{{ 'chart.timeline.now' | translate }}</strong>

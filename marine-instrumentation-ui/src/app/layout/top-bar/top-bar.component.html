@@ -8,7 +8,7 @@
         <button class="top-bar__menu-btn"
                 type="button"
                 (click)="toggleNav.emit()"
-                aria-label="Toggle navigation">
+                [attr.aria-label]="'Toggle navigation' | translate">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="3" y1="6" x2="21" y2="6"/>
@@ -17,25 +17,18 @@
           </svg>
         </button>
       }
-      <a class="top-bar__brand" routerLink="/chart" aria-label="OMI Home">
-        <svg class="top-bar__logo" width="24" height="24" viewBox="0 0 24 24">
-          <circle cx="12" cy="5" r="2" fill="var(--gb-needle-primary)"/>
-          <line x1="12" y1="7" x2="12" y2="19" stroke="var(--gb-needle-primary)" stroke-width="2"/>
-          <path d="M6 10 Q12 8 18 10" stroke="var(--gb-needle-primary)" stroke-width="1.5" fill="none"/>
-          <line x1="6" y1="19" x2="18" y2="19" stroke="var(--gb-needle-primary)" stroke-width="1.5"/>
-        </svg>
-        @if (!vm.isChartMode) {
-          <span class="top-bar__brand-text">OMI</span>
-        }
+      <a class="top-bar__brand" routerLink="/chart" aria-label="MAREA NAV">
+        <app-brand-logo class="top-bar__logo" />
+        <app-brand-logo class="top-bar__symbol" [symbol]="true" />
       </a>
     </div>
 
     <!-- SLOT CENTER: Critical vessel data -->
-    <nav class="top-bar__vessel-data" aria-label="Vessel data">
+    <nav class="top-bar__vessel-data" [attr.aria-label]="'Vessel data' | translate">
       <div class="top-bar__datum" [class.top-bar__datum--stale]="vm.sog.stale">
         <span class="top-bar__datum-label">SOG</span>
         <span class="top-bar__datum-value">{{ vm.sog.stale ? '---' : (vm.sog.value | number:'1.1-1') }}</span>
-        <span class="top-bar__datum-unit">KTS</span>
+        <span class="top-bar__datum-unit">kn</span>
       </div>
 
       <div class="top-bar__separator" aria-hidden="true"></div>
@@ -67,13 +60,14 @@
 
     <!-- SLOT RIGHT: UTC, connection, alarms, theme -->
     <div class="top-bar__right">
-      <time class="top-bar__utc" [attr.datetime]="vm.utcISO">{{ vm.utcTime }}</time>
+      <time class="top-bar__utc" [attr.datetime]="vm.utcISO">{{ vm.utcTime }} UTC</time>
 
       <!-- Alarm badge -->
       @if (vm.alarmCount > 0) {
-        <button class="top-bar__alarm-btn top-bar__alarm-btn--active"
+        <button class="top-bar__alarm-btn"
+                [attr.data-tone]="vm.criticalCount > 0 ? 'alarm' : 'warning'"
                 routerLink="/alarms"
-                [attr.aria-label]="vm.alarmCount + ' active alarms'">
+                [attr.aria-label]="'{n} active alarms' | translate: { n: vm.alarmCount }">
           <svg width="16" height="16" viewBox="0 0 16 16">
             <path d="M8 1a5.5 5.5 0 00-5.5 5.5v2L1 10h14l-1.5-1.5v-2A5.5 5.5 0 008 1z" fill="currentColor"/>
             <path d="M6 13a2 2 0 004 0H6z" fill="currentColor"/>
@@ -86,15 +80,15 @@
       <div class="top-bar__connection"
            [class.top-bar__connection--online]="vm.connected"
            [class.top-bar__connection--offline]="!vm.connected"
-           [attr.aria-label]="vm.connected ? 'Signal K connected' : 'Signal K offline'">
+           [attr.aria-label]="vm.connected ? ('Signal K connected' | translate) : ('Signal K offline' | translate)">
         <span class="connection-dot"></span>
-        <span class="top-bar__datum-label">SK</span>
+        <span class="top-bar__datum-label">{{ vm.connected ? 'Signal K' : ('Offline' | translate) }}</span>
       </div>
 
       <!-- Theme toggle: day → dusk → night -->
       <button class="top-bar__theme-btn"
               (click)="toggleTheme.emit()"
-              [attr.aria-label]="'Theme: ' + vm.theme + '. Switch to ' + vm.nextTheme + ' mode'">
+              [attr.aria-label]="'Theme: {theme}. Switch to {next} mode' | translate: { theme: (vm.theme | translate), next: (vm.nextTheme | translate) }">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
           @if (vm.theme === 'day') {
             <circle cx="8" cy="8" r="3.5" fill="currentColor"/>

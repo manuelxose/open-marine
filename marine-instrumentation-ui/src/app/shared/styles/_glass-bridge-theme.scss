@@ -42,6 +42,8 @@
   --gb-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --gb-border-active: rgba(82, 152, 220, 0.6);
   --gb-bg-well: rgba(0, 0, 0, 0.28); // recessed tracks and wells
+  --gb-surface: linear-gradient(var(--gb-bg-panel), var(--gb-bg-panel)), var(--gb-bg-canvas); // opaque panel, `background` only
+  --gb-hairline: color-mix(in srgb, var(--gb-text-muted) 32%, transparent); // cell dividers
 
   // --- TYPOGRAPHY & DATA ---
   --gb-text-value: #ffffff;
@@ -92,10 +94,9 @@
   --gb-alarm-info-border: #4a90d9;
 
   // --- CHART OVERLAY ---
-  --chart-overlay-bg: rgba(11, 17, 22, 0.62);
-  --chart-overlay-border: rgba(140, 170, 200, 0.2);
-  --chart-overlay-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --chart-overlay-blur: blur(18px) saturate(140%);
+  --chart-overlay-bg: var(--gb-surface); // solid: it must read over a bright chart
+  --chart-overlay-border: var(--gb-hairline);
+  --chart-overlay-shadow: var(--shadow-lg);
   --gb-text-on-warn: #11161c; // dark on bright yellow
 }
 
@@ -122,6 +123,8 @@
   --gb-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --gb-border-active: rgba(2, 132, 199, 0.7);
   --gb-bg-well: rgba(9, 14, 19, 0.06); // recessed tracks and wells
+  --gb-surface: linear-gradient(var(--gb-bg-panel), var(--gb-bg-panel)), var(--gb-bg-canvas); // opaque panel, `background` only
+  --gb-hairline: color-mix(in srgb, var(--gb-text-muted) 32%, transparent); // cell dividers
 
   // --- TYPOGRAPHY & DATA ---
   --gb-text-value: #090e13;
@@ -173,10 +176,9 @@
   --gb-alarm-info-border: #0369a1;
 
   // --- CHART OVERLAY ---
-  --chart-overlay-bg: rgba(250, 252, 253, 0.78);
-  --chart-overlay-border: rgba(255, 255, 255, 0.85);
-  --chart-overlay-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --chart-overlay-blur: blur(16px) saturate(160%);
+  --chart-overlay-bg: var(--gb-surface); // solid: it must read over a bright chart
+  --chart-overlay-border: var(--gb-hairline);
+  --chart-overlay-shadow: var(--shadow-lg);
   --gb-text-on-warn: #ffffff; // white reads on the dark day amber (6:1)
 }
 
@@ -202,6 +204,8 @@
   --gb-glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --gb-border-active: rgba(96, 165, 230, 0.65);
   --gb-bg-well: rgba(0, 0, 0, 0.24); // recessed tracks and wells
+  --gb-surface: linear-gradient(var(--gb-bg-panel), var(--gb-bg-panel)), var(--gb-bg-canvas); // opaque panel, `background` only
+  --gb-hairline: color-mix(in srgb, var(--gb-text-muted) 32%, transparent); // cell dividers
 
   // --- TYPOGRAPHY & DATA ---
   --gb-text-value: #f1f5f9;
@@ -252,10 +256,9 @@
   --gb-alarm-info-border: #5aa0e6;
 
   // --- CHART OVERLAY ---
-  --chart-overlay-bg: rgba(18, 27, 36, 0.66);
-  --chart-overlay-border: rgba(150, 180, 210, 0.22);
-  --chart-overlay-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --chart-overlay-blur: blur(18px) saturate(140%);
+  --chart-overlay-bg: var(--gb-surface); // solid: it must read over a bright chart
+  --chart-overlay-border: var(--gb-hairline);
+  --chart-overlay-shadow: var(--shadow-lg);
   --gb-text-on-warn: #11161c; // dark on bright yellow
 }
 

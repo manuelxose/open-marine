@@ -6,6 +6,7 @@ import { APP_ENVIRONMENT } from '../../../../core/config/app-environment.token';
 import { prefetchMarineResources } from '../../../../data-access/chart/marine-field-cache';
 import { ChartSettingsService, type ChartSettings } from '../../../../state/chart/chart-settings.service';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
+import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 
 /** Layers whose map rendering depends on the selected forecast time. */
 type TimedLayer = 'wind' | 'waves' | 'seaTemperature' | 'currents';
@@ -25,7 +26,7 @@ export const timelineTimes = (layers: EnvironmentalLayerDescriptor[], active: Ti
 @Component({
   selector: 'app-environment-timeline',
   standalone: true,
-  imports: [DatePipe, TranslatePipe],
+  imports: [DatePipe, TranslatePipe, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './environment-timeline.component.html',
   styleUrls: ['./environment-timeline.component.scss'],

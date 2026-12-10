@@ -14,10 +14,12 @@ import { PATHS } from '@omi/marine-data-contract';
 const AIS_STATE_ALIAS: Record<string, AisNavStatus> = {
   underway: AisNavStatus.UnderWayUsingEngine,
   underwayusingengine: AisNavStatus.UnderWayUsingEngine,
+  motoring: AisNavStatus.UnderWayUsingEngine,
   underwaysailing: AisNavStatus.UnderWaySailing,
   sailing: AisNavStatus.UnderWaySailing,
   atanchor: AisNavStatus.AtAnchor,
   anchor: AisNavStatus.AtAnchor,
+  anchored: AisNavStatus.AtAnchor,
   moored: AisNavStatus.Moored,
   aground: AisNavStatus.Aground,
   fishing: AisNavStatus.EngagedInFishing,
@@ -25,12 +27,14 @@ const AIS_STATE_ALIAS: Record<string, AisNavStatus> = {
   notundercommand: AisNavStatus.NotUnderCommand,
   nuc: AisNavStatus.NotUnderCommand,
   restrictedmaneuverability: AisNavStatus.RestrictedManeuverability,
+  restrictedmanouverability: AisNavStatus.RestrictedManeuverability, // Signal K's own spelling
   restrictedmanoeuverability: AisNavStatus.RestrictedManeuverability,
   constrainedbydraft: AisNavStatus.ConstrainedByDraft,
   aissart: AisNavStatus.AISSART,
   sart: AisNavStatus.AISSART,
   notdefined: AisNavStatus.NotDefined,
   unknown: AisNavStatus.NotDefined,
+  default: AisNavStatus.NotDefined,
 };
 
 @Injectable({
@@ -619,7 +623,7 @@ export class SignalKClientService implements OnDestroy {
       case 37:
         return 'Pleasure Craft';
       default:
-        return `Type ${code}`;
+        return `AIS ${code}`;
     }
   }
 

@@ -10,6 +10,8 @@ export interface VesselProfile {
   length: number;
   beam: number;
   draft: number;
+  /** K in leeway = K · heel / speed², for boats without a leeway sensor. 0 turns the estimate off. */
+  leewayFactor: number;
   safetyColor: string;
 }
 
@@ -21,6 +23,7 @@ const DEFAULT_VESSEL_PROFILE: VesselProfile = {
   length: 0,
   beam: 0,
   draft: 0,
+  leewayFactor: 0,
   safetyColor: '#00ff88',
 };
 

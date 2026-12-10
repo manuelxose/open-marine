@@ -1,25 +1,25 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostBinding, Input, ViewChild, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import type { HistoryPoint } from '../../../../core/models/datapoint.models';
-import { WeatherApiService, marineValue, type WeatherDay, type WeatherHour } from '../../../../data-access/weather/weather-api.service';
+import { WeatherApiService, marineValue, type WeatherCondition, type WeatherDay, type WeatherHour } from '../../../../data-access/weather/weather-api.service';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
-import { GbInstrumentBezelComponent } from '../../../../shared/components/gb-instrument-bezel/gb-instrument-bezel.component';
 import { SparklineComponent } from '../../../../shared/components/sparkline/sparkline.component';
+import { AppIconComponent, type IconName } from '../../../../shared/components/app-icon/app-icon.component';
+import { LanguageService } from '../../../../core/services/language.service';
 
 @Component({
   selector: 'app-meteo-widget',
   standalone: true,
-  imports: [CommonModule, GbInstrumentBezelComponent, SparklineComponent, TranslatePipe],
+  imports: [CommonModule, SparklineComponent, TranslatePipe, AppIconComponent],
   templateUrl: './meteo-widget.component.html',
   styleUrls: ['./meteo-widget.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MeteoWidgetComponent {
+  private readonly language = inject(LanguageService);
   private readonly weatherApi = inject(WeatherApiService);
 
-  @Input() variant: 'widget' | 'map' = 'widget';
-  @HostBinding('class.map-variant') get mapVariant(): boolean { return this.variant === 'map'; }
   @ViewChild('hourlyStrip') private hourlyStrip?: ElementRef<HTMLElement>;
 
   readonly selectedDayIndex = signal(0);
@@ -86,17 +86,23 @@ export class MeteoWidgetComponent {
     return first === undefined || last === undefined ? 0 : last - first;
   });
 
+  weatherIcon(condition: WeatherCondition, isDay = true): IconName {
+    if (condition === 'clear') return isDay ? 'sun' : 'moon';
+    if (condition === 'partly-cloudy') return isDay ? 'cloud-sun' : 'cloud-moon';
+    return condition === 'cloudy' ? 'cloud' : `cloud-${condition}`;
+  }
+
   cardinal(degrees: number): string {
     const points = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
     return points[Math.round(degrees / 45) % 8] ?? '---';
   }
 
   hourLabel(value: string): string {
-    return new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(new Date(value));
+    return new Intl.DateTimeFormat(this.language.getCurrentLanguage(), { hour: '2-digit', minute: '2-digit' }).format(new Date(value));
   }
 
   dayLabel(value: string): string {
-    return new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric' }).format(
+    return new Intl.DateTimeFormat(this.language.getCurrentLanguage(), { weekday: 'short', day: 'numeric' }).format(
       new Date(`${value}T12:00:00`),
     );
   }
@@ -137,8 +143,8 @@ export class MeteoWidgetComponent {
   ageLabel(): string {
     const seconds = this.result()?.ageSeconds;
     if (seconds === null || seconds === undefined) return 'No cached data';
-    if (seconds < 60) return `${seconds}s old`;
-    if (seconds < 3600) return `${Math.floor(seconds / 60)}m old`;
-    return `${Math.floor(seconds / 3600)}h old`;
+    if (seconds < 60) return this.language.translate('{n} s old', { n: seconds });
+    if (seconds < 3600) return this.language.translate('{n} min old', { n: Math.floor(seconds / 60) });
+    return this.language.translate('{n} h old', { n: Math.floor(seconds / 3600) });
   }
 }

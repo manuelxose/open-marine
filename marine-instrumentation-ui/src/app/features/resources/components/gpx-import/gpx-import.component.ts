@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Output } from '@angular/core';
 
-import { AppButtonComponent } from '../../../../shared/components/app-button/app-button.component';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { GpxParser, GpxParseResult } from '../../utils/gpx-parser';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-gpx-import',
   standalone: true,
-  imports: [AppButtonComponent, AppIconComponent],
+  imports: [AppIconComponent, TranslatePipe],
   templateUrl: './gpx-import.component.html',
   styleUrl: './gpx-import.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

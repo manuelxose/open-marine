@@ -1,5 +1,6 @@
+import { inject } from '@angular/core';
 import * as maplibregl from 'maplibre-gl';
-import { GLYPHS_URL } from '../../../data-access/chart/chart-engine-urls';
+import { GLYPHS_URL, publicTileUrl } from '../../../data-access/chart/chart-engine-urls';
 import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import type { IhmFeatureInfoFeature } from '../../../data-access/chart/chart-engine-api.service';
 import { s52SymbolImage, s52SymbolSpec } from '../../../data-access/chart/s52-presentation';
@@ -89,6 +90,7 @@ import {
   stackLabelOffsets,
   VESSEL_LABEL_OFFSET_Y,
 } from './maplibre-helpers';
+import { LanguageService } from '../../../core/services/language.service';
 
 
 export interface ChartAreaGeometry {
@@ -123,6 +125,7 @@ const DIRTY_LAYER_ORDER = [
 
 
 export class MapLibreEngineService {
+  private readonly language = inject(LanguageService);
   private map: maplibregl.Map | null = null;
   private mapReady = false;
   private styleGeneration = 1;
@@ -140,6 +143,14 @@ export class MapLibreEngineService {
   private featureClickHandler:
     | ((event: { featureId?: string; properties?: any; layerId: string }) => void)
     | null = null;
+  // shortcut: stays set until the chart is opened again, so a restarted chart engine caches no tiles until then.
+  private chartEngineDown = false;
+  private probingChartEngine = false;
+  private bypassSettled = false;
+  private reloadTimer: number | null = null;
+  private chartEngineUrl = LOCAL_CHART_ENGINE;
+  private noBaseMap = false;
+  private baseMapHandler: ((available: boolean) => void) | null = null;
   private errorHandler: ((message: string, sourceId?: string, baseSourceId?: string) => void) | null = null;
   private zoomHandler: ((zoom: number, center: [number, number]) => void) | null = null;
   private waypointDropHandler: ((drop: WaypointDrop) => void) | null = null;
@@ -466,6 +477,7 @@ export class MapLibreEngineService {
   private rangeRingsMinZoom = 8;
   private showOpenSeaMap = false;
   private readonly environment = new MapLibreEnvironmentOverlays({
+    language: this.language,
     map: () => this.map,
     styleGeneration: () => this.styleGeneration,
     canMutateStyle: (generation) => this.canMutateStyle(generation),
@@ -492,13 +504,17 @@ export class MapLibreEngineService {
     const style = withGlyphs(this.baseSource?.style ?? DEFAULT_STYLE);
 
     maplibregl.setWorkerUrl(new URL('assets/maplibre-gl-worker.mjs', document.baseURI).href);
-    const engineUrl = initialView.chartEngineApiUrl?.replace(/\/$/, '');
+    this.chartEngineUrl = initialView.chartEngineApiUrl?.replace(/\/$/, '') || LOCAL_CHART_ENGINE;
     this.map = new maplibregl.Map({
       // One choke point for every tile, glyph and sprite request, whichever style it came from.
-      transformRequest: (url) => ({
-        url: engineUrl && url.startsWith(LOCAL_CHART_ENGINE) ? engineUrl + url.slice(LOCAL_CHART_ENGINE.length) : url,
-      }),
+      transformRequest: (url) => {
+        const bound = url.startsWith(LOCAL_CHART_ENGINE) ? this.chartEngineUrl + url.slice(LOCAL_CHART_ENGINE.length) : url;
+        return { url: (this.chartEngineDown && publicTileUrl(bound)) || bound };
+      },
       container: containerEl,
+      locale: {
+        'Map.Title': this.language.translate('Chart'),
+      },
       style,
       center: initialView.center,
       zoom: initialView.zoom,
@@ -512,11 +528,7 @@ export class MapLibreEngineService {
       pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
     });
 
-    this.map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
-    this.map
-      .getContainer()
-      .querySelector('.maplibregl-ctrl-attrib')
-      ?.classList.remove('maplibregl-compact-show');
+    this.map.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-right');
 
     this.map.on('load', () => {
       // Ensure map fills container after CSS transitions complete
@@ -528,6 +540,9 @@ export class MapLibreEngineService {
       this.onStyleReady(this.styleGeneration);
     });
     this.map.on('error', (event) => this.handleMapError(event));
+    this.map.on('data', (event) => {
+      if (this.noBaseMap && 'tile' in event && event.tile && this.relayedTile(event.sourceId)?.includes('/osm/')) this.reportBaseMap(true);
+    });
     this.map.on('click', this.handleMapClick);
     const draggable = [WAYPOINT_LAYER_ID, ROUTE_HANDLE_LAYER_ID];
     this.map.on('mousedown', draggable, this.startPointDrag);
@@ -563,6 +578,7 @@ export class MapLibreEngineService {
       return;
     }
     this.baseSource = chartSourceConfig;
+    this.reportBaseMap(true);
     if (!this.map) {
       return;
     }
@@ -950,6 +966,11 @@ export class MapLibreEngineService {
     this.featureClickHandler = handler;
   }
 
+  /** Told when no base map image can be fetched, and again when one arrives. */
+  setBaseMapHandler(handler: (available: boolean) => void): void {
+    this.baseMapHandler = handler;
+  }
+
   setErrorHandler(handler: ((message: string, sourceId?: string, baseSourceId?: string) => void) | null): void {
     this.errorHandler = handler;
   }
@@ -1104,6 +1125,12 @@ export class MapLibreEngineService {
     this.mapReady = false;
     this.clickHandler = null;
     this.errorHandler = null;
+    this.baseMapHandler = null;
+    this.chartEngineDown = false;
+    this.noBaseMap = false;
+    this.bypassSettled = false;
+    if (this.reloadTimer !== null) window.clearTimeout(this.reloadTimer);
+    this.reloadTimer = null;
     this.pendingCenter = null;
     this.appliedCenter = null;
   }
@@ -1138,7 +1165,62 @@ export class MapLibreEngineService {
     );
   }
 
+  private reportBaseMap(available: boolean): void {
+    if (this.noBaseMap === !available) return;
+    this.noBaseMap = !available;
+    this.baseMapHandler?.(available);
+  }
+
+  /**
+   * Load the failed tiles again from the public servers, once the requests queued for the engine have
+   * failed too. Whole sources, not single tiles: `refreshTiles` with ids lets MapLibre draw a failed
+   * tile before it has an image, which throws on every frame.
+   */
+  private reloadRelayedSources(): void {
+    this.reloadTimer = null;
+    this.bypassSettled = true;
+    for (const id of Object.keys(this.map?.getStyle()?.sources ?? {})) {
+      const source = this.relayedTile(id) ? (this.map?.getSource(id) as maplibregl.RasterTileSource) : undefined;
+      source?.setTiles(source.tiles);
+    }
+  }
+
+  /** Tile template of a source whose images the chart engine fetches from a public server. */
+  private relayedTile(sourceId: unknown): string | undefined {
+    const source = typeof sourceId === 'string' ? (this.map?.getSource(sourceId) as maplibregl.RasterTileSource | undefined) : undefined;
+    return source?.tiles?.find((tile) => /\/proxy\/xyz\/(osm|openseamap)\//.test(tile));
+  }
+
+  /**
+   * MapLibre does not say why an image failed, so ask the engine itself. While it answers it is never
+   * bypassed: without internet it still serves the tiles it has stored.
+   */
+  private async handleTileFailure(relayed: string): Promise<void> {
+    if (this.probingChartEngine) return;
+    if (!this.chartEngineDown) {
+      this.probingChartEngine = true;
+      this.chartEngineDown = await fetch(`${this.chartEngineUrl}/health`, { mode: 'no-cors', signal: AbortSignal.timeout(4000) }).then(
+        () => false,
+        () => true,
+      );
+      this.probingChartEngine = false;
+      if (!this.map) return;
+    }
+    if (this.chartEngineDown && !this.bypassSettled) {
+      if (this.reloadTimer !== null) window.clearTimeout(this.reloadTimer);
+      this.reloadTimer = window.setTimeout(() => this.reloadRelayedSources(), 500);
+      return;
+    }
+    // A missing seamark image is normal; a missing base image leaves a hole in the chart.
+    if (relayed.includes('/osm/')) this.reportBaseMap(false);
+  }
+
   private handleMapError(event: { error?: { message: string }; sourceId?: unknown }): void {
+    const relayed = this.relayedTile(event.sourceId);
+    if (relayed) {
+      void this.handleTileFailure(relayed);
+      return;
+    }
     const message = event.error?.message ?? 'Map source failed to load.';
     if (!/Failed to fetch|404|glyph|tile/i.test(message)) {
       return;
@@ -1359,11 +1441,11 @@ export class MapLibreEngineService {
     const contextFeatures = features.filter((feature) => feature.kind === 'context');
     const eyebrow = document.createElement('span');
     eyebrow.className = 'chart-information-popup__eyebrow';
-    eyebrow.textContent = 'INFORMACIÓN ENC IHM';
+    eyebrow.textContent = this.language.translate('Chart information');
     const heading = document.createElement('strong');
     heading.textContent = primaryFeatures.length === 1
-      ? '1 objeto náutico'
-      : `${primaryFeatures.length} objetos náuticos`;
+      ? this.language.translate('1 chart object')
+      : this.language.translate('{n} chart objects', { n: primaryFeatures.length });
     const position = document.createElement('span');
     position.className = 'chart-information-popup__position';
     position.textContent = `${lngLat[1].toFixed(5)}°, ${lngLat[0].toFixed(5)}°`;
@@ -1375,7 +1457,7 @@ export class MapLibreEngineService {
     if (primaryFeatures.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'chart-information-popup__empty';
-      empty.textContent = 'No hay objetos náuticos consultables en este punto.';
+      empty.textContent = this.language.translate('There are no chart objects to query at this point.');
       body.append(empty);
     } else {
       primaryFeatures.forEach((feature) => body.append(createChartInformationFeature(feature)));
@@ -1384,7 +1466,7 @@ export class MapLibreEngineService {
       const context = document.createElement('details');
       context.className = 'chart-information-popup__context';
       const summary = document.createElement('summary');
-      summary.textContent = `Contexto de la carta (${contextFeatures.length})`;
+      summary.textContent = this.language.translate('Chart context ({n})', { n: contextFeatures.length });
       context.append(summary);
       contextFeatures.forEach((feature) =>
         context.append(createChartInformationFeature(feature)));
@@ -1394,7 +1476,7 @@ export class MapLibreEngineService {
     const footer = document.createElement('footer');
     footer.className = 'chart-information-popup__footer';
     const note = document.createElement('small');
-    note.textContent = disclaimer;
+    note.textContent = this.language.translate(disclaimer);
     footer.append(note);
     content.append(header, body, footer);
     new maplibregl.Popup({
@@ -1933,37 +2015,37 @@ export class MapLibreEngineService {
   ): void {
     const featureType = String(properties['featureType'] ?? '');
     const title = featureType === 'sounding'
-      ? 'Sonda ENC'
+      ? 'ENC sounding'
       : featureType === 'depthContour'
-        ? 'Veril ENC'
+        ? 'ENC contour'
         : featureType === 'hazard'
-          ? 'Peligro ENC'
-          : 'Área de profundidad ENC';
+          ? 'ENC hazard'
+          : 'ENC depth area';
     const attributes = [
-      ['Profundidad mínima', properties['shallowestDepth']],
-      ['Profundidad máxima', properties['deepestDepth']],
-      ['Profundidad de sonda', properties['soundingDepth']],
-      ['Profundidad del veril', properties['contourDepth']],
-      ['Calidad de datos', properties['catzoc']],
-      ['Escala mínima', properties['scamin']],
-      ['Carta', properties['chartId']],
+      ['Minimum depth', properties['shallowestDepth']],
+      ['Maximum depth', properties['deepestDepth']],
+      ['Sounding depth', properties['soundingDepth']],
+      ['Contour depth', properties['contourDepth']],
+      ['Data quality', properties['catzoc']],
+      ['Minimum scale', properties['scamin']],
+      ['Chart', properties['chartId']],
     ].flatMap(([label, value]) =>
       value === null || value === undefined || value === '' ? [] : [{
-        label: String(label),
+        label: this.language.translate(String(label)),
         acronym: null,
         value: String(value),
       }]);
     this.showChartInformation(
       [lngLat.lng, lngLat.lat],
       [{
-        title,
+        title: this.language.translate(title),
         objectClass: typeof properties['objectClass'] === 'string' ? properties['objectClass'] : null,
         cell: typeof properties['chartId'] === 'string' ? properties['chartId'] : null,
         kind: 'feature',
         attributes,
         details: '',
       }],
-      'Ayuda consultiva no certificada. Requiere una ENC autorizada y actualizada.',
+      'Advisory aid, not certified. Needs an authorised, up-to-date ENC.',
     );
   }
 
@@ -1972,28 +2054,28 @@ export class MapLibreEngineService {
     properties: Record<string, unknown>,
   ): void {
     const source = properties['source'] === 'enc'
-      ? 'ENC vectorial autorizada'
-      : 'Máscara costera de respaldo';
+      ? this.language.translate('Authorised vector ENC')
+      : this.language.translate('Coastline fallback');
     this.showChartInformation(
       [lngLat.lng, lngLat.lat],
       [{
-        title: 'Cobertura marina efectiva',
+        title: this.language.translate('Effective marine coverage'),
         objectClass: null,
         cell: null,
         kind: 'feature',
         attributes: [
-          { label: 'Fuente', acronym: null, value: source },
-          { label: 'Precisión', acronym: null, value: String(properties['precision'] ?? 'desconocida') },
-          { label: 'Cobertura', acronym: null, value: String(properties['coverage'] ?? 'desconocida') },
+          { label: this.language.translate('Source'), acronym: null, value: source },
+          { label: this.language.translate('Accuracy'), acronym: null, value: String(properties['precision'] ?? this.language.translate('unknown')) },
+          { label: this.language.translate('Coverage'), acronym: null, value: String(properties['coverage'] ?? this.language.translate('unknown')) },
           {
-            label: 'Respaldo parcial',
+            label: this.language.translate('Partial fallback'),
             acronym: null,
-            value: properties['fallbackUsed'] === true ? 'Sí' : 'No',
+            value: properties['fallbackUsed'] === true ? this.language.translate('Yes') : 'No',
           },
         ],
         details: '',
       }],
-      'El contorno limita la visualización ambiental; no determina por sí solo agua navegable.',
+      'The outline limits the weather display; on its own it does not mark navigable water.',
     );
   }
 

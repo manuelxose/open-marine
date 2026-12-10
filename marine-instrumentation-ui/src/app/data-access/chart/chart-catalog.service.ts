@@ -10,11 +10,13 @@ import {
   type EngineDiagnostics,
 } from './chart-engine-api.service';
 import { outsideZoneTicker } from '../../shared/rxjs/outside-zone-ticker';
+import { LanguageService } from '../../core/services/language.service';
 
 export type ChartEngineConnectionStatus = 'unknown' | 'checking' | 'online' | 'offline' | 'error';
 
 @Injectable({ providedIn: 'root' })
 export class ChartCatalogService {
+  private readonly language = inject(LanguageService);
   private readonly api = inject(ChartEngineApiService);
   private readonly zone = inject(NgZone);
   private readonly chartsSubject = new BehaviorSubject<EngineChartSource[]>([]);
@@ -141,7 +143,7 @@ export class ChartCatalogService {
       if (code === 'unsupported_format') {
         return { status: 'error', message: body.message ?? 'Unsupported chart format.' };
       }
-      return { status: 'error', message: body.message ?? `Chart engine request failed (${error.status}).` };
+      return { status: 'error', message: body.message ?? this.language.translate('Chart engine request failed ({status}).', { status: error.status }) };
     }
     return { status: 'error', message: error instanceof Error ? error.message : 'Chart engine request failed.' };
   }

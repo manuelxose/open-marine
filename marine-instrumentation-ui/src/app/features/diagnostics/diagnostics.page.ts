@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { LanguageService } from '../../core/services/language.service';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import {
   UplotChartComponent,
@@ -18,18 +19,18 @@ import {
   OscilloscopeComponent,
   type OscilloscopeTrace,
 } from '../../shared/components/oscilloscope/oscilloscope.component';
+import { groupForPath } from './simulation-facade-helpers';
 import { SimulationFacadeService, type SimulationTab } from './simulation-facade.service';
-import type { SimulationChannelDefinition, SimulationScenarioDocument } from '@omi/marine-data-contract';
+import type { SimulationChannelDefinition, SimulationMode, SimulationScenarioDocument } from '@omi/marine-data-contract';
 
 interface ChannelGroup {
   id: string;
-  label: string;
   channels: SimulationChannelDefinition[];
 }
 
 interface ChartGroup {
   key: string;
-  label: string;
+  labelKey: string;
   config: UplotChartConfig;
   data: number[][];
 }
@@ -49,9 +50,6 @@ const DEFAULT_SELECTED_CHANNELS = [
   'ap.driveCurrent',
   'ap.rudderAngle',
   'ap.targetHeading',
-  'ap.targetRudderAngle',
-  'ap.driveEnabled',
-  'ap.fault',
 ];
 
 const CHART_COLORS = [
@@ -65,6 +63,12 @@ const CHART_COLORS = [
   'var(--gb-text-cardinal)',
 ];
 
+/** Scope lanes are keyed by unit; each has a translated quantity name. */
+const LANE_KEYS: Record<string, string> = {
+  'm/s': 'speed', kn: 'speed', angle: 'angle', rad: 'angle', deg: 'angle', V: 'voltage', A: 'current', K: 'temperature', C: 'temperature',
+  Pa: 'pressure', m: 'length', ft: 'length', ratio: 'ratio', state: 'state', bool: 'state', text: 'state', Hz: 'frequency', rpm: 'frequency',
+};
+
 const STORAGE_KEY = 'omi-diagnostics-charts';
 
 @Component({
@@ -77,6 +81,9 @@ const STORAGE_KEY = 'omi-diagnostics-charts';
 })
 export class DiagnosticsPage {
   readonly facade = inject(SimulationFacadeService);
+  private readonly language = inject(LanguageService);
+
+  readonly columns = ['group', 'channel', 'value', 'unit', 'quality', 'age', 'source'];
 
   readonly tabs: Array<{ id: SimulationTab; labelKey: string }> = [
     { id: 'scenarios', labelKey: 'simulation.tabs.scenarios' },
@@ -99,18 +106,14 @@ export class DiagnosticsPage {
   scenarioDescription(scenario: SimulationScenarioDocument): string {
     const description = scenario.description?.trim();
     if (description) return description;
-    return scenario.expectation?.summary ?? 'Scenario ready for bench execution; no detailed description was provided by the catalog.';
-  }
-
-  scenarioCatalogSummary(scenario: SimulationScenarioDocument): string {
-    return scenario.expectation?.summary ?? this.scenarioDescription(scenario);
+    return scenario.expectation?.summary ?? '';
   }
 
   readonly channelGroups = computed<ChannelGroup[]>(() => {
     const defs = Array.from(this.facade.channelDefinitions().values());
     const groups = new Map<string, SimulationChannelDefinition[]>();
     for (const def of defs) {
-      const group = this.groupForChannel(def.id);
+      const group = groupForPath(def.id);
       const list = groups.get(group) ?? [];
       list.push(def);
       groups.set(group, list);
@@ -118,10 +121,9 @@ export class DiagnosticsPage {
     return Array.from(groups.entries())
       .map(([id, channels]) => ({
         id,
-        label: this.groupLabel(id),
         channels: channels.sort((a, b) => a.label.localeCompare(b.label)),
       }))
-      .sort((a, b) => a.label.localeCompare(b.label));
+      .sort((a, b) => a.id.localeCompare(b.id));
   });
 
   readonly chartGroups = computed<ChartGroup[]>(() => {
@@ -184,10 +186,8 @@ export class DiagnosticsPage {
           unit: channel.canonicalUnit,
           color: this.chartColor(i),
           scale: lane,
-          range:
-            channel.kind === 'digital' || channel.kind === 'text'
-              ? { min: 0, max: 1 }
-              : channel.range,
+          // Analogue lanes scale to their data; a channel's full range would flatten the trace.
+          range: channel.kind === 'digital' || channel.kind === 'text' ? { min: 0, max: 1 } : undefined,
           limits: channel.limits,
           precision: channel.precision,
           stepped: channel.kind === 'digital' || channel.kind === 'text',
@@ -196,8 +196,8 @@ export class DiagnosticsPage {
 
       result.push({
         key: lane,
-        label: this.unitLabel(lane),
-        config: { series: seriesConfig, xLabel: 'Simulated Time (s)', mode: 'chart' },
+        labelKey: `simulation.lanes.${LANE_KEYS[lane] ?? 'other'}`,
+        config: { series: seriesConfig, xLabel: '', height: 200, mode: 'chart' },
         data: [times, ...seriesData],
       });
     }
@@ -265,7 +265,9 @@ export class DiagnosticsPage {
     return traces;
   });
 
-  readonly selectedCount = computed(() => this.facade.selectedChannelIds().length);
+  readonly selectedCount = computed(
+    () => this.facade.selectedChannelIds().filter((id) => this.facade.channelDefinitions().has(id)).length,
+  );
 
   windForm = {
     baseWindSpeedKt: 12,
@@ -275,6 +277,15 @@ export class DiagnosticsPage {
     durationMs: 120000,
     seed: 42,
   };
+
+  readonly windFields: Array<{ key: keyof DiagnosticsPage['windForm']; min: number; max: number; step: number }> = [
+    { key: 'baseWindSpeedKt', min: 0, max: 50, step: 1 },
+    { key: 'baseWindDirDeg', min: 0, max: 360, step: 1 },
+    { key: 'gustProbability', min: 0, max: 1, step: 0.05 },
+    { key: 'gustMaxDeltaKt', min: 0, max: 20, step: 0.5 },
+    { key: 'durationMs', min: 30000, max: 3600000, step: 60000 },
+    { key: 'seed', min: 1, max: 9999, step: 1 },
+  ];
 
   constructor() {
     this.loadSelectedChannels();
@@ -293,7 +304,11 @@ export class DiagnosticsPage {
   }
 
   statusLabel(status: string): string {
-    return status.replace('-', ' ').toUpperCase();
+    return this.language.translate(`simulation.status.${status}`);
+  }
+
+  modeLabelKey(item: { mode?: SimulationMode }): string {
+    return item.mode === 'closed-loop' ? 'simulation.scenarios.mode_closed_loop' : 'simulation.scenarios.mode_data';
   }
 
   formatValue(value: unknown): string {
@@ -344,65 +359,8 @@ export class DiagnosticsPage {
   }
 
   async clearRunHistory(): Promise<void> {
-    const confirmed = window.confirm('Eliminar todo el historial de simulaciones?');
+    const confirmed = window.confirm(this.language.translate('simulation.history.clear_confirm'));
     if (confirmed) await this.facade.clearRunHistory();
-  }
-
-  private groupForChannel(channelId: string): string {
-    const root = channelId.split('.')[0] ?? 'system';
-    const labels: Record<string, string> = {
-      nav: 'navigation',
-      wind: 'wind',
-      depth: 'environment',
-      env: 'environment',
-      elec: 'electrical',
-      motor: 'motor',
-      ap: 'autopilot',
-      ais: 'ais',
-      uart: 'uart',
-    };
-    return labels[root] ?? 'system';
-  }
-
-  private groupLabel(id: string): string {
-    const labels: Record<string, string> = {
-      navigation: 'Navegación',
-      wind: 'Viento',
-      environment: 'Entorno',
-      electrical: 'Energía',
-      motor: 'Motor',
-      autopilot: 'Autopiloto',
-      ais: 'AIS',
-      uart: 'UART',
-      system: 'Sistema',
-    };
-    return labels[id] ?? id;
-  }
-
-  private unitLabel(unit: string): string {
-    const labels: Record<string, string> = {
-      'm/s': 'Velocidad (m/s)',
-      kn: 'Velocidad (nudos)',
-      angle: 'Ángulo (rad)',
-      rad: 'Ángulo (rad)',
-      deg: 'Ángulo (deg)',
-      V: 'Tensión (V)',
-      A: 'Corriente (A)',
-      K: 'Temperatura (K)',
-      C: 'Temperatura (C)',
-      Pa: 'Presión (Pa)',
-      m: 'Profundidad (m)',
-      ft: 'Profundidad (ft)',
-      count: 'Conteo',
-      ratio: 'Ratio',
-      bool: 'Digital',
-      state: 'Estado / Digital',
-      text: 'Estado',
-      json: 'Datos',
-      Hz: 'Frecuencia (Hz)',
-      rpm: 'RPM',
-    };
-    return labels[unit] ?? unit;
   }
 
   private chartColor(index: number): string {
@@ -439,7 +397,7 @@ export class DiagnosticsPage {
       if (raw) {
         const parsed = JSON.parse(raw) as string[];
         if (Array.isArray(parsed) && parsed.every((id) => typeof id === 'string')) {
-          this.facade.selectedChannelIds.set(parsed);
+          this.facade.selectedChannelIds.set(parsed.slice(0, 12));
           return;
         }
       }

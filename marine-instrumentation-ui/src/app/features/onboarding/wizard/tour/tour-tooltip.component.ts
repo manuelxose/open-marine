@@ -19,7 +19,7 @@ import type { TourStep } from './tour-steps';
       >
         <div class="tooltip-header">
           <span class="tooltip-progress">{{ progress().current }} / {{ progress().total }}</span>
-          <button class="tooltip-close" (click)="close.emit()" aria-label="Close tour">✕</button>
+          <button class="tooltip-close" (click)="close.emit()" [attr.aria-label]="'Close tour' | translate">✕</button>
         </div>
 
         <h3 class="tooltip-title">{{ s.title | translate }}</h3>

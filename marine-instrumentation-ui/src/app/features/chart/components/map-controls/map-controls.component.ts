@@ -1,7 +1,8 @@
-import { Component, ChangeDetectionStrategy, EventEmitter, Input, Output } from '@angular/core';
+import { Component, ChangeDetectionStrategy, EventEmitter, Input, Output, inject } from '@angular/core';
 
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
+import { LanguageService } from '../../../../core/services/language.service';
 
 @Component({
   selector: 'app-map-controls',
@@ -13,6 +14,7 @@ import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 })
 /** Chart controls as two rails: `tools` (left: lists, marks, measure, anchor) and `view` (right: zoom, follow, layers). */
 export class MapControlsComponent {
+  private readonly language = inject(LanguageService);
   @Input() rail: 'tools' | 'view' = 'tools';
   @Input() isFullscreen = false;
   @Input() weatherOpen = false;
@@ -51,7 +53,7 @@ export class MapControlsComponent {
   @Output() openInstruments = new EventEmitter<void>();
 
   get layerButtonLabel(): string {
-    return `Next base map · Current: ${this.mapSourceId}`;
+    return this.language.translate('Next base map. Current: {name}', { name: this.mapSourceId });
   }
 
   get layerButtonAriaLabel(): string {

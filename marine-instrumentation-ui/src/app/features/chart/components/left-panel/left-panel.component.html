@@ -1,31 +1,15 @@
-<div class="left-panel" [class.left-panel--closed]="!isOpen">
-  <button
-    class="left-panel__handle"
-    type="button"
-    (click)="toggleOpen.emit()"
-    [attr.aria-expanded]="isOpen"
-    aria-label="Toggle chart side panel"
-  >
-    <app-icon [name]="isOpen ? 'chevron-left' : 'chevron-right'" [size]="18" />
-  </button>
-
-  @if (isOpen) {
-    <section class="left-panel__body">
+@if (isOpen) {
+    <section class="left-panel">
       <header class="left-panel__header">
-        <h2 class="left-panel__title">Chart Panel</h2>
+        <h2 class="mfd-title">{{ 'Lists' | translate }}</h2>
+        <button type="button" class="mfd-btn mfd-btn--icon mfd-btn--quiet" [attr.aria-label]="'Close' | translate" (click)="toggleOpen.emit()">
+          <app-icon name="close" [size]="18" />
+        </button>
       </header>
-      <nav class="left-panel__tabs" role="tablist" aria-label="Chart side panel tabs">
-        @for (tab of tabs; track tab) {
-          <button
-            type="button"
-            class="left-panel__tab-btn"
-            [class.is-active]="activeTab === tab.id"
-            (click)="tabChange.emit(tab.id)"
-            role="tab"
-            [attr.aria-selected]="activeTab === tab.id"
-          >
-            <app-icon [name]="tab.icon" [size]="15" />
-            <span>{{ tab.label }}</span>
+      <nav class="mfd-tabs" role="tablist" [attr.aria-label]="'Chart side panel tabs' | translate">
+        @for (tab of tabs; track tab.id) {
+          <button type="button" class="mfd-tab" role="tab" [attr.aria-selected]="activeTab === tab.id" (click)="tabChange.emit(tab.id)">
+            {{ tab.label | translate }}
           </button>
         }
       </nav>
@@ -57,12 +41,12 @@
               }
               <button
                 type="button"
-                class="left-panel__export-btn"
+                class="mfd-btn left-panel__export"
                 (click)="exportWaypointsGpx.emit()"
-                title="Export waypoints as GPX"
+                [title]="'Export waypoints as GPX' | translate"
               >
                 <app-icon name="download" [size]="14" />
-                <span>Export GPX</span>
+                <span>{{ 'Export GPX' | translate }}</span>
               </button>
             </section>
           }
@@ -75,7 +59,7 @@
                       <div class="route-card__title-group">
                         <h3 class="route-card__title">{{ route.name }}</h3>
                         <span class="route-card__badge" [class.is-active]="route.isActive">
-                          {{ route.isActive ? 'ACTIVE' : 'PLANNED' }}
+                          {{ route.isActive ? ('ACTIVE' | translate) : ('PLANNED' | translate) }}
                         </span>
                       </div>
                       <div class="route-card__summary">
@@ -110,7 +94,7 @@
                     <div class="route-card__legs">
                       @for (leg of route.legs; track leg) {
                         <div class="route-leg">
-                          <div class="route-leg__names">{{ leg.from }} -> {{ leg.to }}</div>
+                          <div class="route-leg__names">{{ leg.from }} → {{ leg.to }}</div>
                           <div class="route-leg__meta">
                             <span>{{ leg.bearingDeg | number: '1.0-0' }}&#176;</span>
                             <span>{{ leg.distanceNm | number: '1.1-2' }} NM</span>
@@ -147,10 +131,7 @@
                   </article>
                 }
               } @else {
-                <div class="routes-empty">
-                  <app-icon name="route" [size]="26" />
-                  <p>No route data available.</p>
-                </div>
+                <p class="mfd-note routes-empty">{{ 'No active route' | translate }}</p>
               }
               @if (routesVm?.routes?.length) {
                 <p class="routes-hint">{{ 'chart.route_check.edit_hint' | translate }}</p>
@@ -177,7 +158,7 @@
                   @if (routing.result(); as result) {
                     <div class="weather-routing__result" role="status">
                       @if (result.reached) {
-                        <strong>{{ 'chart.weather_routing.arrival' | translate }} {{ result.summary.arrival | date: 'EEE HH:mm' }}</strong>
+                        <strong>{{ 'chart.weather_routing.arrival' | translate }} {{ result.summary.arrival | date: 'EEE HH:mm' : undefined : ('locale' | translate) }}</strong>
                         <span>{{ result.summary.durationHours | number: '1.1-1' }} h · {{ result.summary.distanceNm | number: '1.1-1' }} NM
                           · {{ result.waypoints.length - 2 }} {{ 'chart.weather_routing.turns' | translate }}</span>
                       } @else {
@@ -205,17 +186,16 @@
               }
               <button
                 type="button"
-                class="left-panel__export-btn"
+                class="mfd-btn left-panel__export"
                 (click)="exportRouteGpx.emit()"
-                title="Export route as GPX"
+                [title]="'Export route as GPX' | translate"
               >
                 <app-icon name="download" [size]="14" />
-                <span>Export GPX</span>
+                <span>{{ 'Export GPX' | translate }}</span>
               </button>
             </section>
           }
         }
       </div>
     </section>
-  }
-</div>
+}

@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { PlaybackEvent, PlaybackState } from '../../../../state/playback/playback.models';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 
 const EMPTY_STATE: PlaybackState = {
   status: 'idle',
@@ -15,7 +16,7 @@ const EMPTY_STATE: PlaybackState = {
 @Component({
   selector: 'app-playback-bar',
   standalone: true,
-  imports: [CommonModule, AppIconComponent],
+  imports: [CommonModule, AppIconComponent, TranslatePipe],
   templateUrl: './playback-bar.component.html',
   styleUrls: ['./playback-bar.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -3,12 +3,14 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, switchMap, throwError, Subscription, filter } from 'rxjs';
 import { AppEnvironment } from '../../../core/config/app-environment.token';
 import { EnvironmentStateService } from '../../../core/services/environment-state.service';
+import { LanguageService } from '../../../core/services/language.service';
 
 const AUTOPILOT_TOKEN_KEY = 'omi-autopilot:token';
 @Injectable({
   providedIn: 'root',
 })
 export class SignalKAutopilotService implements OnDestroy {
+  private readonly language = inject(LanguageService);
   private http = inject(HttpClient);
 
   private apiV2Url: string;
@@ -95,9 +97,9 @@ export class SignalKAutopilotService implements OnDestroy {
       }
       return error.status === 0
         ? 'autopilot API unavailable'
-        : `autopilot request failed (${error.status})`;
+        : this.language.translate('autopilot command failed ({status})', { status: error.status });
     }
-    return error instanceof Error ? error.message : 'autopilot request failed';
+    return error instanceof Error ? error.message : 'autopilot command failed';
   }
 
   private getAutopilot<T>(path: string): Observable<T> {

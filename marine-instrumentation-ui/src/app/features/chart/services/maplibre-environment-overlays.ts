@@ -2,6 +2,7 @@ import * as maplibregl from 'maplibre-gl';
 import { EnvironmentParticleLayer } from './environment-particle-layer';
 import { WAVE_ICON_HIGH_ID, WAVE_ICON_LOW_ID, WAVE_ICON_MODERATE_ID, windBarbIconId } from './maplibre-layer-ids';
 import { environmentPopupDetails, type EnvironmentPopupKind } from './environment-popup';
+import type { LanguageService } from '../../../core/services/language.service';
 import { orderEnvironmentLayers } from './maplibre-helpers';
 
 // MapLibre paint cannot read CSS tokens: one cool → warm ramp shared by the speed and height fills.
@@ -9,6 +10,7 @@ const RAMP = { deep: '#0e7490', cool: '#38bdf8', mid: '#facc15', warm: '#f97316'
 
 /** What the overlay manager needs from the engine that owns the map. */
 export interface EnvironmentOverlayHost {
+  language: Pick<LanguageService, 'translate' | 'getCurrentLanguage'>;
   map(): maplibregl.Map | null;
   styleGeneration(): number;
   canMutateStyle(generation?: number): boolean;
@@ -605,7 +607,7 @@ export class MapLibreEnvironmentOverlays {
         : layerId.includes('wind')
           ? 'wind'
           : 'temperature';
-    const details = environmentPopupDetails(kind, properties);
+    const details = environmentPopupDetails(kind, properties, this.host.language);
     const content = document.createElement('article');
     content.className = 'environment-feature-popup';
 
@@ -666,7 +668,7 @@ export class MapLibreEnvironmentOverlays {
     const provenance = document.createElement('span');
     provenance.textContent = details.provenance;
     const advisory = document.createElement('span');
-    advisory.textContent = 'Apoyo a la navegación';
+    advisory.textContent = this.host.language.translate('Navigation aid only');
     footer.append(provenance, advisory);
 
     content.append(header, hero, metrics, footer);

@@ -10,12 +10,18 @@ import {
 } from 'rxjs';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
 import { PATHS } from '@omi/marine-data-contract';
+import { KNOTS_PER_MPS } from '../../core/calculations/navigation';
 import { PolarDiagram, interpolatePolar, getOptimalTwa, parsePolarCSV } from './utils/polar-parser';
+import { LanguageService } from '../../core/services/language.service';
 
 // ── Types ─────────────────────────────────────────────────────────────
 
+/** Speeds in knots, angles in degrees. */
 export interface PerformanceState {
   hasPolar: boolean;
+  sow: number | null;
+  twa: number | null;
+  tws: number | null;
   vmgUpwind: number | null;
   vmgDownwind: number | null;
   currentVmg: number | null;
@@ -31,6 +37,7 @@ const POLAR_STORAGE_KEY = 'omi-polar-diagram';
 
 @Injectable({ providedIn: 'root' })
 export class PerformanceService {
+  private readonly language = inject(LanguageService);
   private platformId = inject(PLATFORM_ID);
 
   private readonly store = inject(DatapointStoreService);
@@ -50,9 +57,10 @@ export class PerformanceService {
     this._polar,
   ]).pipe(
     map(([sowDp, twaDp, twsDp, polar]) => {
-      const sow = this.numVal(sowDp?.value);
-      const twa = this.numVal(twaDp?.value);
-      const tws = this.numVal(twsDp?.value);
+      // Signal K publishes m/s and radians; the polar table is in knots and degrees.
+      const sow = this.scaled(sowDp?.value, KNOTS_PER_MPS);
+      const twa = this.scaled(twaDp?.value, 180 / Math.PI);
+      const tws = this.scaled(twsDp?.value, KNOTS_PER_MPS);
 
       // Basic VMG calculation (no polar needed)
       const currentVmg =
@@ -61,6 +69,9 @@ export class PerformanceService {
       if (!polar || tws === null || twa === null) {
         return {
           hasPolar: polar !== null,
+          sow,
+          twa,
+          tws,
           vmgUpwind: null,
           vmgDownwind: null,
           currentVmg,
@@ -77,11 +88,10 @@ export class PerformanceService {
 
       const isUpwind = Math.abs(twa) < 90;
       const optimalTwa = getOptimalTwa(polar, tws, isUpwind ? 'upwind' : 'downwind');
-      const optimalSpeed = interpolatePolar(polar, tws, optimalTwa);
-      const vmgUpwind =
-        optimalSpeed * Math.cos((getOptimalTwa(polar, tws, 'upwind') * Math.PI) / 180);
-      const vmgDownwind =
-        optimalSpeed * Math.cos((getOptimalTwa(polar, tws, 'downwind') * Math.PI) / 180);
+      const bestVmg = (mode: 'upwind' | 'downwind') => {
+        const angle = getOptimalTwa(polar, tws, mode);
+        return Math.abs(interpolatePolar(polar, tws, angle) * Math.cos((angle * Math.PI) / 180));
+      };
 
       // Recommendation
       let recommendation: string | null = null;
@@ -89,14 +99,17 @@ export class PerformanceService {
         const diff = optimalTwa - Math.abs(twa);
         if (Math.abs(diff) > 2) {
           recommendation =
-            diff > 0 ? `Bear away ${Math.round(diff)}°` : `Head up ${Math.round(Math.abs(diff))}°`;
+            diff > 0 ? this.language.translate('Bear away {n}°', { n: Math.round(diff) }) : this.language.translate('Head up {n}°', { n: Math.round(Math.abs(diff)) });
         }
       }
 
       return {
         hasPolar: true,
-        vmgUpwind: Math.abs(vmgUpwind),
-        vmgDownwind: Math.abs(vmgDownwind),
+        sow,
+        twa,
+        tws,
+        vmgUpwind: bestVmg('upwind'),
+        vmgDownwind: bestVmg('downwind'),
         currentVmg,
         targetTwa: optimalTwa,
         polarTarget,
@@ -160,7 +173,7 @@ export class PerformanceService {
     }
   }
 
-  private numVal(value: unknown): number | null {
-    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  private scaled(value: unknown, factor: number): number | null {
+    return typeof value === 'number' && Number.isFinite(value) ? value * factor : null;
   }
 }

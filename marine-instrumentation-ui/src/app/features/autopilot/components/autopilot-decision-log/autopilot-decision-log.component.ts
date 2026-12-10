@@ -26,13 +26,8 @@ type Filter = 'all' | DecisionSeverity;
 export class AutopilotDecisionLogComponent {
   readonly log = inject(AutopilotDecisionLogService);
 
-  readonly open = signal(true);
   readonly filter = signal<Filter>('all');
   readonly filters: Filter[] = ['all', 'action', 'warn', 'critical', 'info'];
-
-  toggle(el: HTMLDetailsElement): void {
-    queueMicrotask(() => this.open.set(el.open));
-  }
 
   visible(entries: DecisionEntry[]): DecisionEntry[] {
     const f = this.filter();

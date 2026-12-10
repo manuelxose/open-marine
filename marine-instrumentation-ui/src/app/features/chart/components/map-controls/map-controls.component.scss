@@ -1,5 +1,8 @@
 :host {
   display: block;
+  max-height: 100%; // a low screen scrolls the rail instead of cutting it
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 
 .map-controls {
@@ -12,8 +15,6 @@
   display: flex;
   flex-direction: column;
   background: var(--chart-overlay-bg);
-  backdrop-filter: var(--chart-overlay-blur);
-  -webkit-backdrop-filter: var(--chart-overlay-blur);
   border: 1px solid var(--chart-overlay-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--chart-overlay-shadow);
@@ -40,7 +41,7 @@
     color var(--duration-fast) var(--ease-out);
 
   & + & {
-    border-top: 1px solid color-mix(in srgb, var(--gb-border-panel) 45%, transparent);
+    border-top: 1px solid var(--gb-hairline);
   }
 
   &:hover {
@@ -52,11 +53,10 @@
     outline-offset: -2px;
   }
 
-  // Active is a tint plus an edge bar, so it reads in day and night without relying on colour alone.
+  // Same mark as the selected item in the navigation rail.
   &.active {
-    background: color-mix(in srgb, var(--gb-fill-accent) 28%, transparent);
-    color: var(--gb-text-value);
-    box-shadow: inset 3px 0 0 var(--gb-tick-reference);
+    background: var(--gb-bg-glass-active);
+    box-shadow: inset 3px 0 0 var(--gb-text-value);
   }
 
   &:disabled {
@@ -67,7 +67,7 @@
 
   &__label {
     font-size: 0.6875rem;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.1;
     white-space: nowrap;
   }
@@ -75,14 +75,14 @@
   &__badge {
     font-family: var(--font-mono);
     font-size: 0.6875rem;
-    font-weight: 700;
+    font-weight: 500;
     line-height: 1;
   }
 
   &--text {
     font-family: var(--font-mono);
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 500;
   }
 }
 
@@ -92,9 +92,9 @@
   min-height: 56px;
 }
 
-// Phone and small tablet: the tools rail becomes one scrolling row under the data bar, icons only;
+// Phone: the tools rail becomes one scrolling row under the data bar, icons only;
 // the view rail stays a column on the right edge.
-@media (max-width: 768px) {
+@media (max-width: 640px) {
   :host {
     min-width: 0;
   }
@@ -112,22 +112,24 @@
     }
 
     .control-group {
-      flex: 0 0 auto;
+      flex: 1 1 auto;
       flex-direction: row;
     }
 
     .control-btn {
-      width: 48px;
+      flex: 1;
+      width: auto;
+      min-width: 0;
       min-height: 48px;
 
       & + .control-btn {
         border-top: 0;
-        border-left: 1px solid color-mix(in srgb, var(--gb-border-panel) 45%, transparent);
+        border-left: 1px solid var(--gb-hairline);
       }
     }
 
     .control-btn.active {
-      box-shadow: inset 0 -3px 0 var(--gb-tick-reference);
+      box-shadow: inset 0 -3px 0 var(--gb-text-value);
     }
 
     .control-btn__label {

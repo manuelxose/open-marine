@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 
 import { PanelCardComponent } from '../../../../../shared/components/panel-card/panel-card.component';
-import { GbInstrumentBezelComponent } from '../../../../../shared/components/gb-instrument-bezel/gb-instrument-bezel.component';
 import { SparklineComponent } from '../../../../../shared/components/sparkline/sparkline.component';
 import { TranslatePipe } from '../../../../../shared/pipes/translate.pipe';
 import {
@@ -13,10 +12,10 @@ import type { PowerPanelVm } from '../../../types/dashboard-vm';
 @Component({
   selector: 'app-dashboard-power-panel',
   standalone: true,
-  imports: [PanelCardComponent, GbInstrumentBezelComponent, SparklineComponent, TranslatePipe],
+  imports: [PanelCardComponent, SparklineComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './power-panel.component.html',
-  styleUrls: ['./power-panel.component.css'],
+  styleUrls: ['../dash-panel.css'],
 })
 export class PowerPanelComponent {
   private readonly qualityService = inject(DataQualityService);
@@ -41,6 +40,19 @@ export class PowerPanelComponent {
       return 'missing';
     }
     return this.qualityService.getQuality(this.vm.updatedAt ?? null);
+  }
+
+  /** Rough 12 V lead-acid charge from resting voltage: 11.4 V ≈ empty, 12.6 V ≈ full. */
+  get chargePercent(): number | null {
+    const volts = this.vm.series?.at(-1)?.value;
+    if (volts === undefined || this.isUnavailable) return null;
+    return Math.round(Math.max(0, Math.min(100, ((volts - 11.4) * 100) / 1.2)));
+  }
+
+  get chargeTone(): 'ok' | 'warn' | 'alert' {
+    const pct = this.chargePercent ?? 100;
+    if (pct < 20) return 'alert';
+    return pct < 50 ? 'warn' : 'ok';
   }
 
   get isUnavailable(): boolean {

@@ -11,17 +11,17 @@ import { Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AisTargetListComponent } from '../ais/components/ais-target-list/ais-target-list.component';
 import { AisTargetDetailsComponent } from '../ais/components/ais-target-details/ais-target-details.component';
-import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { AisStoreService } from '../../state/ais/ais-store.service';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
 import { sortAisTargets, type AisSortBy } from '../ais/sort-ais-targets';
 import { PATHS } from '@omi/marine-data-contract';
 import type { AisTarget } from '../../core/models/ais.model';
+import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-vessels-page',
   standalone: true,
-  imports: [AisTargetListComponent, AisTargetDetailsComponent, AppIconComponent],
+  imports: [AisTargetListComponent, AisTargetDetailsComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vessels.page.html',
   styleUrl: './vessels.page.scss',
@@ -43,11 +43,12 @@ export class VesselsPage {
     { initialValue: null },
   );
 
-  readonly sortedTargets = computed(() => {
+  readonly ownShip = computed(() => {
     const v = this.position()?.value;
-    const ownShip = v?.latitude != null && v?.longitude != null ? { lat: v.latitude, lon: v.longitude } : null;
-    return sortAisTargets(this.targetsMap().values(), this.sortBy(), ownShip);
+    return v?.latitude != null && v?.longitude != null ? { lat: v.latitude, lon: v.longitude } : null;
   });
+
+  readonly sortedTargets = computed(() => sortAisTargets(this.targetsMap().values(), this.sortBy(), this.ownShip()));
 
   readonly selectedTarget = computed<AisTarget | null>(() => {
     const mmsi = this.selectedMmsi();

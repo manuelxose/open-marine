@@ -81,7 +81,7 @@ export class AnchorWatchService {
       ANCHOR_WATCH_ALARM_ID,
       'anchor-watch',
       dragging ? AlarmSeverity.Critical : AlarmSeverity.Warning,
-      dragging ? 'ANCHOR DRAG DETECTED' : 'Anchor Watch Active',
+      dragging ? 'Anchor dragging' : 'Anchor watch active',
       { anchorPosition: anchor, radius: radiusMeters, currentDistance: currentDistanceMeters, setAt },
     );
   }

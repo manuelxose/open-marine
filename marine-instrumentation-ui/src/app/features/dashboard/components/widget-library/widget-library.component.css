@@ -32,9 +32,8 @@
 
 .lib__title {
   font-family: var(--font-family);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: 0.9375rem;
+  font-weight: 500;
   flex: 1;
 }
 
@@ -42,8 +41,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
   border: 1px solid var(--gb-border-panel);
   border-radius: var(--radius-md, 8px);
   background: transparent;
@@ -72,19 +71,21 @@
 
 .lib__tabs::-webkit-scrollbar { display: none; }
 
+/* Tabs keep their width and the row scrolls; shrinking them made labels overlap their icons. */
 .lib__tab {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
   font-family: var(--font-family);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  color: var(--gb-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--gb-text-unit);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-full, 999px);
+  border-radius: var(--radius-md, 8px);
   cursor: pointer;
   white-space: nowrap;
   transition: color 150ms ease, background 150ms ease, border-color 150ms ease;
@@ -96,19 +97,15 @@
 }
 
 .lib__tab--active {
-  color: var(--gb-needle-secondary);
-  background: color-mix(in srgb, var(--gb-needle-secondary) 12%, transparent);
-  border-color: color-mix(in srgb, var(--gb-needle-secondary) 30%, transparent);
+  color: var(--gb-text-value);
+  background: var(--gb-bg-glass-active);
+  border-color: var(--gb-border-panel);
 }
 
 .lib__tab-count {
   font-family: var(--font-mono);
-  font-size: 0.6rem;
-  font-weight: 700;
-  padding: 1px 5px;
-  border-radius: var(--radius-full, 999px);
-  background: var(--gb-bg-bezel);
-  color: inherit;
+  font-size: 0.75rem;
+  color: var(--gb-text-muted);
 }
 
 /* ── Item list ── */
@@ -128,6 +125,7 @@
   align-items: center;
   gap: var(--space-3, 12px);
   width: 100%;
+  min-height: 56px;
   text-align: left;
   padding: var(--space-2, 8px) var(--space-3, 12px);
   background: transparent;
@@ -143,8 +141,7 @@
 }
 
 .lib__item--active {
-  background: color-mix(in srgb, var(--gb-data-good) 10%, transparent);
-  border-color: color-mix(in srgb, var(--gb-data-good) 30%, transparent);
+  background: var(--gb-bg-glass-active);
 }
 
 .lib__item-icon {
@@ -155,8 +152,7 @@
   height: 30px;
   flex-shrink: 0;
   border-radius: var(--radius-md, 8px);
-  background: var(--gb-bg-bezel);
-  color: var(--gb-text-value);
+  color: var(--gb-text-unit);
 }
 
 .lib__item-text {
@@ -169,8 +165,8 @@
 
 .lib__item-name {
   font-family: var(--font-family);
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--gb-text-value);
   white-space: nowrap;
   overflow: hidden;
@@ -178,34 +174,22 @@
 }
 
 .lib__item-desc {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--gb-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.lib__item-badge {
-  font-family: var(--font-mono);
-  font-size: 0.55rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: color-mix(in srgb, var(--gb-needle-secondary) 75%, var(--gb-text-value));
-  background: color-mix(in srgb, var(--gb-needle-secondary) 12%, transparent);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm, 4px);
+.lib__item-badge,
+.lib__item-size {
+  font-size: 0.75rem;
+  color: var(--gb-text-muted);
   flex-shrink: 0;
 }
 
 .lib__item-size {
   font-family: var(--font-mono);
-  font-size: 0.65rem;
-  color: var(--gb-text-muted);
-  background: var(--gb-bg-bezel);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm, 4px);
-  flex-shrink: 0;
 }
 
 .lib__item-action {
@@ -224,7 +208,7 @@
 }
 
 .lib__item--active .lib__item-action {
-  color: var(--gb-data-good);
+  color: var(--gb-text-value);
 }
 
 /* ── Empty state ── */
@@ -237,6 +221,5 @@
   padding: var(--space-8, 64px) var(--space-4, 16px);
   color: var(--gb-text-muted);
   font-family: var(--font-family);
-  font-size: 0.8rem;
-  opacity: 0.7;
+  font-size: 0.875rem;
 }

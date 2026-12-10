@@ -1,0 +1,225 @@
+/* Shared content styles for the dashboard panels: one hero figure, aligned rows, quiet trends. */
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.dp {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: 100%;
+}
+
+.dp-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: center;
+}
+
+@container (max-width: 480px) {
+  .dp-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+
+.dp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* ── Hero reading ── */
+.dp-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.dp-label {
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  color: var(--gb-text-unit);
+}
+
+.dp-reading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.dp-figure {
+  font-family: var(--font-mono);
+  font-size: clamp(2.75rem, 11cqi, 4.5rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--gb-text-value);
+}
+
+.dp-figure--xl {
+  font-size: clamp(3.5rem, 15cqi, 6.5rem);
+}
+
+.dp-figure.is-empty {
+  color: var(--gb-text-muted);
+}
+
+.dp-figure.is-alert {
+  color: var(--gb-data-stale);
+}
+
+.dp-unit {
+  font-size: 0.9375rem;
+  color: var(--gb-text-muted);
+}
+
+/* Degrees read as a superscript next to the figure, not as a stray dot on the baseline. */
+.dp-unit--deg {
+  align-self: flex-start;
+  margin-left: -2px;
+}
+
+/* ── Trend ── */
+.dp-trend {
+  height: 48px;
+  color: var(--gb-text-unit);
+}
+
+/* Takes the panel's spare height, so a tall card shows more trend instead of empty space. */
+.dp-trend--fill {
+  flex: 1 1 48px;
+  height: auto;
+  min-height: 48px;
+  max-height: 180px;
+}
+
+.dp-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--gb-text-muted);
+}
+
+/* ── Secondary readings: data cells that run to the tile's edges ── */
+.dp-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  /* Cancels the card padding; the extra pixel hides the first cell's left line. */
+  margin: auto calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) calc(-1 * var(--space-5) - 1px);
+  padding: 0;
+  list-style: none;
+}
+
+.dp-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: solid var(--gb-hairline);
+  border-width: 1px 0 0 1px;
+}
+
+.dp-row:first-child {
+  padding-left: calc(var(--space-5) + 1px);
+}
+
+.dp-row-label {
+  font-size: 0.8125rem;
+  color: var(--gb-text-unit);
+}
+
+.dp-row-value {
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--gb-text-value);
+  white-space: nowrap;
+}
+
+.dp-row .dp-row-value {
+  font-size: 1.625rem;
+  line-height: 1;
+}
+
+/* Text values (system status) read as lines, not as figures. */
+.dp-rows--list {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0;
+}
+
+.dp-rows--list .dp-row {
+  flex-direction: row;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 var(--space-5);
+}
+
+.dp-rows--list .dp-row-value {
+  font-size: 1.125rem;
+}
+
+.dp-position {
+  font-size: clamp(1.125rem, 4cqi, 1.625rem);
+}
+
+.dp-row-value.is-empty {
+  color: var(--gb-text-muted);
+}
+
+.dp-row-unit {
+  margin-left: 4px;
+  font-size: 0.75rem;
+  color: var(--gb-text-muted);
+}
+
+.dp-row-unit--deg {
+  margin-left: 1px;
+  vertical-align: top;
+}
+
+/* ── Level bar (fuel, battery) ── */
+.dp-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.dp-bar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.dp-bar-track {
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--gb-text-muted) 22%, transparent);
+  overflow: hidden;
+}
+
+.dp-bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gb-text-unit);
+}
+
+.dp-bar-fill.is-warn {
+  background: var(--gb-data-warn);
+}
+
+.dp-bar-fill.is-alert {
+  background: var(--gb-data-stale);
+}

@@ -20,7 +20,7 @@ import { SimulationFacadeService } from '../../simulation-facade.service';
       <div class="sim-run-banner" [class.sim-run-banner--chip]="variant === 'chip'" role="status">
         <span class="sim-run-banner__dot"></span>
         <span class="sim-run-banner__label">{{ 'simulation.run_banner.running' | translate }}</span>
-        <span class="sim-run-banner__name">{{ vm.name }}</span>
+        <span class="sim-run-banner__name">{{ vm.name | translate }}</span>
         <span class="sim-run-banner__time">{{ vm.elapsed }}</span>
         <button type="button" class="sim-run-banner__abort" (click)="abort()">
           {{ 'simulation.run_banner.abort' | translate }}

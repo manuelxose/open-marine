@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
 import { PanelCardComponent } from '../../../../../shared/components/panel-card/panel-card.component';
-import { GbInstrumentBezelComponent } from '../../../../../shared/components/gb-instrument-bezel/gb-instrument-bezel.component';
 import { SparklineComponent } from '../../../../../shared/components/sparkline/sparkline.component';
 import { TranslatePipe } from '../../../../../shared/pipes/translate.pipe';
 import type { DataQuality } from '../../../../../shared/services/data-quality.service';
@@ -10,10 +9,10 @@ import type { NavigationPanelVm, StatusTone } from '../../../types/dashboard-vm'
 @Component({
   selector: 'app-dashboard-navigation-panel',
   standalone: true,
-  imports: [PanelCardComponent, GbInstrumentBezelComponent, SparklineComponent, TranslatePipe],
+  imports: [PanelCardComponent, SparklineComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './navigation-panel.component.html',
-  styleUrls: ['./navigation-panel.component.css'],
+  styleUrls: ['../dash-panel.css'],
 })
 export class NavigationPanelComponent {
   @Input({ required: true }) vm!: NavigationPanelVm;

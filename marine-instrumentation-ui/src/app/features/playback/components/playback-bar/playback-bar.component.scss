@@ -2,15 +2,10 @@
   display: grid;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  background: var(--gb-bg-bezel);
-  border: 1px solid var(--gb-border-panel);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
-}
-
-.playback-bar.playback--active {
-  border-color: color-mix(in srgb, var(--gb-tick-reference) 40%, var(--gb-border-panel));
-  box-shadow: 0 6px 16px rgba(var(--gb-needle-secondary-rgb), 0.15);
+  background: var(--chart-overlay-bg);
+  border: 1px solid var(--chart-overlay-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--chart-overlay-shadow);
 }
 
 .playback-timeline {
@@ -21,7 +16,7 @@
 .timeline-track {
   position: relative;
   height: 12px;
-  background: var(--gb-bg-panel);
+  background: var(--gb-bg-well);
   border-radius: 999px;
   cursor: pointer;
   overflow: hidden;
@@ -36,7 +31,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   height: 100%;
-  background: var(--gb-tick-reference);
+  background: var(--gb-needle-secondary);
   border-radius: 999px;
 }
 
@@ -97,18 +92,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  border: 1px solid var(--gb-border-panel);
-  background: var(--gb-bg-panel);
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gb-hairline);
+  background: none;
   color: var(--gb-text-value);
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
-}
-
-.control-btn:active {
-  transform: translateY(1px);
+  transition: border-color 140ms ease;
 }
 
 .control-btn:disabled {
@@ -117,12 +108,9 @@
 }
 
 .play-btn {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: var(--gb-fill-accent);
-  border-color: var(--gb-fill-accent);
-  color: var(--gb-text-on-fill);
+  background: var(--gb-text-value);
+  border-color: var(--gb-text-value);
+  color: var(--gb-bg-canvas);
 }
 
 .play-btn:disabled {
@@ -133,11 +121,11 @@
 
 .speed-select {
   min-width: 80px;
-  height: 36px;
+  height: 44px;
   padding: 0 0.5rem;
-  border-radius: 8px;
-  border: 1px solid var(--gb-border-panel);
-  background: var(--gb-bg-bezel);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--gb-hairline);
+  background: var(--gb-bg-canvas);
   color: var(--gb-text-value);
   font-family: var(--font-mono);
 }

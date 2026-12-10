@@ -2,141 +2,156 @@
   display: block;
 }
 
-/* ── Container ────────────────────────────────────── */
 .alarm-banner {
   position: relative;
   z-index: var(--z-20, 20);
-  overflow: hidden;
-  transition: max-height 300ms cubic-bezier(0.4, 0, 0.2, 1),
-              opacity 300ms ease;
 }
 
-.alarm-banner--empty {
-  max-height: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.alarm-banner--has-alarms {
-  max-height: 52px;
-  opacity: 1;
-}
-
-/* ── Inner strip (severity-coloured) ─────────────── */
-.alarm-banner__inner {
+.bar {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: 0 var(--space-4);
-  height: 44px;
+  gap: var(--space-4);
+  min-height: 56px;
+  padding-right: var(--space-3);
+  border-bottom: 1px solid var(--gb-hairline);
+  background: var(--gb-surface);
 }
 
-.alarm-banner__inner[data-severity="emergency"] {
-  background: var(--gb-alarm-emergency-bg);
-  border-bottom: 2px solid var(--gb-alarm-emergency-border);
-  animation: gb-alarm-beat 0.8s ease-in-out infinite;
-}
-
-.alarm-banner__inner[data-severity="critical"] {
-  background: var(--gb-alarm-critical-bg);
-  border-bottom: 2px solid var(--gb-alarm-critical-border);
-  animation: gb-alarm-beat 1.2s ease-in-out infinite;
-}
-
-.alarm-banner__inner[data-severity="warning"] {
-  background: var(--gb-alarm-warning-bg);
-  border-bottom: 1px solid var(--gb-alarm-warning-border);
-}
-
-/* ── Icon ─────────────────────────────────────────── */
-.alarm-banner__icon {
-  font-size: 1rem;
-  flex-shrink: 0;
+/* Severity block: the only saturated colour in the bar. */
+.severity {
   display: inline-flex;
   align-items: center;
-  color: var(--gb-text-value);
+  align-self: stretch;
+  gap: var(--space-2);
+  min-width: 132px;
+  padding: 0 var(--space-4);
+  background: var(--gb-text-muted);
+  color: var(--gb-bg-canvas);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
-/* ── Message ──────────────────────────────────────── */
-.alarm-banner__message {
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 0.8125rem;
+.bar[data-tone='alarm'] {
+  background: linear-gradient(var(--gb-alarm-emergency-bg), var(--gb-alarm-emergency-bg)), var(--gb-surface);
+  border-bottom-color: var(--gb-alarm-emergency-border);
+}
+
+.bar[data-tone='alarm'] .severity {
+  background: var(--gb-alarm-emergency-border);
+}
+
+.bar[data-tone='warning'] {
+  background: linear-gradient(var(--gb-alarm-warning-bg), var(--gb-alarm-warning-bg)), var(--gb-surface);
+  border-bottom-color: var(--gb-data-warn);
+}
+
+.bar[data-tone='warning'] .severity {
+  background: var(--gb-data-warn);
+}
+
+/* Unacknowledged: the block inverts at 1 Hz, readable in both phases. */
+.bar.is-unacked[data-tone='alarm'] .severity {
+  animation: alarm-flash 1s steps(1, end) infinite;
+}
+
+@keyframes alarm-flash {
+  50% {
+    background: transparent;
+    color: var(--gb-alarm-emergency-border);
+  }
+}
+
+.message {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--gb-text-value);
-  flex: 1;
   white-space: nowrap;
-  overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* ── Count badge ─────────────────────────────────── */
-.alarm-banner__count {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.7rem;
-  color: var(--gb-text-muted);
+.meta {
+  display: flex;
+  gap: var(--space-3);
   flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--gb-text-unit);
 }
 
-/* ── Actions ──────────────────────────────────────── */
-.alarm-banner__actions {
+.actions {
   display: flex;
   gap: var(--space-2);
   flex-shrink: 0;
 }
 
-.alarm-banner__btn {
-  height: 28px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm, 4px);
-  font-family: 'Space Grotesk', sans-serif;
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-  border: 1px solid;
-  transition: all 150ms ease;
+.btn {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-}
-
-.alarm-banner__btn--ack {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--gb-hairline);
+  border-radius: var(--radius-md, 8px);
   background: transparent;
-  border-color: var(--gb-text-muted);
-  color: var(--gb-text-muted);
-}
-
-.alarm-banner__btn--ack:hover {
-  border-color: var(--gb-text-value);
   color: var(--gb-text-value);
-}
-
-.alarm-banner__btn--view {
-  background: transparent;
-  border-color: var(--gb-alarm-info-border);
-  color: var(--gb-alarm-info-border);
+  font-family: var(--font-family);
+  font-size: 0.875rem;
+  font-weight: 600;
   text-decoration: none;
+  cursor: pointer;
+  transition: border-color 140ms ease;
 }
 
-.alarm-banner__btn--view:hover {
-  background: var(--gb-alarm-info-bg);
+.btn:hover {
+  border-color: var(--gb-text-unit);
 }
 
-/* ── Animation ────────────────────────────────────── */
-@keyframes gb-alarm-beat {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.72; }
+.btn:focus-visible {
+  outline: 2px solid var(--gb-needle-secondary);
+  outline-offset: 2px;
 }
 
-/* ── Responsive ───────────────────────────────────── */
-@media (max-width: 600px) {
-  .alarm-banner__inner {
-    padding: 0 var(--space-3);
-    gap: var(--space-2);
+.btn--primary {
+  border-color: var(--gb-text-value);
+  background: var(--gb-text-value);
+  color: var(--gb-bg-canvas);
+}
+
+@media (max-width: 720px) {
+  .bar {
+    gap: var(--space-3);
   }
 
-  .alarm-banner__count {
+  .severity {
+    min-width: 0;
+    padding: 0 var(--space-3);
+  }
+
+  .severity-label,
+  .meta {
     display: none;
+  }
+
+  /* The message must stay whole on a phone: it wraps, and the bell above already links to the list. */
+  .message {
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  .is-unacked .btn:not(.btn--primary) {
+    display: none;
+  }
+
+  .btn {
+    padding: 0 var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar.is-unacked[data-tone='alarm'] .severity {
+    animation: none;
   }
 }

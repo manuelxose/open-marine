@@ -18,13 +18,15 @@ import { SystemPanelComponent } from './components/panels/system-panel/system-pa
 import { EnginePanelComponent } from './components/panels/engine-panel/engine-panel.component';
 import { DashboardEnvironmentPanelComponent } from './components/panels/environment-panel/environment-panel.component';
 import { MeteoWidgetComponent } from '../instruments/widgets/meteo-widget/meteo-widget.component';
+import { PanelCardComponent } from '../../shared/components/panel-card/panel-card.component';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
-import { InstrumentTileComponent } from './components/instrument-tile/instrument-tile.component';
+import { InstrumentTileComponent } from '../instruments/components/instrument-tile/instrument-tile.component';
 import { WidgetLibraryComponent } from './components/widget-library/widget-library.component';
 import { AutopilotCompassComponent } from '../autopilot/components/autopilot-compass/autopilot-compass.component';
 import { getInstrumentById, type InstrumentDefinition } from '../instruments/data/instrument-catalog';
 import type { LibraryItem } from './data/widget-library';
 import type { DashboardMetricVm } from './types/dashboard-vm';
+import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 
 interface DashboardWidgetCardVm {
   config: WidgetConfig;
@@ -47,9 +49,11 @@ interface DashboardWidgetCardVm {
     EnginePanelComponent,
     DashboardEnvironmentPanelComponent,
     MeteoWidgetComponent,
+    PanelCardComponent,
     InstrumentTileComponent,
     WidgetLibraryComponent,
     AutopilotCompassComponent,
+    TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.page.html',

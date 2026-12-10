@@ -1,5 +1,5 @@
 import {
-  detailedErrorMessage,
+  errorMessage,
   formatValue,
   groupForPath,
   isNotFoundError,
@@ -18,17 +18,18 @@ describe('simulation facade helpers', () => {
     expect(unitForPath('steering.rudderAngle')).toBe('rad');
     expect(unitForPath('navigation.speedOverGround')).toBe('m/s');
     expect(unitForPath('foo')).toBe('');
-    expect(groupForPath('electrical.batteries.voltage')).toBe('Energía');
-    expect(groupForPath('unknown.path')).toBe('Sistema');
+    expect(groupForPath('electrical.batteries.voltage')).toBe('electrical');
+    expect(groupForPath('elec.voltage')).toBe('electrical');
+    expect(groupForPath('unknown.path')).toBe('system');
   });
 
   it('turns API failures into actionable messages', () => {
-    expect(detailedErrorMessage({ status: 409 })).toContain('ejecucion activa');
-    expect(detailedErrorMessage(new Error('scenario-not-found'))).toContain(
-      'escenario ya no existe',
+    expect(errorMessage({ status: 409 })[0]).toContain('Another run is active');
+    expect(errorMessage(new Error('scenario-not-found'))[0]).toContain(
+      'no longer in the simulator',
     );
     expect(isNotFoundError({ status: 404 })).toBe(true);
     expect(isNotFoundError(new Error('x'))).toBe(false);
-    expect(detailedErrorMessage({ status: 0 })).toContain('npm run bench');
+    expect(errorMessage({ status: 0 })[0]).toContain('npm run bench');
   });
 });

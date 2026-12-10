@@ -1,112 +1,63 @@
-<div
-  class="apc"
-  [class.apc--engaged]="isEngaged()"
-  [class.apc--fault]="isFault()"
-  [class.apc--expanded]="expanded()"
->
-  <!-- Collapsed pill / header -->
+<div class="apc" [class.apc--fault]="isFault()">
   <button
+    type="button"
     class="apc__pill"
     (click)="expanded.set(!expanded())"
     [attr.aria-expanded]="expanded()"
-    aria-label="Toggle autopilot control"
+    [attr.aria-label]="'Toggle autopilot control' | translate"
   >
-    <span class="apc__dot"></span>
-    <span class="apc__state">{{ stateLabel() }}</span>
+    <span class="mfd-status" [attr.data-tone]="isFault() ? 'alert' : isEngaged() ? 'ok' : null">{{ 'Pilot' | translate }}</span>
+    <span class="apc__state">{{ stateLabel() | translate }}</span>
     @if (isEngaged()) {
-      <span class="apc__target">
-        {{ targetValue() | degrees }}<span class="apc__unit">{{ targetUnit() }}</span>
-      </span>
+      <span class="apc__target">{{ targetValue() | degrees }}{{ targetUnit() }}</span>
     }
-    <span class="apc__chev">{{ expanded() ? '▾' : '▸' }}</span>
+    <app-icon [name]="expanded() ? 'chevron-up' : 'chevron-down'" [size]="16" />
   </button>
 
   @if (expanded()) {
-    <div class="apc__body">
-      @if (isFault()) {
-        <div class="apc__fault">⛔ {{ fault() | uppercase }}</div>
-      }
-      <!-- Primary action -->
-      <button
-        class="apc__engage"
-        [class.apc__engage--on]="isEngaged()"
-        [class.apc__engage--fault]="isFault()"
-        (click)="onPrimary()"
-      >
-        {{ primaryLabel() }}
-      </button>
-      <!-- Mode tabs -->
-      @if (!isFault()) {
-        <div class="apc__modes" role="tablist">
-          <button role="tab" [class.active]="state() === 'auto'" (click)="facade.engageAuto()">
-            AUTO
-          </button>
-          <button role="tab" [class.active]="state() === 'wind'" (click)="facade.engageWind()">
-            WIND
-          </button>
-          <button
-            role="tab"
-            [class.active]="state() === 'route'"
-            (click)="facade.engageTrack()"
-          >
-            TRACK
-          </button>
-        </div>
-      }
-      <!-- Dodge -->
-      @if (state() === 'auto' || state() === 'wind') {
-        <div class="apc__dodge">
-          <button (click)="facade.adjustTarget(-10)">⟲ 10</button>
-          <button (click)="facade.adjustTarget(-1)">⟲ 1</button>
-          <button (click)="facade.adjustTarget(1)">1 ⟳</button>
-          <button (click)="facade.adjustTarget(10)">10 ⟳</button>
-        </div>
-      }
-      <!-- Rudder bar -->
-      @if (isEngaged()) {
-        <div class="apc__rudder">
-          <span class="apc__rlabel">RUD</span>
-          <div class="apc__rtrack">
-            <div class="apc__rcenter"></div>
-            <div
-              class="apc__rfill"
-              [style.left.%]="rudderFillLeft()"
-              [style.width.%]="rudderFillWidth()"
-            ></div>
-          </div>
-          <span class="apc__rval"
-            >{{
-              rudderActualDeg() !== null ? (rudderActualDeg() | number: '1.0-0') : '--'
-            }}°</span
-          >
-        </div>
-      }
-      <!-- Route leg (TRACK) -->
-      @if (state() === 'route' && routeLen()) {
-        <div class="apc__leg">
-          @if (routeComplete()) {
-            <span class="apc__leg-done">ROUTE COMPLETE</span>
-          } @else {
-            <span class="apc__leg-k">LEG</span>
-            <span class="apc__leg-v">{{ routeLeg() }}/{{ routeLen() }}</span>
-          }
-        </div>
-      }
-      <!-- Telemetry -->
-      <div class="apc__tele">
-        <div class="apc__cell">
-          <span class="k">AMP</span>
-          <span class="v">{{
-            current() !== undefined ? (current() | number: '1.1-1') : '--'
-          }}</span>
-        </div>
-        <div class="apc__cell">
-          <span class="k">VOLT</span>
-          <span class="v" [class.warn]="lowBattery()">{{
-            voltage() !== undefined ? (voltage() | number: '1.1-1') : '--'
-          }}</span>
-        </div>
+    @if (isFault()) {
+      <p class="apc__fault" role="alert">{{ 'autopilot.fault.title' | translate }}: {{ fault() }}</p>
+    } @else {
+      <div class="apc__keys" role="group" [attr.aria-label]="'autopilot.console.status' | translate">
+        <button type="button" [attr.aria-pressed]="state() === 'auto'" (click)="facade.engageAuto()">{{ 'autopilot.console.modes.auto' | translate }}</button>
+        <button type="button" [attr.aria-pressed]="state() === 'wind'" (click)="facade.engageWind()">{{ 'autopilot.console.modes.wind' | translate }}</button>
+        <button type="button" [attr.aria-pressed]="state() === 'route'" (click)="facade.engageTrack()">{{ 'autopilot.console.modes.route' | translate }}</button>
       </div>
-    </div>
+    }
+    @if (state() === 'auto' || state() === 'wind') {
+      <div class="apc__keys apc__keys--steps">
+        @for (step of steps; track step) {
+          <button type="button" (click)="facade.adjustTarget(step)">{{ step > 0 ? '+' : '−' }}{{ step > 0 ? step : -step }}°</button>
+        }
+      </div>
+    }
+    @if (isEngaged()) {
+      <div class="apc__rudder">
+        <span>{{ 'autopilot.console.rudder' | translate }}</span>
+        <div class="apc__rtrack">
+          <div class="apc__rfill" [style.left.%]="rudderFillLeft()" [style.width.%]="rudderFillWidth()"></div>
+        </div>
+        <strong>{{ rudderActualDeg() !== null ? (rudderActualDeg() | number: '1.0-0') : '--' }}°</strong>
+      </div>
+    }
+    <dl class="apc__tele">
+      @if (state() === 'route' && routeLen()) {
+        <div>
+          <dt>{{ 'autopilot.console.leg' | translate }}</dt>
+          <dd>{{ routeComplete() ? ('autopilot.console.route_complete' | translate) : routeLeg() + '/' + routeLen() }}</dd>
+        </div>
+      }
+      <div>
+        <dt>{{ 'autopilot.tele.motor' | translate }}</dt>
+        <dd>{{ current() !== undefined ? (current() | number: '1.1-1') : '--' }} A</dd>
+      </div>
+      <div>
+        <dt>{{ 'autopilot.tele.battery' | translate }}</dt>
+        <dd [class.is-low]="lowBattery()">{{ voltage() !== undefined ? (voltage() | number: '1.1-1') : '--' }} V</dd>
+      </div>
+    </dl>
+    <button type="button" class="mfd-btn apc__primary" [class.mfd-btn--primary]="!isEngaged()" (click)="onPrimary()">
+      {{ primaryLabel() | translate }}
+    </button>
   }
 </div>

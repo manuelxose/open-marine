@@ -15,7 +15,7 @@ export class GpxExportService {
   async exportWaypoints(): Promise<void> {
     const waypoints = await firstValueFrom(this.waypointService.waypoints$);
     const gpx = this.buildGpx(waypoints, []);
-    this.download(gpx, 'open-marine-waypoints.gpx');
+    this.download(gpx, 'marea-nav-waypoints.gpx');
   }
 
   /** Export a route (ordered waypoints) as a GPX file */
@@ -32,18 +32,18 @@ export class GpxExportService {
       .filter((w): w is MapWaypoint => w !== undefined);
 
     const gpx = this.buildGpx(waypoints, routeWaypoints);
-    this.download(gpx, 'open-marine-route.gpx');
+    this.download(gpx, 'marea-nav-route.gpx');
   }
 
   private buildGpx(waypoints: MapWaypoint[], routePoints: MapWaypoint[]): string {
     const now = new Date().toISOString();
     const lines: string[] = [
       '<?xml version="1.0" encoding="UTF-8"?>',
-      '<gpx version="1.1" creator="Open Marine" xmlns="http://www.topografix.com/GPX/1/1"',
+      '<gpx version="1.1" creator="MAREA NAV" xmlns="http://www.topografix.com/GPX/1/1"',
       '  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"',
       '  xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
       `  <metadata>`,
-      `    <name>Open Marine Export</name>`,
+      `    <name>MAREA NAV export</name>`,
       `    <time>${now}</time>`,
       `  </metadata>`,
     ];

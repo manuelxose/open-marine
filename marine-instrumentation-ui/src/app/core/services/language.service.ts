@@ -2,8 +2,10 @@ import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { en, Translations } from '../i18n/en';
 import { es } from '../i18n/es';
+import { esPhrases } from '../i18n/es-phrases';
 
 export type Language = 'en' | 'es';
+export type TranslateParams = Record<string, string | number | null | undefined>;
 
 @Injectable({
   providedIn: 'root',
@@ -26,7 +28,8 @@ export class LanguageService {
   setLanguage(lang: Language) {
     this.langSubject.next(lang);
     localStorage.setItem('omi-lang', lang);
-    
+    document.documentElement.lang = lang;
+
     switch (lang) {
       case 'es':
         this.translationsSubject.next(es);
@@ -40,19 +43,19 @@ export class LanguageService {
     return this.langSubject.value;
   }
 
-  // Helper to get nested value "safe"
-  translate(key: string): string {
-    const keys = key.split('.');
-    let current: any = this.translationsSubject.value;
-    
-    for (const k of keys) {
-      if (current && typeof current === 'object' && k in current) {
-        current = current[k];
-      } else {
-        return key; // Fallback to key if not found
-      }
+  /** `key` is a path into en.ts and es.ts, or an English phrase listed in es-phrases.ts. */
+  translate(key: string, params?: TranslateParams): string {
+    const text = this.lookup(key);
+    return params ? text.replace(/\{(\w+)\}/g, (match, name: string) => String(params[name] ?? match)) : text;
+  }
+
+  private lookup(key: string): string {
+    if (Object.hasOwn(esPhrases, key)) return this.getCurrentLanguage() === 'es' ? esPhrases[key]! : key;
+    let current: unknown = this.translationsSubject.value;
+    for (const part of key.split('.')) {
+      if (!current || typeof current !== 'object' || !Object.hasOwn(current, part)) return key;
+      current = (current as Record<string, unknown>)[part];
     }
-    
     return typeof current === 'string' ? current : key;
   }
 }

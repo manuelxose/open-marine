@@ -1,39 +1,11 @@
-:host { display: block; }
-.noaa { display: flex; flex-direction: column; gap: var(--space-2); color: var(--gb-text-value); }
-h4, p { margin: 0; }
-h4 { font-size: .86rem; }
-.noaa__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); }
-.noaa__head p, .noaa__empty, .noaa__name small { font-size: .7rem; color: var(--gb-text-muted); }
-button {
-  min-height: 44px;
-  flex: none;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--gb-border-panel);
-  border-radius: var(--radius-sm);
-  background: var(--gb-bg-glass);
-  color: var(--gb-text-value);
-  font: inherit;
-  cursor: pointer;
-}
-button:hover { border-color: var(--gb-border-active); background: var(--gb-bg-glass-active); }
-button:disabled { opacity: .45; cursor: not-allowed; }
-.noaa__list { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; max-height: 320px; overflow-y: auto; }
-.noaa__cell {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--gb-border-panel);
-  border-radius: var(--radius-md);
-  background: var(--gb-bg-glass);
-}
-.noaa__name { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: .74rem; }
-.noaa__name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.noaa__state, .noaa__job { font-size: .62rem; text-transform: uppercase; color: var(--gb-text-muted); }
+@use '../panel-controls';
+
+.noaa { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-top: 1px solid var(--gb-hairline); }
+.noaa__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+.noaa__head button { flex: none; }
+.noaa__list { max-height: 320px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.noaa__cell { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-height: 60px; border-top: 1px solid var(--gb-hairline); }
+.noaa__name { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: 0.875rem; }
+.noaa__state, .noaa__job { font-size: 0.8125rem; color: var(--gb-text-unit); }
 .noaa__state.is-update { color: var(--gb-data-warn); }
-.noaa__error { font-size: .7rem; color: var(--gb-alarm-emergency-border); }
-@media (max-width: 520px) {
-  .noaa__cell { grid-template-columns: 1fr auto; }
-  .noaa__state { grid-column: 1; }
-}
+.noaa__error { font-size: 0.8125rem; color: var(--gb-data-stale); }

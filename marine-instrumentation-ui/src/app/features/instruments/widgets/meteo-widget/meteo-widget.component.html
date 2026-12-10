@@ -1,35 +1,28 @@
-<omi-gb-bezel class="marine-card" label="LIVE WEATHER" [quality]="weather() ? 'good' : loading() ? 'warn' : 'stale'">
   @if (weather(); as current) {
-    <section class="weather" role="region" [attr.aria-label]="current.conditionLabel + ' in ' + current.location">
+    <section class="weather" role="region" [attr.aria-label]="'{condition} in {place}' | translate: { condition: (current.conditionLabel | translate), place: (current.location | translate) }">
       @if (current.pinned) {
         <div class="weather__place">
           <span>{{ 'meteo.point.title' | translate }} · {{ coordinates(current.latitude, current.longitude) }}</span>
-          <button type="button" class="weather-retry" (click)="useBoatPosition()">{{ 'meteo.point.back_to_boat' | translate }}</button>
+          <button type="button" class="mfd-btn" (click)="useBoatPosition()">{{ 'meteo.point.back_to_boat' | translate }}</button>
         </div>
       }
       <header class="weather__hero">
-        <div class="weather-icon" [attr.data-condition]="current.condition" [attr.data-day]="current.isDay" aria-hidden="true">
-          <span class="weather-icon__sun"></span>
-          <span class="weather-icon__moon"></span>
-          <span class="weather-icon__cloud weather-icon__cloud--back"></span>
-          <span class="weather-icon__cloud weather-icon__cloud--front"></span>
-          <span class="weather-icon__rain"></span>
-        </div>
+        <app-icon class="weather__icon" [name]="weatherIcon(current.condition, current.isDay)" [size]="56" />
         <div class="weather__current">
           <div class="temperature">
             <span class="temperature__value">{{ current.temperature | number:'1.0-1' }}</span>
             <span class="temperature__unit">°C</span>
           </div>
-          <span class="condition">{{ current.conditionLabel }}</span>
-          <span class="feels-like">Feels like {{ current.apparentTemperature | number:'1.0-0' }} °C</span>
+          <span class="condition">{{ current.conditionLabel | translate }}</span>
+          <span class="feels-like">{{ 'Feels like {t} °C' | translate: { t: (current.apparentTemperature | number:'1.0-0') } }}</span>
         </div>
       </header>
 
       <div class="weather__metrics">
-        <div class="metric"><span class="metric__label">Humidity</span><span class="metric__value">{{ current.humidity | number:'1.0-0' }}<small>%</small></span></div>
-        <div class="metric"><span class="metric__label">Pressure</span><span class="metric__value">{{ current.pressure | number:'1.0-0' }}<small>hPa</small></span></div>
-        <div class="metric"><span class="metric__label">Wind / gust</span><span class="metric__value">{{ current.windSpeed | number:'1.0-1' }}<small>/ {{ current.windGust | number:'1.0-1' }} kn</small></span></div>
-        <div class="metric"><span class="metric__label">Clouds · wind</span><span class="metric__value">{{ current.cloudCover | number:'1.0-0' }}<small>% · {{ cardinal(current.windDirection) }}</small></span></div>
+        <div class="metric"><span class="metric__label">{{ 'Humidity' | translate }}</span><span class="metric__value">{{ current.humidity | number:'1.0-0' }}<small>%</small></span></div>
+        <div class="metric"><span class="metric__label">{{ 'Pressure' | translate }}</span><span class="metric__value">{{ current.pressure.toFixed(0) }}<small>hPa</small></span></div>
+        <div class="metric"><span class="metric__label">{{ 'Wind / gust' | translate }}</span><span class="metric__value">{{ current.windSpeed | number:'1.0-1' }}<small>/ {{ current.windGust | number:'1.0-1' }} kn</small></span></div>
+        <div class="metric"><span class="metric__label">{{ 'Clouds · wind' | translate }}</span><span class="metric__value">{{ current.cloudCover | number:'1.0-0' }}<small>% · {{ cardinal(current.windDirection) }}</small></span></div>
       </div>
 
       @if (sea(); as sea) {
@@ -56,12 +49,12 @@
           </div>
           <div class="metric">
             <span class="metric__label">{{ 'meteo.sea.source' | translate }}</span>
-            <span class="metric__value metric__value--source">{{ sea.source ?? '--' }}</span>
+            <span class="metric__value metric__value--source">{{ sea.source ? (sea.source | translate) : '--' }}</span>
           </div>
         </div>
       }
 
-      <nav class="day-selector scroll-strip" aria-label="Select forecast day">
+      <nav class="day-selector scroll-strip" [attr.aria-label]="'Select forecast day' | translate">
         @for (day of dailyForecast(); track day.date; let index = $index) {
           <button
             type="button"
@@ -70,8 +63,8 @@
             [attr.aria-pressed]="selectedDayIndex() === index"
             (click)="selectDay(index)"
           >
-            <span class="daily__day">{{ daySelectorLabel(index, day.date) }}</span>
-            <span class="daily__icon" aria-hidden="true">{{ day.condition === 'clear' ? '☀' : day.condition === 'partly-cloudy' ? '⛅' : day.condition === 'cloudy' ? '☁' : day.condition === 'storm' ? '⛈' : day.condition === 'snow' ? '❄' : '🌧' }}</span>
+            <span class="daily__day">{{ daySelectorLabel(index, day.date) | translate }}</span>
+            <app-icon [name]="weatherIcon(day.condition)" [size]="22" />
             <span class="daily__temps"><strong>{{ day.temperatureMax | number:'1.0-0' }}°</strong><small>{{ day.temperatureMin | number:'1.0-0' }}°</small></span>
           </button>
         }
@@ -79,36 +72,36 @@
 
       @if (selectedDay(); as day) {
         <div class="selected-day-summary">
-          <strong>{{ daySelectorLabel(selectedDayIndex(), day.date) }}</strong>
-          <span>{{ day.precipitationProbability }}% rain · wind up to {{ day.windSpeedMax | number:'1.0-0' }} kn</span>
+          <strong>{{ daySelectorLabel(selectedDayIndex(), day.date) | translate }}</strong>
+          <span>{{ '{rain}% rain · wind up to {wind} kn' | translate: { rain: day.precipitationProbability, wind: (day.windSpeedMax | number:'1.0-0') } }}</span>
         </div>
       }
 
       <div class="forecast-rail forecast-rail--hours">
-        <button class="scroll-btn scroll-btn--left" type="button" (click)="scrollStrip(hourlyStrip, -1)" aria-label="Previous forecast hours">&lsaquo;</button>
-        <div #hourlyStrip class="hourly scroll-strip" aria-label="Hourly forecast for selected day" tabindex="0" (wheel)="scrollStripWithWheel($event, hourlyStrip)">
+        <button class="scroll-btn scroll-btn--left" type="button" (click)="scrollStrip(hourlyStrip, -1)" [attr.aria-label]="'Previous forecast hours' | translate"><app-icon name="chevron-left" [size]="18" /></button>
+        <div #hourlyStrip class="hourly scroll-strip" [attr.aria-label]="'Hourly forecast for selected day' | translate" tabindex="0" (wheel)="scrollStripWithWheel($event, hourlyStrip)">
           @for (hour of forecast(); track hour.time) {
             <div class="hourly__item">
               <span class="hourly__time">{{ hourLabel(hour.time) }}</span>
-              <span class="hourly__icon" [attr.data-condition]="hour.condition" aria-hidden="true">{{ !hour.isDay && hour.condition === 'clear' ? '🌙' : !hour.isDay && hour.condition === 'partly-cloudy' ? '☾' : hour.condition === 'clear' ? '☀' : hour.condition === 'partly-cloudy' ? '⛅' : hour.condition === 'cloudy' ? '☁' : hour.condition === 'storm' ? '⛈' : hour.condition === 'snow' ? '❄' : '🌧' }}</span>
+              <app-icon [name]="weatherIcon(hour.condition, hour.isDay)" [size]="20" />
               <strong>{{ hour.temperature | number:'1.0-0' }}°</strong>
               <small>{{ hour.precipitationProbability }}%</small>
             </div>
           }
         </div>
-        <button class="scroll-btn scroll-btn--right" type="button" (click)="scrollStrip(hourlyStrip, 1)" aria-label="Next forecast hours">&rsaquo;</button>
+        <button class="scroll-btn scroll-btn--right" type="button" (click)="scrollStrip(hourlyStrip, 1)" [attr.aria-label]="'Next forecast hours' | translate"><app-icon name="chevron-right" [size]="18" /></button>
       </div>
 
       <div class="weather__charts">
         <div class="mini-chart">
-          <div class="mini-chart__head"><span>Temperature</span><span>{{ selectedDayIndex() === 0 ? 'Today' : dayLabel(selectedDay()!.date) }}</span></div>
-          <app-shared-sparkline [data]="temperatureHistory()" [width]="220" [height]="42" stroke="var(--gb-data-warn)" mode="scope" />
+          <div class="mini-chart__head"><span>{{ 'Temperature' | translate }}</span><span>{{ selectedDayIndex() === 0 ? ('Today' | translate) : dayLabel(selectedDay()!.date) }}</span></div>
+          <app-shared-sparkline [data]="temperatureHistory()" [width]="220" [height]="42" stroke="var(--gb-needle-secondary)" mode="scope" />
         </div>
         <div class="mini-chart">
           <div class="mini-chart__head">
-            <span>Pressure</span>
-            <span class="trend" [class.trend--up]="pressureTrend() > 0" [class.trend--down]="pressureTrend() < 0">
-              {{ pressureTrend() > 0 ? '↗' : pressureTrend() < 0 ? '↘' : '→' }} {{ pressureTrend() | number:'1.0-1' }} hPa
+            <span>{{ 'Pressure' | translate }}</span>
+            <span>
+              {{ pressureTrend() > 0 ? '+' : '' }}{{ pressureTrend() | number:'1.0-1' }} hPa
             </span>
           </div>
           <app-shared-sparkline [data]="pressureHistory()" [width]="220" [height]="42" stroke="var(--gb-needle-secondary)" mode="scope" />
@@ -116,20 +109,20 @@
       </div>
 
       <footer class="weather__status">
-        <span>{{ current.location }} · {{ current.pinned ? coordinates(current.latitude, current.longitude) : current.usingGps ? 'GPS' : 'fallback' }}</span>
+        <span>{{ current.location | translate }} · {{ current.pinned ? coordinates(current.latitude, current.longitude) : current.usingGps ? 'GPS' : ('default' | translate) }}</span>
         <span class="live-dot" [class.live-dot--stale]="result()?.state === 'stale'"></span>
-        <span>{{ result()?.state }} · {{ ageLabel() }}</span>
-        <button type="button" class="weather-retry" (click)="retry()">Retry</button>
+        <span>{{ result()?.state | translate }} · {{ ageLabel() | translate }}</span>
+        <button type="button" class="mfd-btn" (click)="retry()">{{ 'Refresh' | translate }}</button>
       </footer>
     </section>
   } @else {
     <section class="weather weather--empty">
-      <div class="empty-icon">{{ loading() ? '◌' : '⚠' }}</div>
-      <strong>{{ loading() ? 'Loading weather…' : 'Weather service unavailable' }}</strong>
-      <span>{{ loading() ? 'Locating vessel or using Vigo' : 'No forecast or reusable cache is available' }}</span>
+      <app-icon class="empty-icon" name="barometer" [size]="24" />
+      <strong>{{ loading() ? ('Loading weather…' | translate) : ('Weather service unavailable' | translate) }}</strong>
+      <span>{{ loading() ? ('Locating vessel or using Vigo' | translate) : ('No forecast or reusable cache is available' | translate) }}</span>
       @if (!loading()) {
-        <button type="button" class="weather-retry" (click)="retry()">Retry</button>
+        <button type="button" class="mfd-btn" (click)="retry()">{{ 'Retry' | translate }}</button>
       }
     </section>
   }
-</omi-gb-bezel>
+

@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { AppModalComponent } from '../../../../shared/components/app-modal/app-modal.component';
 import { AutopilotFacadeService } from '../../autopilot.facade';
 import { AutopilotTuning } from '../../../../data-access/signalk/autopilot/signalk-autopilot.service';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 
 const DEFAULT_TUNING: AutopilotTuning = {
   kp: 1.2,
@@ -40,7 +41,7 @@ interface Field {
 @Component({
   selector: 'app-autopilot-calibration',
   standalone: true,
-  imports: [FormsModule, AppModalComponent],
+  imports: [FormsModule, AppModalComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './autopilot-calibration.component.html',
   styleUrl: './autopilot-calibration.component.scss',

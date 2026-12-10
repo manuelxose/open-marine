@@ -1,708 +1,329 @@
-<div class="bench-page">
-  <header class="bench-header">
-    <div>
-      <span class="eyebrow">OMI SIMULATION LAB</span>
-      <h1>{{ 'simulation.title' | translate }}</h1>
-      <p>{{ 'simulation.subtitle' | translate }}</p>
-    </div>
+<ng-template #runResult let-run>
+  <ol class="steps">
+    @for (step of run.steps; track step.id) {
+      <li class="step" [attr.data-status]="step.status">
+        <span class="step__label">{{ step.label | translate }}</span>
+        <span class="step__state">{{ step.detail ?? statusLabel(step.status) }}</span>
+      </li>
+    }
+  </ol>
+  @if (run.assertions.length) {
+    <h3 class="mfd-section">{{ 'simulation.execution.checks' | translate }}</h3>
+    <ul class="mfd-rows">
+      @for (assertion of run.assertions; track assertion.id) {
+        <li class="line">
+          <span class="line__state" [attr.data-status]="assertion.passed ? 'passed' : 'failed'">{{ statusLabel(assertion.passed ? 'passed' : 'failed') }}</span>
+          <span class="line__text">{{ assertion.label | translate }}</span>
+          <code>{{ assertion.actual | json }}</code>
+          <time>{{ eventTime(assertion.atSimulatedMs) }}</time>
+        </li>
+      }
+    </ul>
+  }
+</ng-template>
 
-    <div class="source-switch" role="group" aria-label="Signal source">
-      <button type="button" [class.active]="!facade.activeRun()" (click)="facade.disconnectRun()">
-        <span class="status-dot" [class.status-dot--live]="!facade.activeRun()"></span>
-        {{ 'simulation.source.standby' | translate }}
-      </button>
-      <button
-        type="button"
-        [class.active]="facade.activeRun()"
-        (click)="facade.setTab('execution')"
-      >
-        <span class="status-dot" [class.status-dot--live]="facade.api.online()"></span>
-        {{ 'simulation.source.running' | translate }}
-      </button>
-    </div>
+<div class="mfd-page">
+  <header class="mfd-bar">
+    <h1 class="mfd-title">{{ 'simulation.title' | translate }}</h1>
+    <p class="mfd-status" role="status" [attr.data-tone]="!facade.api.online() ? 'alert' : facade.activeRun()?.status === 'running' ? 'ok' : null">
+      {{ facade.api.online() ? statusLabel(facade.activeRun()?.status ?? 'idle') : ('simulation.offline' | translate) }}
+    </p>
+    <span class="mfd-spacer"></span>
+    @if (facade.activeRun() && !facade.canAbortActiveRun()) {
+      <button class="mfd-btn mfd-btn--quiet" type="button" (click)="facade.disconnectRun()">{{ 'simulation.close_run' | translate }}</button>
+    }
+    @if (facade.canAbortActiveRun()) {
+      <button class="mfd-btn mfd-btn--danger" type="button" (click)="facade.abortActiveRun()">{{ 'simulation.actions.abort' | translate }}</button>
+    }
   </header>
 
-  @if (facade.error()) {
-    <div class="notice notice--warning">
-      <span>{{ facade.error() }}</span>
-      <button type="button" (click)="facade.initialize()">
-        {{ 'simulation.actions.retry' | translate }}
-      </button>
+  @if (facade.error(); as error) {
+    <div class="notice" role="alert">
+      <span>{{ error }}</span>
+      <button class="mfd-btn" type="button" (click)="facade.initialize()">{{ 'simulation.actions.retry' | translate }}</button>
     </div>
   }
 
-  <nav class="bench-tabs" aria-label="Simulation views">
+  <nav class="mfd-tabs" [attr.aria-label]="'Simulation views' | translate">
     @for (tab of tabs; track tab.id) {
-      <button
-        type="button"
-        [class.active]="facade.activeTab() === tab.id"
-        (click)="facade.setTab(tab.id)"
-      >
+      <button class="mfd-tab" type="button" [attr.aria-pressed]="facade.activeTab() === tab.id" (click)="facade.setTab(tab.id)">
         {{ tab.labelKey | translate }}
       </button>
     }
   </nav>
 
-  <main class="bench-workspace">
-    @switch (facade.activeTab()) {
-      <!-- 1. ESCENARIOS -->
-      @case ('scenarios') {
-        <section class="scenario-layout">
-          <aside class="panel catalog-panel">
-            <div class="panel-toolbar">
+  @switch (facade.activeTab()) {
+    @case ('scenarios') {
+      <div class="split">
+        <aside class="side" [attr.aria-label]="'simulation.scenarios.catalog' | translate">
+          @for (scenario of facade.scenarios(); track scenario.id) {
+            <button class="pick" type="button" [attr.aria-current]="facade.selectedScenarioId() === scenario.id ? 'true' : null" (click)="facade.selectScenario(scenario.id)">
+              <span class="pick__name">{{ scenario.name | translate }}</span>
+              <span class="pick__meta">{{ modeLabelKey(scenario) | translate }}</span>
+            </button>
+          } @empty {
+            <p class="mfd-note pad">{{ 'simulation.scenarios.empty' | translate }}</p>
+          }
+        </aside>
+
+        <div class="main">
+          @if (facade.selectedScenario(); as scenario) {
+            <header class="scenario">
               <div>
-                <span class="panel-kicker">{{ 'simulation.scenarios.catalog' | translate }}</span>
-                <strong>{{ facade.scenarios().length }} SCENARIOS</strong>
+                <h2>{{ scenario.name | translate }}</h2>
+                <p class="mfd-note">{{ scenarioDescription(scenario) | translate }}</p>
+                <p class="mfd-note">
+                  {{ (scenario.mode === 'closed-loop' ? 'simulation.scenarios.mode_closed_loop_hint' : 'simulation.scenarios.mode_data_hint') | translate }}
+                </p>
               </div>
-            </div>
-            <div class="catalog-list">
-              @for (scenario of facade.scenarios(); track scenario.id) {
-                <button
-                  type="button"
-                  [class.active]="facade.selectedScenarioId() === scenario.id"
-                  [class.preset]="scenario.isPreset"
-                  (click)="facade.selectScenario(scenario.id)"
-                >
-                  <span class="catalog-copy">
-                    <strong>{{ scenario.name }}</strong>
-                    <span class="catalog-description">{{ scenarioCatalogSummary(scenario) }}</span>
-                    <small>{{ scenario.category | uppercase }} · v{{ scenario.version }}</small>
-                  </span>
-                  <span class="catalog-badges">
-                    <span
-                      class="mode-badge"
-                      [class.mode-badge--closed-loop]="scenario.mode === 'closed-loop'"
-                      [title]="(scenario.mode === 'closed-loop' ? 'simulation.scenarios.mode_closed_loop_hint' : 'simulation.scenarios.mode_data_hint') | translate"
-                    >
-                      {{ (scenario.mode === 'closed-loop' ? 'simulation.scenarios.mode_closed_loop' : 'simulation.scenarios.mode_data') | translate }}
-                    </span>
-                    @if (scenario.isPreset) {
-                      <span class="preset-badge">PRESET</span>
-                    }
-                  </span>
-                </button>
-              } @empty {
-                <div class="empty-message">{{ 'simulation.scenarios.empty' | translate }}</div>
-              }
-            </div>
-          </aside>
+              <button class="mfd-btn mfd-btn--primary" type="button" [disabled]="facade.busy() || facade.activeRun()?.status === 'running'" (click)="facade.startSelectedScenario()">
+                {{ 'simulation.actions.arm_run' | translate }}
+              </button>
+            </header>
 
-          <div class="scenario-main">
-            @if (facade.selectedScenario(); as scenario) {
-              <section class="panel scenario-config">
-                <div class="scenario-title">
-                  <div>
-                    <span class="panel-kicker">SCENARIO {{ scenario.version }}</span>
-                    <h2>{{ scenario.name }}</h2>
-                    <p>{{ scenarioDescription(scenario) }}</p>
-                  </div>
-                  <span class="category-badge">{{ scenario.category | uppercase }}</span>
-                  <span
-                    class="mode-badge"
-                    [class.mode-badge--closed-loop]="scenario.mode === 'closed-loop'"
-                    [title]="(scenario.mode === 'closed-loop' ? 'simulation.scenarios.mode_closed_loop_hint' : 'simulation.scenarios.mode_data_hint') | translate"
-                  >
-                    {{ (scenario.mode === 'closed-loop' ? 'simulation.scenarios.mode_closed_loop' : 'simulation.scenarios.mode_data') | translate }}
-                  </span>
-                </div>
-
-                @if (scenario.expectation; as expectation) {
-                  <div class="timeline-panel scenario-expectation">
-                    <span class="panel-kicker">QUÉ PRUEBA ESTE ESCENARIO</span>
-                    <div class="expectation-grid">
-                      <div>
-                        <small>OBJETIVO</small>
-                        <strong>{{ expectation.objective | uppercase }}</strong>
-                      </div>
-                      <div>
-                        <small>CONDICIONES</small>
-                        <span>{{ expectation.summary }}</span>
-                      </div>
-                      <div>
-                        <small>MAPA</small>
-                        <span>{{ expectation.expectedMapBehavior }}</span>
-                      </div>
-                      <div>
-                        <small>PILOTO</small>
-                        <span>{{ expectation.expectedAutopilotBehavior }}</span>
-                      </div>
-                    </div>
-                  </div>
-                }
-
-                @if (scenario.parameters && scenario.parameters.length > 0) {
-                  <div class="parameter-grid">
-                    @for (param of scenario.parameters; track param.id) {
-                      <label>
-                        <span>{{ param.label }}</span>
-                        @if (param.type === 'number') {
-                          <div class="input-with-unit">
-                            <input
-                              type="number"
-                              [min]="param.min ?? null"
-                              [max]="param.max ?? null"
-                              [step]="param.step ?? 1"
-                              [ngModel]="facade.parameters()[param.id] ?? param.defaultValue"
-                              (ngModelChange)="setNumericParameter(param.id, $event)"
-                            />
-                            <small>{{ param.unit ?? '' }}</small>
-                          </div>
-                        } @else if (param.type === 'boolean') {
-                          <input
-                            type="checkbox"
-                            [ngModel]="facade.parameters()[param.id] ?? param.defaultValue"
-                            (ngModelChange)="facade.setParameter(param.id, $event)"
-                          />
-                        } @else {
-                          <select
-                            [ngModel]="facade.parameters()[param.id] ?? param.defaultValue"
-                            (ngModelChange)="facade.setParameter(param.id, $event)"
-                          >
-                            @for (opt of param.options ?? []; track opt.value) {
-                              <option [value]="opt.value">{{ opt.label }}</option>
-                            }
-                          </select>
-                        }
-                      </label>
-                    }
-                  </div>
-                }
-
-                @if (scenario.timeline.length > 0) {
-                  <div class="timeline-panel">
-                    <span class="panel-kicker">{{
-                      'simulation.scenarios.timeline' | translate
-                    }}</span>
-                    <div class="timeline-list">
-                      @for (action of scenario.timeline; track action.id) {
-                        <div class="timeline-item">
-                          <time>{{ (action.atSimulatedMs / 1000).toFixed(1) }}s</time>
-                          <span class="timeline-type">{{ action.type | uppercase }}</span>
-                          <span>{{ action.channelId ?? action.label ?? '' }}</span>
-                          <code>{{ action.value | json }}</code>
-                        </div>
-                      }
-                    </div>
-                  </div>
-                }
-
-                <div class="preflight">
-                  <span><i class="ok"></i> PORTS 3100 / 3991 / 4100 ISOLATED</span>
-                  <span><i class="ok"></i> PHYSICAL GPIO DISABLED</span>
-                  <span
-                    ><i [class.ok]="facade.api.online()" [class.bad]="!facade.api.online()"></i>
-                    ORCHESTRATOR</span
-                  >
-                </div>
-
-                @if (true) {
-                  <div class="wind-generator panel">
-                    <span class="panel-kicker">GENERADOR DE VIENTO ALEATORIO</span>
-                    <div class="parameter-grid">
-                      <label>
-                        <span>Base Wind Speed</span>
-                        <div class="input-with-unit">
-                          <input
-                            type="number"
-                            [(ngModel)]="windForm.baseWindSpeedKt"
-                            min="0"
-                            max="50"
-                            step="1"
-                          />
-                          <small>kt</small>
-                        </div>
-                      </label>
-                      <label>
-                        <span>Base Wind Direction</span>
-                        <div class="input-with-unit">
-                          <input
-                            type="number"
-                            [(ngModel)]="windForm.baseWindDirDeg"
-                            min="0"
-                            max="360"
-                            step="1"
-                          />
-                          <small>deg</small>
-                        </div>
-                      </label>
-                      <label>
-                        <span>Gust Probability</span>
-                        <div class="input-with-unit">
-                          <input
-                            type="number"
-                            [(ngModel)]="windForm.gustProbability"
-                            min="0"
-                            max="1"
-                            step="0.05"
-                          />
-                          <small></small>
-                        </div>
-                      </label>
-                      <label>
-                        <span>Gust Max Delta</span>
-                        <div class="input-with-unit">
-                          <input
-                            type="number"
-                            [(ngModel)]="windForm.gustMaxDeltaKt"
-                            min="0"
-                            max="20"
-                            step="0.5"
-                          />
-                          <small>kt</small>
-                        </div>
-                      </label>
-                      <label>
-                        <span>Duration</span>
-                        <div class="input-with-unit">
-                          <input
-                            type="number"
-                            [(ngModel)]="windForm.durationMs"
-                            min="30000"
-                            max="3600000"
-                            step="60000"
-                          />
-                          <small>ms</small>
-                        </div>
-                      </label>
-                      <label>
-                        <span>Seed</span>
-                        <div class="input-with-unit">
-                          <input
-                            type="number"
-                            [(ngModel)]="windForm.seed"
-                            min="1"
-                            max="9999"
-                            step="1"
-                          />
-                          <small></small>
-                        </div>
-                      </label>
-                    </div>
-                    <button
-                      type="button"
-                      class="run-button"
-                      [disabled]="facade.busy()"
-                      (click)="generateWindScenario()"
-                    >
-                      GENERAR ESCENARIO DE VIENTO
-                    </button>
-                  </div>
-                }
-
-                <div class="scenario-actions">
-                  <button
-                    type="button"
-                    class="run-button"
-                    [disabled]="facade.busy() || facade.activeRun()?.status === 'running'"
-                    (click)="facade.startSelectedScenario()"
-                  >
-                    {{ 'simulation.actions.arm_run' | translate }}
-                  </button>
-                  <button
-                    type="button"
-                    class="abort-button"
-                    [disabled]="!facade.canAbortActiveRun()"
-                    (click)="facade.abortActiveRun()"
-                  >
-                    {{ 'simulation.actions.abort' | translate }}
-                  </button>
-                </div>
-              </section>
+            @if (scenario.expectation; as expectation) {
+              <dl class="facts">
+                <div><dt>{{ 'simulation.scenarios.objective' | translate }}</dt><dd>{{ expectation.objective | translate }}</dd></div>
+                <div><dt>{{ 'simulation.scenarios.conditions' | translate }}</dt><dd>{{ expectation.summary | translate }}</dd></div>
+                <div><dt>{{ 'simulation.scenarios.on_chart' | translate }}</dt><dd>{{ expectation.expectedMapBehavior | translate }}</dd></div>
+                <div><dt>{{ 'simulation.scenarios.on_pilot' | translate }}</dt><dd>{{ expectation.expectedAutopilotBehavior | translate }}</dd></div>
+              </dl>
             }
 
-            <section class="panel run-panel">
-              <div class="panel-toolbar">
-                <div>
-                  <span class="panel-kicker">{{
-                    'simulation.execution.active_run' | translate
-                  }}</span>
-                  <strong>{{ facade.activeRun()?.id ?? 'NO ACTIVE RUN' }}</strong>
-                </div>
-                <span class="run-status" [attr.data-status]="facade.activeRun()?.status ?? 'idle'">
-                  {{ statusLabel(facade.activeRun()?.status ?? 'idle') }}
-                </span>
-              </div>
-
-              <div class="step-timeline">
-                @for (step of facade.activeRun()?.steps ?? []; track step.id) {
-                  <div class="step" [attr.data-status]="step.status">
-                    <span class="step-marker"></span>
-                    <div>
-                      <strong>{{ step.label }}</strong>
-                      <small>{{ step.detail ?? step.status }}</small>
-                    </div>
-                  </div>
-                } @empty {
-                  <div class="empty-message">{{ 'simulation.execution.no_run' | translate }}</div>
+            @if (scenario.parameters.length) {
+              <h3 class="mfd-section">{{ 'simulation.scenarios.parameters' | translate }}</h3>
+              <div class="fields">
+                @for (param of scenario.parameters; track param.id) {
+                  <label class="mfd-label">
+                    <span>{{ param.label | translate }}{{ param.unit ? ' (' + (param.unit | translate) + ')' : '' }}</span>
+                    @if (param.type === 'number') {
+                      <input class="mfd-field" type="number" [min]="param.min ?? null" [max]="param.max ?? null" [step]="param.step ?? 1"
+                        [ngModel]="facade.parameters()[param.id] ?? param.defaultValue" (ngModelChange)="setNumericParameter(param.id, $event)" />
+                    } @else if (param.type === 'boolean') {
+                      <input class="check" type="checkbox" [ngModel]="facade.parameters()[param.id] ?? param.defaultValue" (ngModelChange)="facade.setParameter(param.id, $event)" />
+                    } @else {
+                      <select class="mfd-field" [ngModel]="facade.parameters()[param.id] ?? param.defaultValue" (ngModelChange)="facade.setParameter(param.id, $event)">
+                        @for (opt of param.options ?? []; track opt.value) {
+                          <option [value]="opt.value">{{ opt.label | translate }}</option>
+                        }
+                      </select>
+                    }
+                  </label>
                 }
               </div>
-
-              <div class="assertions">
-                @for (assertion of facade.activeRun()?.assertions ?? []; track assertion.id) {
-                  <div [class.pass]="assertion.passed" [class.fail]="!assertion.passed">
-                    <span>{{ assertion.passed ? 'PASS' : 'FAIL' }}</span>
-                    <strong>{{ assertion.label }}</strong>
-                    <code>{{ assertion.actual | json }}</code>
-                    <time>{{ eventTime(assertion.atSimulatedMs) }}</time>
-                  </div>
-                }
-              </div>
-            </section>
-          </div>
-        </section>
-      }
-
-      <!-- 2. EJECUCIÓN -->
-      @case ('execution') {
-        <section class="execution-layout">
-          <div class="panel execution-panel">
-            <div class="panel-toolbar">
-              <div>
-                <span class="panel-kicker">{{ 'simulation.execution.title' | translate }}</span>
-                <strong>
-                  {{ facade.activeRun()?.id ?? ('simulation.execution.no_run' | translate) }}
-                </strong>
-              </div>
-              <span class="run-status" [attr.data-status]="facade.activeRun()?.status ?? 'idle'">
-                {{ statusLabel(facade.activeRun()?.status ?? 'idle') }}
-              </span>
-            </div>
+            }
 
             @if (facade.activeRun(); as run) {
-              <div class="execution-metrics">
-                <div class="metric">
-                  <span class="metric-label">{{
-                    'simulation.execution.simulated_time' | translate
-                  }}</span>
-                  <span class="metric-value">{{ (run.simulatedTimeMs / 1000).toFixed(1) }} s</span>
-                </div>
-                <div class="metric">
-                  <span class="metric-label">{{ 'simulation.execution.speed' | translate }}</span>
-                  <span class="metric-value">{{ run.speed }}x</span>
-                </div>
-                <div class="metric">
-                  <span class="metric-label">{{ 'simulation.execution.seed' | translate }}</span>
-                  <span class="metric-value">{{ run.seed }}</span>
-                </div>
-                <div class="metric">
-                  <span class="metric-label">{{ 'simulation.execution.mode' | translate }}</span>
-                  <span class="metric-value">{{ run.mode | uppercase }}</span>
-                </div>
-              </div>
-
-              <div class="step-timeline">
-                @for (step of run.steps; track step.id) {
-                  <div class="step" [attr.data-status]="step.status">
-                    <span class="step-marker"></span>
-                    <div>
-                      <strong>{{ step.label }}</strong>
-                      <small>{{ step.detail ?? step.status }}</small>
-                    </div>
-                  </div>
-                }
-              </div>
-
-              <div class="assertions">
-                @for (assertion of run.assertions; track assertion.id) {
-                  <div [class.pass]="assertion.passed" [class.fail]="!assertion.passed">
-                    <span>{{ assertion.passed ? 'PASS' : 'FAIL' }}</span>
-                    <strong>{{ assertion.label }}</strong>
-                    <code>{{ assertion.actual | json }}</code>
-                    <time>{{ eventTime(assertion.atSimulatedMs) }}</time>
-                  </div>
-                }
-              </div>
-
-              <div class="event-log">
-                <span class="panel-kicker">{{ 'simulation.execution.events' | translate }}</span>
-                <div class="event-list">
-                  @for (event of facade.events().slice(-50); track event.id) {
-                    <div class="event-line" [attr.data-kind]="event.kind">
-                      <time>{{ eventTime(event.atSimulatedMs) }}</time>
-                      <span class="event-kind">{{ event.kind | uppercase }}</span>
-                      <span>{{ event.message }}</span>
-                      @if (event.channelId) {
-                        <code>{{ event.channelId }} = {{ event.value | json }}</code>
-                      }
-                    </div>
-                  } @empty {
-                    <div class="empty-message">
-                      {{ 'simulation.execution.no_events' | translate }}
-                    </div>
-                  }
-                </div>
-              </div>
-
-              <div class="execution-controls">
-                <button
-                  type="button"
-                  class="abort-button"
-                  [disabled]="!facade.canAbortActiveRun()"
-                  (click)="facade.abortActiveRun()"
-                >
-                  {{ 'simulation.actions.abort' | translate }}
-                </button>
-              </div>
-            } @else {
-              <div class="empty-message">{{ 'simulation.execution.no_run' | translate }}</div>
-            }
-          </div>
-        </section>
-      }
-
-      <!-- 3. GRÁFICAS -->
-      @case ('charts') {
-        <section class="charts-layout">
-          <aside class="panel channel-panel">
-            <div class="panel-toolbar">
-              <div>
-                <span class="panel-kicker">{{ 'simulation.charts.channels' | translate }}</span>
-                <strong>{{ selectedCount() }} / 12</strong>
-              </div>
-              <div class="channel-toolbar-actions">
-                <button type="button" (click)="resetChannels()">DEFAULT</button>
-                <button type="button" (click)="togglePause()">
-                  {{ facade.paused() ? 'RESUME' : 'FREEZE' }}
-                </button>
-              </div>
-            </div>
-            <div class="channel-groups">
-              @for (group of channelGroups(); track group.id) {
-                <details class="channel-group" [open]="true">
-                  <summary>
-                    <span>{{ group.label }}</span>
-                    <button
-                      type="button"
-                      class="group-toggle"
-                      (click)="
-                        selectGroup(group); $event.preventDefault(); $event.stopPropagation()
-                      "
-                    >
-                      TOGGLE
-                    </button>
-                  </summary>
-                  <div class="channel-list">
-                    @for (channel of group.channels; track channel.id) {
-                      @let snapshot = facade.channelForId(channel.id);
-                      <label class="channel-item">
-                        <input
-                          type="checkbox"
-                          [checked]="isSelected(channel.id)"
-                          (change)="toggleChannel(channel.id)"
-                        />
-                        <span
-                          class="channel-color"
-                          [attr.data-quality]="snapshot?.quality ?? 'unknown'"
-                        ></span>
-                        <span>
-                          <strong>{{ channel.label }}</strong>
-                          <small>{{ channel.id }} · {{ channel.canonicalUnit }}</small>
-                        </span>
-                        <code>{{ formatValue(snapshot?.value) }}</code>
-                      </label>
-                    }
-                  </div>
-                </details>
-              } @empty {
-                <div class="empty-message">{{ 'simulation.charts.no_channels' | translate }}</div>
-              }
-            </div>
-          </aside>
-
-          <div class="charts-stack">
-            <div class="scope-toolbar">
-              <div>
-                <span class="panel-kicker">{{
-                  viewMode() === 'scope' ? 'Osciloscopio' : 'Gráficas'
-                }}</span>
-                <strong>{{ facade.paused() ? 'FREEZE' : 'LIVE' }}</strong>
-              </div>
-              <div class="view-mode-toggle" role="group" aria-label="View mode">
-                <button
-                  type="button"
-                  [class.active]="viewMode() === 'scope'"
-                  (click)="setViewMode('scope')"
-                >
-                  SCOPE
-                </button>
-                <button
-                  type="button"
-                  [class.active]="viewMode() === 'chart'"
-                  (click)="setViewMode('chart')"
-                >
-                  CHART
-                </button>
-              </div>
-              <div class="timebase-control" role="group" aria-label="Timebase">
-                @for (option of timebaseOptions; track option.value) {
-                  <button
-                    type="button"
-                    [class.active]="selectedTimebase() === option.value"
-                    (click)="setTimebase(option.value)"
-                  >
-                    {{ option.label }}
-                  </button>
-                }
-              </div>
-            </div>
-
-            <!-- OSCILLOSCOPE MODE -->
-            @if (viewMode() === 'scope') {
-              @if (scopeTraces().length > 0) {
-                <div class="panel scope-panel">
-                  <omi-oscilloscope
-                    [traces]="scopeTraces()"
-                    label="SIMULATION SIGNALS"
-                    [timebase]="selectedTimebase() === 'all' ? 120000 : +selectedTimebase()"
-                    [paused]="facade.paused()"
-                  ></omi-oscilloscope>
-                </div>
-              } @else {
-                <div class="panel chart-panel">
-                  <div class="chart-container empty-message">
-                    {{
-                      facade.selectedChannelIds().length === 0
-                        ? 'Selecciona canales para visualizar'
-                        : 'Esperando datos de la simulación...'
-                    }}
-                  </div>
-                </div>
+              @if (run.scenarioId === scenario.id) {
+                <h3 class="mfd-section">{{ 'simulation.execution.active_run' | translate }}: {{ statusLabel(run.status) }}</h3>
+                <ng-container [ngTemplateOutlet]="runResult" [ngTemplateOutletContext]="{ $implicit: run }" />
               }
             }
 
-            <!-- CHART MODE (uPlot) -->
-            @if (viewMode() === 'chart') {
-              @for (group of chartGroups(); track group.key) {
-                <div class="panel chart-panel">
-                  <div class="panel-toolbar">
-                    <div>
-                      <span class="panel-kicker">{{ group.label }}</span>
-                      <strong>{{ group.key }}</strong>
-                    </div>
-                  </div>
-                  <div class="chart-container">
-                    <app-uplot-chart [data]="group.data" [config]="group.config"> </app-uplot-chart>
-                  </div>
-                </div>
-              } @empty {
-                <div class="panel chart-panel">
-                  <div class="chart-container empty-message">
-                    {{
-                      facade.selectedChannelIds().length === 0
-                        ? 'Selecciona canales para visualizar'
-                        : 'Esperando datos de la simulación...'
-                    }}
-                  </div>
-                </div>
-              }
-            }
-          </div>
-        </section>
-      }
-
-      <!-- 4. DATOS -->
-      @case ('data') {
-        <section class="panel data-panel">
-          <div class="data-toolbar">
-            <input
-              type="search"
-              [placeholder]="'simulation.data.search_placeholder' | translate"
-              [ngModel]="facade.filterText()"
-              (ngModelChange)="facade.setFilter($event)"
-            />
-            <div class="data-stats">
-              <span>{{ facade.rows().length }} CHANNELS</span>
-              <span>{{ facade.activeRun()?.mode ?? 'standby' | uppercase }}</span>
-            </div>
-          </div>
-          <div class="table-container">
-            <table>
-              <thead>
-                <tr>
-                  <th>{{ 'simulation.data.table.group' | translate }}</th>
-                  <th>{{ 'simulation.data.table.channel' | translate }}</th>
-                  <th>{{ 'simulation.data.table.value' | translate }}</th>
-                  <th>{{ 'simulation.data.table.unit' | translate }}</th>
-                  <th>{{ 'simulation.data.table.quality' | translate }}</th>
-                  <th>{{ 'simulation.data.table.age' | translate }}</th>
-                  <th>{{ 'simulation.data.table.source' | translate }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of facade.rows(); track row.channelId) {
-                  <tr>
-                    <td>
-                      <span class="group-chip">{{ row.group }}</span>
-                    </td>
-                    <td class="path-cell" [title]="row.channelId">{{ row.channelId }}</td>
-                    <td class="value-cell" [title]="row.formattedValue">
-                      {{ row.formattedValue }}
-                    </td>
-                    <td>{{ row.unit || '—' }}</td>
-                    <td>
-                      <span class="quality" [attr.data-quality]="row.quality">{{
-                        row.quality | uppercase
-                      }}</span>
-                    </td>
-                    <!-- bench samples carry quality, not age -->
-                    <td [class]="row.ageClass">
-                      {{ row.mapped ? '—' : (row.ageSeconds | number: '1.1-1') + ' s' }}
-                    </td>
-                    <td>{{ row.source }}</td>
-                  </tr>
-                } @empty {
-                  <tr>
-                    <td colspan="7" class="empty-message">
-                      {{ 'simulation.data.empty' | translate }}
-                    </td>
-                  </tr>
+            @if (scenario.timeline.length > 0) {
+              <h3 class="mfd-section">{{ 'simulation.scenarios.timeline' | translate }}</h3>
+              <ul class="mfd-rows">
+                @for (action of scenario.timeline; track action.id) {
+                  <li class="line">
+                    <time>{{ eventTime(action.atSimulatedMs) }}</time>
+                    <span class="line__state">{{ action.type | translate }}</span>
+                    <span class="line__text">{{ action.label ?? action.channelId ?? '' | translate }}</span>
+                    <code>{{ action.value | json }}</code>
+                  </li>
                 }
-              </tbody>
-            </table>
-          </div>
-        </section>
-      }
-
-      <!-- 5. HISTORIAL -->
-      @case ('history') {
-        <section class="panel history-panel">
-          <div class="panel-toolbar">
-            <div>
-              <span class="panel-kicker">{{ 'simulation.history.title' | translate }}</span>
-              <strong>{{ facade.runHistory().length }} RUNS</strong>
-            </div>
-            <button
-              type="button"
-              class="danger-toolbar-button"
-              [disabled]="facade.busy() || facade.runHistory().length === 0 || facade.activeRun()?.status === 'running'"
-              (click)="clearRunHistory()"
-            >
-              {{ 'simulation.history.clear' | translate }}
-            </button>
-          </div>
-          <div class="history-list">
-            @for (run of facade.runHistory(); track run.id) {
-              <article>
-                <span class="run-status" [attr.data-status]="run.status">{{
-                  run.status | uppercase
-                }}</span>
-                <div>
-                  <strong>{{ run.scenarioId }}</strong>
-                  <code>{{ run.id }}</code>
-                </div>
-                <time>{{ run.startedAtUtc | date: 'medium' }}</time>
-                <div class="report-actions">
-                  <a [href]="facade.reportUrl(run.id, 'json')" target="_blank">JSON</a>
-                  <a [href]="facade.reportUrl(run.id, 'csv')" target="_blank">CSV</a>
-                  <a [href]="facade.reportUrl(run.id, 'html')" target="_blank">HTML</a>
-                </div>
-              </article>
-            } @empty {
-              <div class="empty-message">{{ 'simulation.history.empty' | translate }}</div>
+              </ul>
             }
-          </div>
-        </section>
-      }
+          }
+
+          <details class="generator">
+            <summary>{{ 'simulation.wind.title' | translate }}</summary>
+            <div class="fields">
+              @for (field of windFields; track field.key) {
+                <label class="mfd-label">
+                  {{ 'simulation.wind.' + field.key | translate }}
+                  <input class="mfd-field" type="number" [(ngModel)]="windForm[field.key]" [min]="field.min" [max]="field.max" [step]="field.step" />
+                </label>
+              }
+            </div>
+            <div class="pad">
+              <button class="mfd-btn" type="button" [disabled]="facade.busy()" (click)="generateWindScenario()">{{ 'simulation.wind.generate' | translate }}</button>
+            </div>
+          </details>
+        </div>
+      </div>
     }
-  </main>
+
+    @case ('execution') {
+      <div class="mfd-scroll">
+        @if (facade.activeRun(); as run) {
+          <div class="mfd-cells">
+            <div class="mfd-cell">
+              <span class="mfd-cell__label">{{ 'simulation.execution.simulated_time' | translate }} <span class="mfd-cell__unit">s</span></span>
+              <span class="mfd-cell__figure">{{ (run.simulatedTimeMs / 1000).toFixed(1) }}</span>
+            </div>
+            <div class="mfd-cell">
+              <span class="mfd-cell__label">{{ 'simulation.execution.speed' | translate }} <span class="mfd-cell__unit">x</span></span>
+              <span class="mfd-cell__figure">{{ run.speed }}</span>
+            </div>
+            <div class="mfd-cell">
+              <span class="mfd-cell__label">{{ 'simulation.execution.seed' | translate }}</span>
+              <span class="mfd-cell__figure">{{ run.seed }}</span>
+            </div>
+            <div class="mfd-cell">
+              <span class="mfd-cell__label">{{ 'simulation.execution.mode' | translate }}</span>
+              <span class="mode">{{ modeLabelKey(run) | translate }}</span>
+            </div>
+          </div>
+          <h3 class="mfd-section">{{ run.scenarioId }}</h3>
+          <ng-container [ngTemplateOutlet]="runResult" [ngTemplateOutletContext]="{ $implicit: run }" />
+          <h3 class="mfd-section">{{ 'simulation.execution.events' | translate }}</h3>
+          <ul class="mfd-rows">
+            @for (event of facade.events().slice(-50); track event.id) {
+              <li class="line">
+                <time>{{ eventTime(event.atSimulatedMs) }}</time>
+                <span class="line__state">{{ event.kind | translate }}</span>
+                <span class="line__text">{{ event.message | translate }}</span>
+                @if (event.channelId) {
+                  <code>{{ event.channelId }} = {{ event.value | json }}</code>
+                }
+              </li>
+            } @empty {
+              <li class="line">{{ 'simulation.execution.no_events' | translate }}</li>
+            }
+          </ul>
+        } @else {
+          <div class="mfd-empty">
+            <h2>{{ 'simulation.execution.no_run' | translate }}</h2>
+            <button class="mfd-btn" type="button" (click)="facade.setTab('scenarios')">{{ 'simulation.tabs.scenarios' | translate }}</button>
+          </div>
+        }
+      </div>
+    }
+
+    @case ('charts') {
+      <div class="split">
+        <aside class="side">
+          <div class="tools">
+            <span class="mfd-note">{{ selectedCount() }} / 12</span>
+            <span class="mfd-spacer"></span>
+            <button class="mfd-btn mfd-btn--quiet" type="button" (click)="resetChannels()">{{ 'simulation.charts.defaults' | translate }}</button>
+          </div>
+          @for (group of channelGroups(); track group.id) {
+            <details class="group" open>
+              <summary>
+                <span>{{ 'simulation.groups.' + group.id | translate }}</span>
+                <button class="mfd-btn mfd-btn--quiet" type="button" (click)="selectGroup(group); $event.preventDefault(); $event.stopPropagation()">
+                  {{ 'simulation.charts.toggle_group' | translate }}
+                </button>
+              </summary>
+              @for (channel of group.channels; track channel.id) {
+                @let snapshot = facade.channelForId(channel.id);
+                <label class="channel">
+                  <input class="check" type="checkbox" [checked]="isSelected(channel.id)" (change)="toggleChannel(channel.id)" />
+                  <span class="channel__name">{{ channel.label | translate }}</span>
+                  <code [attr.data-quality]="snapshot?.quality ?? 'unknown'">{{ formatValue(snapshot?.value) }} {{ channel.canonicalUnit }}</code>
+                </label>
+              }
+            </details>
+          } @empty {
+            <p class="mfd-note pad">{{ 'simulation.charts.no_channels' | translate }}</p>
+          }
+        </aside>
+
+        <div class="main">
+          <div class="tools tools--bar">
+            <div class="mfd-actions" role="group" [attr.aria-label]="'simulation.charts.title' | translate">
+              <button class="mfd-btn" type="button" [attr.aria-pressed]="viewMode() === 'scope'" (click)="setViewMode('scope')">{{ 'simulation.charts.scope' | translate }}</button>
+              <button class="mfd-btn" type="button" [attr.aria-pressed]="viewMode() === 'chart'" (click)="setViewMode('chart')">{{ 'simulation.charts.by_unit' | translate }}</button>
+            </div>
+            <span class="mfd-spacer"></span>
+            <div class="mfd-actions" role="group" [attr.aria-label]="'simulation.charts.window' | translate">
+              @for (option of timebaseOptions; track option.value) {
+                <button class="mfd-btn" type="button" [attr.aria-pressed]="selectedTimebase() === option.value" (click)="setTimebase(option.value)">
+                  {{ option.value === 'all' ? ('simulation.charts.all' | translate) : option.label }}
+                </button>
+              }
+            </div>
+            <button class="mfd-btn" type="button" (click)="togglePause()">{{ (facade.paused() ? 'simulation.charts.resume' : 'simulation.charts.freeze') | translate }}</button>
+          </div>
+
+          @if (viewMode() === 'scope' && scopeTraces().length > 0) {
+            <omi-oscilloscope class="scope" [label]="'simulation.charts.scope' | translate" [traces]="scopeTraces()" [glowIntensity]="0"
+              [timebase]="selectedTimebase() === 'all' ? 120000 : +selectedTimebase()" [paused]="facade.paused()" />
+          } @else if (viewMode() === 'chart' && chartGroups().length > 0) {
+            @for (group of chartGroups(); track group.key) {
+              <section class="chart">
+                <h3 class="mfd-section">{{ group.labelKey | translate }} <span class="mfd-note">{{ group.key }}</span></h3>
+                <app-uplot-chart class="chart__plot" [data]="group.data" [config]="group.config" />
+              </section>
+            }
+          } @else {
+            <div class="mfd-empty">
+              <h2>{{ (facade.selectedChannelIds().length === 0 ? 'simulation.charts.select_channels' : 'simulation.charts.waiting') | translate }}</h2>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @case ('data') {
+      <div class="tools tools--bar">
+        <input class="mfd-field search" type="search" [placeholder]="'simulation.data.search_placeholder' | translate" [attr.aria-label]="'simulation.data.search_placeholder' | translate"
+          [ngModel]="facade.filterText()" (ngModelChange)="facade.setFilter($event)" />
+        <span class="mfd-note">{{ facade.rows().length }} {{ 'simulation.data.channels' | translate }}</span>
+      </div>
+      <div class="mfd-scroll">
+        <table>
+          <thead>
+            <tr>
+              @for (column of columns; track column) {
+                <th scope="col">{{ 'simulation.data.table.' + column | translate }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of facade.rows(); track row.channelId) {
+              <tr>
+                <td>{{ 'simulation.groups.' + row.group | translate }}</td>
+                <td class="mono" [title]="row.channelId">{{ row.channelId }}</td>
+                <td class="mono value" [title]="row.formattedValue">{{ row.formattedValue }}</td>
+                <td>{{ row.unit || '-' }}</td>
+                <td [attr.data-quality]="row.quality">{{ row.quality | translate }}</td>
+                <!-- bench samples carry quality, not age -->
+                <td [class]="row.ageClass">{{ row.mapped ? '-' : (row.ageSeconds | number: '1.1-1') + ' s' }}</td>
+                <td>{{ row.source }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7">{{ 'simulation.data.empty' | translate }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @case ('history') {
+      <div class="tools tools--bar">
+        <span class="mfd-note">{{ facade.runHistory().length }} {{ 'simulation.history.runs' | translate }}</span>
+        <span class="mfd-spacer"></span>
+        <button class="mfd-btn mfd-btn--danger" type="button" [disabled]="facade.busy() || facade.runHistory().length === 0 || facade.activeRun()?.status === 'running'" (click)="clearRunHistory()">
+          {{ 'simulation.history.clear' | translate }}
+        </button>
+      </div>
+      <div class="mfd-scroll">
+        <ul class="mfd-rows">
+          @for (run of facade.runHistory(); track run.id) {
+            <li class="mfd-row history">
+              <span class="line__state" [attr.data-status]="run.status">{{ statusLabel(run.status) }}</span>
+              <span class="mfd-row__main">{{ run.scenarioId }} <span class="mfd-row__meta">{{ run.startedAtUtc | date: 'd MMM y, HH:mm:ss' : undefined : ('locale' | translate) }}</span></span>
+              <a class="mfd-btn" [href]="facade.reportUrl(run.id, 'html')" target="_blank" rel="noopener">{{ 'simulation.history.report' | translate }}</a>
+              <a class="mfd-btn mfd-btn--quiet" [href]="facade.reportUrl(run.id, 'csv')" target="_blank" rel="noopener">CSV</a>
+              <a class="mfd-btn mfd-btn--quiet" [href]="facade.reportUrl(run.id, 'json')" target="_blank" rel="noopener">JSON</a>
+            </li>
+          } @empty {
+            <li class="mfd-row mfd-note">{{ 'simulation.history.empty' | translate }}</li>
+          }
+        </ul>
+      </div>
+    }
+  }
 </div>

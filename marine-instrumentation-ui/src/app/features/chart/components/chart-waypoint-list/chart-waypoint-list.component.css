@@ -1,250 +1,35 @@
-/* Chart Waypoint List — inside left panel */
+:host { display: block; }
 
-:host {
+.waypoint {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--gb-hairline);
+}
+
+.waypoint.is-active { box-shadow: inset 3px 0 0 var(--gb-text-value); }
+
+.waypoint__text { flex: 1; min-width: 0; }
+
+.waypoint__text input {
   display: block;
-  pointer-events: auto;
-  contain: content;
-}
-
-.waypoint-panel {
-  display: flex;
-  flex-direction: column;
   width: 100%;
-  overflow: hidden;
-}
-
-/* Header */
-.panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3);
-  cursor: pointer;
-  user-select: none;
-  border-bottom: 1px solid transparent;
-  transition: background var(--duration-fast) var(--ease-out);
-}
-
-.panel-header:hover {
-  background: color-mix(in srgb, var(--gb-bg-glass-active) 50%, transparent);
-}
-
-.panel-title-group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.panel-title {
-  font-family: var(--font-family);
-  font-weight: 700;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--gb-text-muted);
-}
-
-.panel-count {
-  background: color-mix(in srgb, var(--gb-bg-glass-active) 70%, transparent);
-  color: var(--gb-text-value);
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  min-width: 1.25rem;
-  text-align: center;
-}
-
-.panel-toggle {
-  background: transparent;
-  border: none;
-  color: var(--gb-text-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  width: 24px;
-  height: 24px;
-  min-height: 24px;
-  min-width: 24px;
-  border-radius: var(--radius-sm);
-  transition: transform var(--duration-fast) var(--ease-out),
-              color var(--duration-fast) var(--ease-out);
-}
-
-.panel-toggle.expanded {
-  transform: rotate(180deg);
-}
-
-/* Content Area */
-.panel-content {
-  border-top: 1px solid color-mix(in srgb, var(--gb-border-panel) 40%, transparent);
-  animation: slideDown var(--duration-fast) var(--ease-out);
-}
-
-@keyframes slideDown {
-  from { opacity: 0; transform: translateY(-5px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.waypoint-list {
-  max-height: 40vh;
-  overflow-y: auto;
-  padding: var(--space-2);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.waypoint-list::-webkit-scrollbar {
-  width: 4px;
-}
-
-.waypoint-list::-webkit-scrollbar-thumb {
-  background: var(--gb-border-active);
-  border-radius: var(--radius-sm);
-}
-
-/* Item Styling */
-.waypoint-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, var(--gb-border-panel) 40%, transparent);
-  background: transparent;
-  transition: border-color var(--duration-fast) var(--ease-out),
-              background var(--duration-fast) var(--ease-out);
-}
-
-.waypoint-item:hover {
-  border-color: color-mix(in srgb, var(--gb-border-panel) 70%, transparent);
-  background: color-mix(in srgb, var(--gb-bg-glass-active) 30%, transparent);
-}
-
-.waypoint-item.active {
-  border-color: color-mix(in srgb, var(--gb-needle-secondary) 50%, transparent);
-  background: color-mix(in srgb, var(--gb-needle-secondary) 8%, transparent);
-}
-
-.waypoint-main {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex: 1;
-  min-width: 0;
-}
-
-/* Item Buttons */
-.waypoint-select,
-.waypoint-navigate,
-.waypoint-delete {
-  background: transparent;
-  border: none;
-  padding: 4px;
-  border-radius: var(--radius-sm);
-  color: var(--gb-text-muted);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 28px;
-  min-width: 28px;
-  transition: all var(--duration-fast) var(--ease-out);
-}
-
-.waypoint-select:hover,
-.waypoint-navigate:hover,
-.waypoint-delete:hover {
-  background: color-mix(in srgb, var(--gb-bg-glass-active) 70%, transparent);
-  color: var(--gb-text-value);
-}
-
-.waypoint-navigate:hover {
-  color: var(--gb-needle-secondary);
-  background: color-mix(in srgb, var(--gb-needle-secondary) 10%, transparent);
-}
-
-.waypoint-delete:hover {
-  color: var(--gb-data-stale);
-  background: color-mix(in srgb, var(--gb-data-stale) 10%, transparent);
-}
-
-.waypoint-select.selected {
-  color: var(--gb-needle-secondary);
-}
-
-.waypoint-select.selected svg {
-  fill: currentColor;
-}
-
-/* Item Details */
-.waypoint-details {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-
-.waypoint-name {
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--gb-text-value);
-  font-family: inherit;
-  font-weight: 500;
-  font-size: 0.82rem;
   padding: 2px var(--space-1);
-  margin: 0 calc(-1 * var(--space-1));
+  border: 0;
   border-radius: var(--radius-sm);
-  width: 100%;
-  text-overflow: ellipsis;
-  transition: background var(--duration-fast) var(--ease-out),
-              border-color var(--duration-fast) var(--ease-out);
-}
-
-.waypoint-name:hover {
-  background: color-mix(in srgb, var(--gb-bg-glass-active) 60%, transparent);
-}
-
-.waypoint-name:focus {
-  background: color-mix(in srgb, var(--gb-bg-glass-active) 60%, transparent);
-  border-color: var(--gb-needle-secondary);
-}
-
-.waypoint-coords {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--gb-text-muted);
-  padding-left: var(--space-1);
-}
-
-/* Footer */
-.panel-footer {
-  padding: var(--space-3);
-  border-top: 1px solid color-mix(in srgb, var(--gb-border-panel) 40%, transparent);
-}
-
-.waypoint-clear {
-  width: 100%;
-  padding: var(--space-2);
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--gb-text-muted);
-  background: transparent;
-  border: 1px dashed color-mix(in srgb, var(--gb-border-panel) 60%, transparent);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: all var(--duration-fast) var(--ease-out);
-}
-
-.waypoint-clear:hover {
-  border-color: var(--gb-text-muted);
+  background: none;
   color: var(--gb-text-value);
-  background: color-mix(in srgb, var(--gb-bg-glass-active) 50%, transparent);
+  font-family: var(--font-family);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
 }
 
+.waypoint__text input:focus-visible { outline: 2px solid var(--gb-needle-secondary); }
+
+.waypoint__text span { padding-left: var(--space-1); }
+
+.empty { padding: var(--space-5); }
+
+.clear { margin: var(--space-3) var(--space-5) 0; }

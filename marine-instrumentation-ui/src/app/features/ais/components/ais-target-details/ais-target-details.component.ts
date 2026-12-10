@@ -12,7 +12,9 @@ import { BehaviorSubject } from 'rxjs';
 import { distinctUntilChanged, filter, shareReplay, switchMap } from 'rxjs/operators';
 import {
   AisTarget,
-  AisNavStatus,
+  aisNavStatusLabel,
+  formatAisSpeed,
+  formatTcpa,
   getAisTargetKind,
   isAisVessel,
   type AisTrackPoint,
@@ -26,7 +28,6 @@ import { LonFormatPipe } from '../../../../shared/pipes/lon-format.pipe';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 import {
   METERS_PER_NM,
-  metersPerSecondToKnots,
   normalizeDegrees,
   toDegrees,
 } from '../../../../core/calculations/navigation';
@@ -38,6 +39,7 @@ import {
   type EnrichmentResult,
   type EnrichmentStatus,
 } from '../../../../core/models/vessel-enrichment.models';
+import { LanguageService } from '../../../../core/services/language.service';
 
 @Component({
   selector: 'app-ais-target-details',
@@ -58,6 +60,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AisTargetDetailsComponent {
+  private readonly language = inject(LanguageService);
   private readonly aisStore = inject(AisStoreService);
   private readonly enrichmentService = inject(VesselEnrichmentService);
   private readonly targetSubject = new BehaviorSubject<AisTarget | null>(null);
@@ -90,19 +93,11 @@ export class AisTargetDetailsComponent {
       return 'Active AIS broadcast';
     }
 
-    if (this.target.state === undefined) {
-      return 'Unknown';
-    }
-    return AisNavStatus[this.target.state] ?? 'Unknown';
+    return aisNavStatusLabel(this.target.state);
   }
 
-  formatSog(sogMps: number | undefined): string {
-    if (typeof sogMps !== 'number' || !Number.isFinite(sogMps)) {
-      return '--';
-    }
-
-    return `${metersPerSecondToKnots(sogMps).toFixed(1)} kn`;
-  }
+  readonly formatSog = formatAisSpeed;
+  readonly tcpa = formatTcpa;
 
   get trackPointsCount(): number {
     return this.getTrackPoints().length;
@@ -192,10 +187,10 @@ export class AisTargetDetailsComponent {
     }
 
     const kind = getAisTargetKind(this.target);
-    if (kind === 'shore-station') return `AIS Station ${this.target.mmsi}`;
-    if (kind === 'navigation-aid') return `AIS Aid ${this.target.mmsi}`;
+    if (kind === 'shore-station') return this.language.translate('AIS Station {mmsi}', { mmsi: this.target.mmsi });
+    if (kind === 'navigation-aid') return this.language.translate('AIS Aid {mmsi}', { mmsi: this.target.mmsi });
     if (kind === 'sart') return `AIS SART ${this.target.mmsi}`;
-    return `Vessel ${this.target.mmsi}`;
+    return this.language.translate('Vessel {mmsi}', { mmsi: this.target.mmsi });
   }
 
   getTargetKindLabel(): string {
