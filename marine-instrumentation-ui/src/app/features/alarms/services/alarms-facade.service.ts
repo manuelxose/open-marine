@@ -497,7 +497,10 @@ export class AlarmsFacadeService implements OnDestroy {
         const hysteresisMs = settings.gpsLostHysteresisSeconds * 1000;
         const now = Date.now();
         const ageMs = timestamp ? now - timestamp : Number.POSITIVE_INFINITY;
-        const ageSeconds = Math.max(0, Math.round(ageMs / 1000));
+        const ageSeconds = timestamp ? Math.max(0, Math.round(ageMs / 1000)) : null;
+        const message = ageSeconds === null
+          ? this.language.translate('No GPS position received')
+          : this.language.translate('GPS lost for {seconds} s', { seconds: ageSeconds });
 
         const isLost = ageMs >= thresholdMs;
         const canClear = ageMs <= Math.max(0, thresholdMs - hysteresisMs);
@@ -508,7 +511,7 @@ export class AlarmsFacadeService implements OnDestroy {
             'gps-lost',
             'gps-lost',
             AlarmSeverity.Warning,
-            this.language.translate('GPS lost for {seconds} s', { seconds: ageSeconds }),
+            message,
             { ageSeconds, thresholdSeconds: settings.gpsLostSeconds }
           );
           return;
@@ -522,7 +525,7 @@ export class AlarmsFacadeService implements OnDestroy {
             'gps-lost',
             'gps-lost',
             AlarmSeverity.Warning,
-            this.language.translate('GPS lost for {seconds} s', { seconds: ageSeconds }),
+            message,
             { ageSeconds, thresholdSeconds: settings.gpsLostSeconds }
           );
         }

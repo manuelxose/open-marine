@@ -278,6 +278,7 @@ export const esPhrases: Record<string, string> = {
   'Low battery, {value} V': 'Batería baja, {value} V',
   'Collision risk, CPA {cpa} nm': 'Riesgo de abordaje, CPA {cpa} nm',
   'GPS lost for {seconds} s': 'GPS perdido desde hace {seconds} s',
+  'No GPS position received': 'No se recibe posición GPS',
   'Waiting for navigation data': 'Esperando datos de navegación',
   'ENC coverage unavailable': 'Sin cobertura ENC',
   'ENC hazard ahead': 'Peligro ENC por la proa',
