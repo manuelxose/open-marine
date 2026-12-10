@@ -24,7 +24,12 @@
   <app-active-course />
   @if (facade.pendingCount(); as pending) {
     <p class="pending" role="status">
-      {{ 'resources.pending' | translate }}: {{ pending }}
+      @if (pending > facade.refusedCount()) {
+        <span>{{ 'resources.pending' | translate }}: {{ pending - facade.refusedCount() }}</span>
+      }
+      @if (facade.refusedCount(); as refused) {
+        <span>{{ 'resources.refused' | translate }}: {{ refused }}</span>
+      }
       <button class="mfd-btn" type="button" (click)="facade.refresh()">{{ 'resources.retry' | translate }}</button>
     </p>
   }

@@ -15,6 +15,7 @@ import {
   startWith,
   switchMap,
   tap,
+  throwError,
   timeout,
 } from 'rxjs';
 import { PATHS } from '@omi/marine-data-contract';
@@ -22,8 +23,8 @@ import { APP_ENVIRONMENT, AppEnvironment } from '../../../core/config/app-enviro
 import { EnvironmentStateService } from '../../../core/services/environment-state.service';
 import { DatapointStoreService } from '../../../state/datapoints/datapoint-store.service';
 import { SignalKClientService } from '../signalk-client.service';
-import { SignalKResourcesService } from '../resources/signalk-resources.service';
-import type { SKPosition } from '../resources/resource.models';
+import { SignalKResourcesService, UnsentChangesError } from '../resources/signalk-resources.service';
+import type { ResourceType, SKPosition } from '../resources/resource.models';
 
 const REQUEST_TIMEOUT_MS = 8_000;
 
@@ -68,15 +69,19 @@ export class SignalKCourseService {
   );
 
   setDestination(waypointId: string): Observable<void> {
-    // The server resolves the href, so a waypoint made offline has to reach it first.
-    return this.resources.flush('waypoints').pipe(
-      concatMap(() => this.command('PUT', '/destination', { href: `/resources/waypoints/${waypointId}` })),
-    );
+    return this.follow('waypoints', waypointId, '/destination');
   }
 
   activateRoute(routeId: string): Observable<void> {
-    return this.resources.flush('routes').pipe(
-      concatMap(() => this.command('PUT', '/activeRoute', { href: `/resources/routes/${routeId}` })),
+    return this.follow('routes', routeId, '/activeRoute');
+  }
+
+  /** The server resolves the href with its own copy, so it must have this device's changes first. */
+  private follow(type: ResourceType, id: string, path: string): Observable<void> {
+    return this.resources.flush(type).pipe(
+      concatMap(() => this.resources.isPending(type, id)
+        ? throwError(() => new UnsentChangesError(`${type}/${id} has changes Signal K does not have`))
+        : this.command('PUT', path, { href: `/resources/${type}/${id}` })),
     );
   }
 

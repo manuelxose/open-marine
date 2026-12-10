@@ -85,11 +85,13 @@ export class RouteStoreService {
   public deleteRoute(id: string): void {
     const existing = this.getRoute(id);
     if (!existing) return;
-    const next = new Map(this._routes.value);
-    next.delete(id);
-    this._routes.next(next);
+    this.drop(id);
     this.skResources.deleteResource('routes', id).subscribe({
-      next: () => this.errors.offerUndo(existing.name ?? '', () => this.restore(existing)),
+      next: () => {
+        // Again: a list read before the deletion may have put it back.
+        this.drop(id);
+        this.errors.offerUndo(existing.name ?? '', () => this.restore(existing));
+      },
       error: (err) => {
         this.put(existing);
         this.errors.report('resources.error.delete', err);
@@ -106,6 +108,11 @@ export class RouteStoreService {
       next: () => this.put(route),
       error: (err) => this.errors.report('resources.error.save', err),
     });
+  }
+
+  private drop(id: string): void {
+    const next = new Map(this._routes.value);
+    if (next.delete(id)) this._routes.next(next);
   }
 
   private put(route: Route): void {

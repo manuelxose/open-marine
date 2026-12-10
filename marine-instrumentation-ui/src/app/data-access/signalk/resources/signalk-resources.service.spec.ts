@@ -1,8 +1,10 @@
+import { Injector, runInInjectionContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { APP_ENVIRONMENT, buildEnvironment } from '../../../core/config/app-environment.token';
 import { EnvironmentStateService } from '../../../core/services/environment-state.service';
+import { AppToastService } from '../../../shared/components/app-toast/app-toast.service';
 import { SignalKResourcesService, newResourceId } from './signalk-resources.service';
 
 const BASE = 'http://boat:3000/signalk/v2/api/resources';
@@ -93,6 +95,77 @@ describe('SignalKResourcesService', () => {
     expect(stored(CACHE)).toEqual({ [A]: { name: 'Old' } });
     expect(stored(PENDING)).toEqual({ [A]: 'put' });
     expect(service.pendingCount()).toBe(1);
+  });
+
+  it('does not let a queued deletion overtake its undo', () => {
+    localStorage.setItem(CACHE, JSON.stringify({ [A]: { name: 'A' } }));
+    localStorage.setItem(PENDING, JSON.stringify({ [A]: 'put', [B]: 'delete' }));
+    const service = setup();
+    service.flush('waypoints').subscribe();
+    service.setResource('waypoints', B, { name: 'Undone' }).subscribe();
+
+    const sent: string[] = [];
+    for (let open = http.match(() => true); open.length > 0; open = http.match(() => true)) {
+      for (const { request } of open) if (request.url.endsWith(B)) sent.push(request.method);
+      open.forEach((request) => request.flush({}));
+    }
+    expect(sent.at(-1)).toBe('PUT');
+    expect(stored(CACHE)).toHaveProperty(B);
+    expect(service.pendingCount()).toBe(0);
+  });
+
+  it('keeps what is saved while the list is being read', () => {
+    const service = setup();
+    const save = () => http.match(`${BASE}/waypoints/${A}`).forEach((request) => request.flush({}));
+    service.getResources('waypoints').subscribe();
+    const list = http.expectOne(`${BASE}/waypoints`);
+    service.setResource('waypoints', A, { name: 'New' }).subscribe();
+    save();
+    list.flush({});
+    save();
+    expect(stored(CACHE)).toEqual({ [A]: { name: 'New' } });
+  });
+
+  it('gives the turn to the next request when one is cancelled', () => {
+    const service = setup();
+    service.getResources('waypoints').subscribe();
+    const list = http.expectOne(`${BASE}/waypoints`);
+    service.setResource('waypoints', A, {}).subscribe().unsubscribe();
+    service.setResource('waypoints', B, {}).subscribe();
+    http.expectNone(`${BASE}/waypoints/${B}`);
+    list.flush({});
+    http.expectOne(`${BASE}/waypoints/${B}`).flush({});
+  });
+
+  it('keeps the changes queued by another tab', () => {
+    const tab1 = setup();
+    const tab2 = runInInjectionContext(TestBed.inject(Injector), () => new SignalKResourcesService());
+    tab1.setResource('waypoints', A, {}).subscribe();
+    offline(`${BASE}/waypoints/${A}`);
+    tab2.setResource('waypoints', B, {}).subscribe();
+    offline(`${BASE}/waypoints/${B}`);
+    expect(stored(PENDING)).toEqual({ [A]: 'put', [B]: 'put' });
+    tab2.ngOnDestroy();
+  });
+
+  it('tells the operator once when a queued change is refused, and again on request', () => {
+    localStorage.setItem(CACHE, JSON.stringify({ [A]: { name: 'Mine' } }));
+    localStorage.setItem(PENDING, JSON.stringify({ [A]: 'put' }));
+    const service = setup();
+    const toasts = TestBed.inject(AppToastService).toasts;
+    const refuse = () => {
+      service.flush('waypoints').subscribe();
+      http.expectOne(`${BASE}/waypoints/${A}`).flush({ message: 'Bad waypoint' }, { status: 400, statusText: 'Bad Request' });
+    };
+    refuse();
+    expect(toasts().map((toast) => toast.message)).toEqual([expect.stringContaining('Bad waypoint')]);
+    refuse();
+    expect(toasts()).toHaveLength(1);
+    expect(service.pendingCount()).toBe(1);
+    expect(service.refusedCount()).toBe(1);
+    service.forgetRefusals();
+    refuse();
+    expect(toasts()).toHaveLength(2);
   });
 
   it('follows the host found after boot', () => {
