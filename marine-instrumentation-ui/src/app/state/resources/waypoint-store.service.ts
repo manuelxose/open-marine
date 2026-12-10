@@ -66,6 +66,8 @@ export class WaypointStoreService {
     const updated = { ...existing, ...wp, id, timestamp: new Date().toISOString() };
     this.put(updated);
     this.skResources.setResource<SKWaypoint>('waypoints', id, this.payload(updated)).subscribe({
+      // Again: a list read before the save may have put the old one back.
+      next: () => this.put(updated),
       error: (err) => {
         this.put(existing);
         this.errors.report('resources.error.save', err);
@@ -76,11 +78,10 @@ export class WaypointStoreService {
   public deleteWaypoint(id: string, offerUndo = true): void {
     const existing = this.getWaypoint(id);
     if (!existing) return;
-    const next = new Map(this._waypoints.value);
-    next.delete(id);
-    this._waypoints.next(next);
+    this.drop(id);
     this.skResources.deleteResource('waypoints', id).subscribe({
       next: () => {
+        this.drop(id);
         if (offerUndo) this.errors.offerUndo(existing.name ?? '', () => this.restore(existing));
       },
       error: (err) => {
@@ -99,6 +100,11 @@ export class WaypointStoreService {
       next: () => this.put(waypoint),
       error: (err) => this.errors.report('resources.error.save', err),
     });
+  }
+
+  private drop(id: string): void {
+    const next = new Map(this._waypoints.value);
+    if (next.delete(id)) this._waypoints.next(next);
   }
 
   private put(waypoint: Waypoint): void {

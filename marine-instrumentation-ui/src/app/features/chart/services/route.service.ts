@@ -126,7 +126,7 @@ export class RouteService {
   appendWaypoint(lat: number, lon: number): void {
     this.waypointService.createWaypoint(lat, lon).subscribe({
       next: (id) => {
-        this.reorderWaypoints([...this.currentIds(), id]);
+        this.reorderWaypoints([...this.orderSubject.value, id]);
         this.waypointService.setActive(id);
       },
       error: () => undefined, // reported by the store
@@ -137,7 +137,7 @@ export class RouteService {
   insertWaypointAfter(afterId: string, lat: number, lon: number): void {
     this.waypointService.createWaypoint(lat, lon).subscribe({
       next: (id) => {
-        const order = this.currentIds();
+        const order = this.orderSubject.value;
         const after = order.indexOf(afterId);
         const at = after >= 0 ? after + 1 : order.length;
         this.reorderWaypoints([...order.slice(0, at), id, ...order.slice(at)]);
@@ -148,12 +148,12 @@ export class RouteService {
 
   /** Puts a waypoint at the end of the route, or takes it out (the waypoint itself stays). */
   toggleWaypoint(id: string): void {
-    const order = this.currentIds();
+    const order = this.orderSubject.value;
     this.reorderWaypoints(order.includes(id) ? order.filter((entry) => entry !== id) : [...order, id]);
   }
 
   reverse(): void {
-    this.reorderWaypoints(this.currentIds().reverse());
+    this.reorderWaypoints([...this.orderSubject.value].reverse());
   }
 
   /** Empties the chart's route. Waypoints and saved routes stay. */
@@ -208,8 +208,8 @@ export class RouteService {
   }
 
   reorderWaypoints(ids: string[]): void {
-    const knownIds = new Set(this.waypointsCache.map((wp) => wp.id));
-    const next = ids.filter((id, index) => knownIds.has(id) && ids.indexOf(id) === index);
+    // Ids that are not loaded yet stay: dropping them would lose the route when editing right after a reload.
+    const next = [...new Set(ids)];
     if (!arraysEqual(this.orderSubject.value, next)) {
       this.orderSubject.next(next);
     }

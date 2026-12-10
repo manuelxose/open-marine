@@ -1,5 +1,5 @@
-import { Injectable, inject } from '@angular/core';
-import { Observable, concatMap, from, take } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { EMPTY, Observable, Subscription, catchError, concatMap, finalize, from, take, tap } from 'rxjs';
 import { Waypoint, WaypointStoreService } from '../../state/resources/waypoint-store.service';
 import { RouteDraft, RouteStoreService } from '../../state/resources/route-store.service';
 import { TrackStoreService, Track } from '../../state/resources/track-store.service';
@@ -39,9 +39,16 @@ export class ResourcesFacadeService {
   readonly course$ = this.courseService.course$;
   /** Waypoint and route changes waiting for Signal K. */
   readonly pendingCount = this.resources.pendingCount;
+  /** Those of them Signal K refused. */
+  readonly refusedCount = this.resources.refusedCount;
+
+  private navigation = Subscription.EMPTY;
+  /** A destination is on its way to Signal K; the pilot engages when it gets there. */
+  readonly navigating = signal(false);
 
   /** Sends queued changes and picks up what other displays saved. */
   refresh() {
+      this.resources.forgetRefusals();
       this.waypointStore.loadAll();
       this.routeStore.loadAll();
   }
@@ -87,16 +94,23 @@ export class ResourcesFacadeService {
 
   // Navigation (Signal K Course API)
   navigateToWaypoint(id: string) {
-      this.courseService.setDestination(id).subscribe({
-          next: () => this.engageRouteIfActive(),
-          error: (err) => this.destinationFailed('resources.error.destination', err),
-      });
+      this.navigate(this.courseService.setDestination(id), 'resources.error.destination');
   }
 
   navigateToRoute(id: string) {
-      this.courseService.activateRoute(id).subscribe({
-          next: () => this.engageRouteIfActive(),
-          error: (err) => this.destinationFailed('resources.error.activate_route', err),
+      this.navigate(this.courseService.activateRoute(id), 'resources.error.activate_route');
+  }
+
+  /** The last order wins: Stop or another destination cancels one that has not engaged the pilot yet. */
+  private navigate(course: Observable<void>, errorKey: string) {
+      this.navigation.unsubscribe();
+      const pilotState = this.pilotState();
+      this.navigating.set(true);
+      this.navigation = course.pipe(
+          concatMap(() => this.engageRoute(pilotState)),
+          finalize(() => this.navigating.set(false)),
+      ).subscribe({
+          error: (err) => this.destinationFailed(errorKey, err),
       });
   }
 
@@ -107,10 +121,11 @@ export class ResourcesFacadeService {
   }
 
   clearNavigation() {
+      this.navigation.unsubscribe();
       this.courseService.clearCourse().subscribe({
           next: () => {
               // Without a course the engine holds the last heading; it does not disengage.
-              if (this.autopilotStore.getSnapshot<string>(AUTOPILOT_PATHS.state) === 'route') {
+              if (this.pilotState() === 'route') {
                   this.toast.show({ message: this.language.translate('resources.course.pilot_holds'), type: 'warning' });
               }
           },
@@ -125,23 +140,30 @@ export class ResourcesFacadeService {
 
   /**
    * The operator clicked Navigate/Follow on a resource, so this is an explicit
-   * request to engage ROUTE after the destination has been set.
+   * request to engage ROUTE after the destination has been set. Not if the pilot's
+   * state has changed since the click: whoever changed it decided later.
    */
-  private engageRouteIfActive() {
-      const state = this.autopilotStore.getSnapshot<string>(AUTOPILOT_PATHS.state) ?? 'standby';
+  private engageRoute(stateAtClick: string): Observable<void> {
+      const state = this.pilotState();
       if (state === 'fault') {
           this.toast.show({ message: 'The pilot has a fault: clear it before navigating', type: 'warning' });
-          return;
+          return EMPTY;
       }
-
-      if (state === 'auto' || state === 'wind' || state === 'route' || state === 'standby') {
-          this.autopilotService.engage('route').subscribe({
-              next: () => this.toast.show({ message: 'Pilot in route mode: steering to the destination', type: 'success' }),
-              error: () => this.toast.show({ message: 'Could not switch the pilot to route mode', type: 'error' }),
-          });
-      } else {
+      if (state !== stateAtClick || !['auto', 'wind', 'route', 'standby'].includes(state)) {
           this.toast.show({ message: 'Destination set. Check the autopilot.', type: 'info' });
+          return EMPTY;
       }
+      return this.autopilotService.engage('route').pipe(
+          tap(() => this.toast.show({ message: 'Pilot in route mode: steering to the destination', type: 'success' })),
+          catchError(() => {
+              this.toast.show({ message: 'Could not switch the pilot to route mode', type: 'error' });
+              return EMPTY;
+          }),
+      );
+  }
+
+  private pilotState(): string {
+      return this.autopilotStore.getSnapshot<string>(AUTOPILOT_PATHS.state) ?? 'standby';
   }
 
   private errorText(err: unknown): string {

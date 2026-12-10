@@ -29,6 +29,11 @@ import { ResourcesFacadeService } from '../../resources-facade.service';
         }
         <button class="mfd-btn mfd-btn--quiet" type="button" (click)="facade.clearNavigation()">{{ 'resources.course.stop' | translate }}</button>
       </section>
+    } @else if (facade.navigating()) {
+      <section>
+        <p role="status">{{ 'resources.course.sending' | translate }}</p>
+        <button class="mfd-btn mfd-btn--quiet" type="button" (click)="facade.clearNavigation()">{{ 'resources.course.stop' | translate }}</button>
+      </section>
     }
   `,
   styles: `

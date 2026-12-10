@@ -1,6 +1,7 @@
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import {
+  AsyncSubject,
   EMPTY,
   Observable,
   TimeoutError,
@@ -18,6 +19,7 @@ import {
 } from 'rxjs';
 import { APP_ENVIRONMENT, AppEnvironment } from '../../../core/config/app-environment.token';
 import { EnvironmentStateService } from '../../../core/services/environment-state.service';
+import { ResourceErrorService } from '../../../state/resources/resource-error.service';
 import { ResourceMap, ResourceType } from './resource.models';
 
 const CACHE_PREFIX = 'omi-signalk-resources:';
@@ -27,6 +29,11 @@ const RETRY_INTERVAL_MS = 15_000;
 /** Types every Signal K v2 server stores; tracks need an extra provider, so they may stay on the device. */
 const SYNCED_TYPES: ResourceType[] = ['waypoints', 'routes'];
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/** The server still has an older version of what it was about to be asked to steer by. */
+export class UnsentChangesError extends Error {
+  override readonly name = 'UnsentChangesError';
+}
 
 type PendingOps = Record<string, 'put' | 'delete'>;
 
@@ -50,6 +57,7 @@ export class SignalKResourcesService implements OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly bootEnv = inject<AppEnvironment>(APP_ENVIRONMENT);
   private readonly envState = inject(EnvironmentStateService);
+  private readonly errors = inject(ResourceErrorService);
 
   private readonly pendingOps = signal<Partial<Record<ResourceType, PendingOps>>>({});
   /** Waypoint and route changes the server does not have yet. */
@@ -57,14 +65,22 @@ export class SignalKResourcesService implements OnDestroy {
     SYNCED_TYPES.reduce((sum, type) => sum + Object.keys(this.pendingOps()[type] ?? {}).length, 0),
   );
 
+  /** Queued changes (`type/id`) the server answered with a refusal: trying again by itself will not help. */
+  private readonly refused = signal<ReadonlySet<string>>(new Set());
+  readonly refusedCount = computed(() =>
+    SYNCED_TYPES.reduce((sum, type) =>
+      sum + Object.keys(this.pendingOps()[type] ?? {}).filter((id) => this.refused().has(`${type}/${id}`)).length, 0),
+  );
+
+  /** Ends with the last request of each type. */
+  private readonly turns = new Map<ResourceType, Observable<void>>();
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   /** After a failed connection, writes go straight to the queue for a while instead of waiting each for the timeout. */
   private offlineUntil = 0;
 
   constructor() {
     for (const type of [...SYNCED_TYPES, 'tracks'] as ResourceType[]) {
-      const pending = this.read<'put' | 'delete'>(PENDING_PREFIX, type);
-      this.pendingOps.update((all) => ({ ...all, [type]: pending }));
+      this.syncPending(type);
       this.adoptLegacyLocalIds(type);
     }
     this.scheduleRetry();
@@ -76,12 +92,12 @@ export class SignalKResourcesService implements OnDestroy {
 
   /** Sends queued changes, then reads the collection. Without a server, the last known copy. */
   getResources<T>(type: ResourceType): Observable<ResourceMap<T>> {
-    return this.flush(type).pipe(
+    return this.inTurn(type, () => this.replay(type).pipe(
       concatMap(() => this.request(() => this.http.get<ResourceMap<T>>(this.url(type)))),
       map((remote) => {
         const merged: ResourceMap<T> = { ...remote };
         const local = this.read<T>(CACHE_PREFIX, type);
-        for (const [id, op] of Object.entries(this.pending(type))) {
+        for (const [id, op] of Object.entries(this.syncPending(type))) {
           if (op === 'delete') delete merged[id];
           else if (local[id]) merged[id] = local[id];
         }
@@ -92,7 +108,7 @@ export class SignalKResourcesService implements OnDestroy {
         console.warn(`Signal K ${type} unavailable; showing the copy on this device.`, this.describe(err));
         return of(this.read<T>(CACHE_PREFIX, type));
       }),
-    );
+    ));
   }
 
   createResource<T>(type: ResourceType, data: T): Observable<{ id: string }> {
@@ -103,7 +119,7 @@ export class SignalKResourcesService implements OnDestroy {
   }
 
   setResource<T>(type: ResourceType, id: string, data: T): Observable<void> {
-    return this.request(() => this.http.put(this.url(type, id), data)).pipe(
+    return this.inTurn(type, () => this.request(() => this.http.put(this.url(type, id), data)).pipe(
       tap(() => {
         this.cache(type, id, data);
         this.setPending(type, id, null);
@@ -114,11 +130,11 @@ export class SignalKResourcesService implements OnDestroy {
         this.setPending(type, id, 'put');
         return of(undefined);
       }),
-    );
+    ));
   }
 
   deleteResource(type: ResourceType, id: string): Observable<void> {
-    return this.request(() => this.http.delete(this.url(type, id))).pipe(
+    return this.inTurn(type, () => this.request(() => this.http.delete(this.url(type, id))).pipe(
       // 404: the server does not have it, which is what was asked for.
       catchError((err) => (this.status(err) === 404 ? of(null) : throwError(() => err))),
       tap(() => {
@@ -131,16 +147,33 @@ export class SignalKResourcesService implements OnDestroy {
         this.setPending(type, id, 'delete');
         return of(undefined);
       }),
-    );
+    ));
   }
 
   /** Replays queued changes in order. Emits once when done; what could not be sent stays queued. */
   flush(type: ResourceType): Observable<void> {
+    return this.inTurn(type, () => this.replay(type));
+  }
+
+  /** True while the server does not have this device's version of the resource. */
+  isPending(type: ResourceType, id: string): boolean {
+    return id in this.syncPending(type);
+  }
+
+  /** The operator asked to try again: report the next refusal of each change again. */
+  forgetRefusals(): void {
+    this.refused.set(new Set());
+    this.scheduleRetry();
+  }
+
+  private replay(type: ResourceType): Observable<void> {
     return defer(() => {
       this.offlineUntil = 0;
-      return from(Object.entries(this.pending(type)));
+      return from(Object.entries(this.syncPending(type)));
     }).pipe(
       concatMap(([id, op]) => {
+        // Another tab may have sent or changed it since.
+        if (this.syncPending(type)[id] !== op) return EMPTY;
         const data = this.read<unknown>(CACHE_PREFIX, type)[id];
         const sent = JSON.stringify(data);
         return this.request<unknown>(() => op === 'delete'
@@ -151,11 +184,11 @@ export class SignalKResourcesService implements OnDestroy {
           tap(() => {
             // Changed again while this was in flight: keep it queued.
             const current = this.read<unknown>(CACHE_PREFIX, type)[id];
-            if (this.pending(type)[id] === op && JSON.stringify(current) === sent) this.setPending(type, id, null);
+            if (this.syncPending(type)[id] === op && JSON.stringify(current) === sent) this.setPending(type, id, null);
           }),
           catchError((err) => {
             if (this.isUnavailable(err)) return throwError(() => err);
-            console.error(`Signal K refused the queued change to ${type}/${id}; it stays on this device.`, this.describe(err));
+            this.reportRefusal(type, id, op, err);
             return EMPTY;
           }),
         );
@@ -164,6 +197,33 @@ export class SignalKResourcesService implements OnDestroy {
       ignoreElements(),
       defaultIfEmpty(undefined),
     );
+  }
+
+  private reportRefusal(type: ResourceType, id: string, op: 'put' | 'delete', err: unknown): void {
+    console.error(`Signal K did not take the queued change to ${type}/${id}; it stays on this device.`, this.describe(err));
+    const key = `${type}/${id}`;
+    // A server error (5xx) may pass, so it is simply tried again.
+    if ((this.status(err) ?? 500) >= 500 || this.refused().has(key)) return;
+    this.refused.update((keys) => new Set(keys).add(key));
+    this.errors.report(op === 'delete' ? 'resources.error.delete' : 'resources.error.save', err);
+  }
+
+  /**
+   * Runs the requests of a type one at a time, in the order they were asked for. Otherwise a list read
+   * before a save hides what was saved, and a queued deletion can reach the server after its undo.
+   */
+  private inTurn<T>(type: ResourceType, work: () => Observable<T>): Observable<T> {
+    return new Observable<T>((subscriber) => {
+      const previous = this.turns.get(type) ?? of(undefined);
+      const done = new AsyncSubject<void>();
+      this.turns.set(type, done);
+      subscriber.add(previous.pipe(concatMap(work)).subscribe(subscriber));
+      // Also when cancelled while waiting: the next one still waits for the previous.
+      subscriber.add(() => previous.subscribe(() => {
+        done.next();
+        done.complete();
+      }));
+    });
   }
 
   private request<T>(send: () => Observable<T>): Observable<T> {
@@ -183,13 +243,17 @@ export class SignalKResourcesService implements OnDestroy {
     return `${base}/v2/api/resources/${type}${id ? `/${encodeURIComponent(id)}` : ''}`;
   }
 
-  private pending(type: ResourceType): PendingOps {
-    return this.pendingOps()[type] ?? {};
+  /** The queue as stored: other tabs of this device write to it too. */
+  private syncPending(type: ResourceType): PendingOps {
+    const stored = this.read<'put' | 'delete'>(PENDING_PREFIX, type);
+    this.pendingOps.update((all) => ({ ...all, [type]: stored }));
+    return stored;
   }
 
   private setPending(type: ResourceType, id: string, op: 'put' | 'delete' | null): void {
-    if (!op && !(id in this.pending(type))) return;
-    const next = { ...this.pending(type) };
+    const next = { ...this.syncPending(type) };
+    if (!op && !(id in next)) return;
+    this.refused.update((keys) => new Set([...keys].filter((key) => key !== `${type}/${id}`)));
     if (op) next[id] = op;
     else delete next[id];
     this.pendingOps.update((all) => ({ ...all, [type]: next }));
@@ -198,7 +262,7 @@ export class SignalKResourcesService implements OnDestroy {
   }
 
   private scheduleRetry(): void {
-    if (this.retryTimer || this.pendingCount() === 0) return;
+    if (this.retryTimer || this.pendingCount() === this.refusedCount()) return;
     this.retryTimer = setTimeout(() => {
       from(SYNCED_TYPES).pipe(concatMap((type) => this.flush(type))).subscribe({
         complete: () => {

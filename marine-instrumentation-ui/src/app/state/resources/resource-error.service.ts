@@ -14,6 +14,8 @@ export class ResourceErrorService {
       ? this.language.translate('resources.error.denied')
       : e?.status === 0 || e?.name === 'TimeoutError'
         ? this.language.translate('resources.error.offline')
+        : e?.name === 'UnsentChangesError'
+        ? this.language.translate('resources.error.unsent')
         : typeof e?.error?.message === 'string' ? e.error.message : `HTTP ${e?.status ?? '?'}`;
     console.error(messageKey, err);
     this.toast.show({ message: `${this.language.translate(messageKey)}: ${reason}`, type: 'error', duration: 8000 });

@@ -92,6 +92,15 @@ describe('RouteService', () => {
     expect(await ids(service)).toEqual(['c', 'a', 'b']);
   });
 
+  it('keeps the route when a waypoint is added before the others have loaded', async () => {
+    const service = setup(['a', 'b', 'c']);
+    service.appendWaypoint(42.1, -8.1);
+
+    waypoints.next([wp('a'), wp('b'), wp('c'), wp('new')]);
+
+    expect(await ids(service)).toEqual(['a', 'b', 'c', 'new']);
+  });
+
   it('does not route through waypoints nobody added, and restores an undone deletion in place', async () => {
     waypoints.next([wp('a'), wp('b'), wp('c'), wp('marina')]);
     const service = setup(['a', 'b', 'c']);

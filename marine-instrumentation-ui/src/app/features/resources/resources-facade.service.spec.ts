@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { firstValueFrom, of } from 'rxjs';
+import { NEVER, finalize, firstValueFrom, of } from 'rxjs';
 import { APP_ENVIRONMENT, buildEnvironment } from '../../core/config/app-environment.token';
 import { SignalKAutopilotService } from '../../data-access/signalk/autopilot/signalk-autopilot.service';
 import { AppToastService } from '../../shared/components/app-toast/app-toast.service';
+import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
+import { AUTOPILOT_PATHS } from '../../state/autopilot/autopilot-store.service';
 import { ResourcesFacadeService } from './resources-facade.service';
 import { GpxParser } from './utils/gpx-parser';
 
@@ -55,6 +57,78 @@ describe('ResourcesFacadeService', () => {
     facade.navigateToWaypoint(A);
     http.expectOne(`${API}/vessels/self/navigation/course/destination`).flush({});
     expect(engage).toHaveBeenCalledWith('route');
+  });
+
+  const DESTINATION = `${API}/vessels/self/navigation/course/destination`;
+  const pilot = (state: string) =>
+    TestBed.inject(DatapointStoreService).update([{ path: AUTOPILOT_PATHS.state, value: state, timestamp: Date.now(), source: 'test' }]);
+
+  it('does not steer to where a waypoint was before a change Signal K has not taken', () => {
+    const edit = { name: 'A', lat: 45, lon: -8, description: '', icon: 'anchor', color: '' };
+    facade.updateWaypoint(A, edit);
+    http.expectOne(`${API}/resources/waypoints/${A}`).error(new ProgressEvent('error'));
+
+    for (const status of [400, 503]) {
+      facade.navigateToWaypoint(A);
+      http.expectOne(`${API}/resources/waypoints/${A}`).flush({}, { status, statusText: 'Error' });
+      http.expectNone(DESTINATION);
+    }
+    expect(facade.navigating()).toBe(false);
+    expect(engage).not.toHaveBeenCalled();
+
+    facade.navigateToWaypoint(A);
+    http.expectOne(`${API}/resources/waypoints/${A}`).flush({});
+    http.expectOne(DESTINATION).flush({});
+    expect(engage).toHaveBeenCalledOnce();
+  });
+
+  it('waits for a change still being saved before it navigates', () => {
+    facade.updateWaypoint(A, { name: 'A', lat: 45, lon: -8, description: '', icon: 'anchor', color: '' });
+    facade.navigateToWaypoint(A);
+    http.expectNone(DESTINATION);
+    http.expectOne(`${API}/resources/waypoints/${A}`).flush({});
+    http.expectOne(DESTINATION).flush({});
+    expect(engage).toHaveBeenCalledOnce();
+  });
+
+  it('does not engage the autopilot after Stop', () => {
+    facade.navigateToWaypoint(A);
+    expect(facade.navigating()).toBe(true);
+    const destination = http.expectOne(DESTINATION);
+    facade.clearNavigation();
+    expect(destination.cancelled).toBe(true);
+    http.expectOne(`${API}/vessels/self/navigation/course`).flush({});
+    expect(facade.navigating()).toBe(false);
+    expect(engage).not.toHaveBeenCalled();
+  });
+
+  it('cancels the order to the autopilot too', () => {
+    const cancelled = vi.fn();
+    engage.mockReturnValue(NEVER.pipe(finalize(cancelled)));
+    facade.navigateToWaypoint(A);
+    http.expectOne(DESTINATION).flush({});
+    expect(engage).toHaveBeenCalledOnce();
+    facade.clearNavigation();
+    expect(cancelled).toHaveBeenCalledOnce();
+    http.expectOne(`${API}/vessels/self/navigation/course`).flush({});
+  });
+
+  it('does not engage the autopilot if the operator changed its state meanwhile', () => {
+    pilot('auto');
+    facade.navigateToWaypoint(A);
+    pilot('standby');
+    http.expectOne(DESTINATION).flush({});
+    expect(engage).not.toHaveBeenCalled();
+  });
+
+  it('keeps a deletion made while the list is being read', async () => {
+    facade.refresh();
+    const list = http.expectOne(`${API}/resources/waypoints`);
+    http.expectOne(`${API}/resources/routes`).flush({});
+    facade.deleteWaypoint(A);
+    list.flush({ [A]: { name: 'A', feature: point(-8, 42) } });
+    http.expectOne(`${API}/resources/waypoints/${A}`).flush({});
+    expect(await firstValueFrom(facade.waypoints$)).toEqual([]);
   });
 
   it('edits a waypoint without dropping what other apps stored, and puts it back if refused', async () => {
