@@ -109,7 +109,7 @@ export interface ChartWaypointVm {
 }
 
 export interface ChartWaypointListVm {
-  waypoints: ChartWaypointVm[];
+  waypoints: Array<ChartWaypointVm & { inRoute: boolean }>;
   activeId: string | null;
 }
 

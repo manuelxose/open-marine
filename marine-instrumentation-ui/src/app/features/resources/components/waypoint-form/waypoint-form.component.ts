@@ -40,13 +40,12 @@ export class WaypointFormComponent implements OnChanges {
   @Output() cancel = new EventEmitter<void>();
 
   form = new FormGroup({
-    name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    lat: new FormControl(0, {
-      nonNullable: true,
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/)] }),
+    // Empty until known: 0°, 0° is a valid position nobody means.
+    lat: new FormControl<number | null>(null, {
       validators: [Validators.required, Validators.min(-90), Validators.max(90)],
     }),
-    lon: new FormControl(0, {
-      nonNullable: true,
+    lon: new FormControl<number | null>(null, {
       validators: [Validators.required, Validators.min(-180), Validators.max(180)],
     }),
     description: new FormControl('', { nonNullable: true }),
@@ -62,7 +61,7 @@ export class WaypointFormComponent implements OnChanges {
 
   onSubmit() {
     if (this.form.valid) {
-      this.save.emit(this.form.getRawValue());
+      this.save.emit(this.form.getRawValue() as WaypointFormValue);
     } else {
       this.form.markAllAsTouched();
     }

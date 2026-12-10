@@ -106,7 +106,7 @@ export class GpxParser {
       const rawLon = el.getAttribute('lon');
       const lat = rawLat !== null ? parseFloat(rawLat) : NaN;
       const lon = rawLon !== null ? parseFloat(rawLon) : NaN;
-      if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+      if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) {
           return null;
       }
       const eleStr = this.getChildText(el, 'ele');
@@ -128,7 +128,8 @@ export class GpxParser {
   }
 
   private static getChildText(parent: Element, tagName: string): string | undefined {
-      const child = parent.getElementsByTagName(tagName)[0];
+      // Direct children only: an unnamed route must not take its first point's name.
+      const child = Array.from(parent.children).find((el) => el.tagName === tagName);
       if (!child || child.textContent === null) return undefined;
       const text = child.textContent.trim();
       return text.length > 0 ? text : undefined;

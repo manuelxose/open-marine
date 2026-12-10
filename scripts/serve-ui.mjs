@@ -41,7 +41,8 @@ export const createUiServer = (root) => {
     }
     // Client routes (/chart, /settings…) get the app shell; a missing asset is a real 404.
     if (file === undefined) {
-      if (path.extname(req.url ?? '').length > 0) {
+      // Path only: the dots of ?signalKHost=192.168.1.43 are not a file extension.
+      if (path.extname((req.url ?? '').split('?')[0]).length > 0) {
         res.writeHead(404).end();
         return;
       }

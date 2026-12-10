@@ -14,7 +14,7 @@ test('serve-ui: app shell for routes, cached hashed assets, gzip, no escape from
   await new Promise((resolve) => server.once('listening', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
-    const route = await fetch(`${base}/chart?x=1`);
+    const route = await fetch(`${base}/chart?signalKHost=192.168.1.43`);
     assert.equal(await route.text(), '<app-root></app-root>');
     assert.equal(route.headers.get('cache-control'), 'no-cache');
     const js = await fetch(`${base}/main-ABCD1234.js`, { headers: { 'accept-encoding': 'gzip' } });

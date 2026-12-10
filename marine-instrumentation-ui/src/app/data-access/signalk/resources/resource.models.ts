@@ -16,11 +16,13 @@ export interface SKResourceBase {
 }
 
 export interface SKWaypoint extends SKResourceBase {
+  type?: string;
   position?: SKPosition;
   feature?: any; // GeoJSON Point
 }
 
 export interface SKRoute extends SKResourceBase {
+  /** Metres. */
   distance?: number;
   start?: string;
   end?: string;
@@ -35,4 +37,54 @@ export type ResourceType = 'waypoints' | 'routes' | 'notes' | 'regions' | 'track
 
 export interface ResourceMap<T> {
   [id: string]: T;
+}
+
+/** A point of a saved route; `waypointId` links it to the waypoint it was made from. */
+export interface RoutePoint {
+  lat: number;
+  lon: number;
+  name?: string;
+  waypointId?: string;
+}
+
+/** `type` of the waypoints the app makes to draw a route; it removes them with that route. */
+export const GENERATED_WAYPOINT_TYPE = 'route-point';
+
+const isLonLat = (value: unknown): value is [number, number] =>
+  Array.isArray(value) && Number.isFinite(value[0]) && Number.isFinite(value[1]);
+
+/** The GeoJSON feature is what Signal K stores; `position` is only a convenience on this side. */
+export function waypointPosition(waypoint: SKWaypoint): SKPosition | null {
+  const coordinates: unknown = waypoint.feature?.geometry?.type === 'Point' ? waypoint.feature.geometry.coordinates : null;
+  if (isLonLat(coordinates)) return { latitude: coordinates[1], longitude: coordinates[0] };
+  const position = waypoint.position;
+  return position && Number.isFinite(position.latitude) && Number.isFinite(position.longitude) ? position : null;
+}
+
+export function routePoints(route: SKRoute): RoutePoint[] {
+  const geometry = route.feature?.geometry as { type?: string; coordinates?: unknown } | undefined;
+  if (geometry?.type !== 'LineString' || !Array.isArray(geometry.coordinates)) return [];
+  const meta: unknown = route.feature.properties?.coordinatesMeta;
+  return geometry.coordinates.flatMap((coordinate, index) => {
+    if (!isLonLat(coordinate)) return [];
+    const entry = (Array.isArray(meta) ? meta[index] : null) as { href?: unknown; name?: unknown } | null | undefined;
+    const waypointId = typeof entry?.href === 'string' ? entry.href.split('/').pop() : undefined;
+    return [{
+      lat: coordinate[1],
+      lon: coordinate[0],
+      ...(typeof entry?.name === 'string' && entry.name ? { name: entry.name } : {}),
+      ...(waypointId ? { waypointId } : {}),
+    }];
+  });
+}
+
+export function routeFeature(points: RoutePoint[]): unknown {
+  return {
+    type: 'Feature',
+    geometry: { type: 'LineString', coordinates: points.map((point) => [point.lon, point.lat]) },
+    properties: {
+      coordinatesMeta: points.map((point) =>
+        point.waypointId ? { href: `/resources/waypoints/${point.waypointId}` } : { name: point.name ?? '' }),
+    },
+  };
 }

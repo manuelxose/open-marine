@@ -1,27 +1,35 @@
 import { TestBed } from '@angular/core/testing';
 import { PLATFORM_ID } from '@angular/core';
-import { BehaviorSubject, filter, firstValueFrom, of } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, of } from 'rxjs';
 import { WaypointService } from './waypoint.service';
-import { WaypointStoreService } from '../../../state/resources/waypoint-store.service';
+import { WaypointStoreService, type Waypoint } from '../../../state/resources/waypoint-store.service';
+import { SignalKCourseService, type ActiveCourse } from '../../../data-access/signalk/course/signalk-course.service';
 
 describe('WaypointService', () => {
-  let waypointsSubject: BehaviorSubject<any[]>;
-  let createWaypointSpy: ReturnType<typeof vi.fn>;
+  let waypoints: BehaviorSubject<Waypoint[]>;
+  let course: BehaviorSubject<ActiveCourse | null>;
+  const updateWaypoint = vi.fn();
 
   beforeEach(() => {
-    waypointsSubject = new BehaviorSubject<any[]>([]);
-    createWaypointSpy = vi.fn().mockReturnValue(of('wp-1'));
-
+    localStorage.clear();
+    updateWaypoint.mockReset();
+    waypoints = new BehaviorSubject<Waypoint[]>([
+      { id: 'wp-1', name: 'Home', position: { latitude: 1, longitude: 2 }, timestamp: '2026-01-29T10:00:00.000Z' },
+      { id: 'wp-2', name: 'WR 01', type: 'route-point', position: { latitude: 3, longitude: 4 } },
+    ]);
+    course = new BehaviorSubject<ActiveCourse | null>(null);
     TestBed.configureTestingModule({
       providers: [
         WaypointService,
         { provide: PLATFORM_ID, useValue: 'browser' },
+        { provide: SignalKCourseService, useValue: { course$: course } },
         {
           provide: WaypointStoreService,
           useValue: {
-            waypoints$: waypointsSubject.asObservable(),
-            createWaypoint: createWaypointSpy,
-            updateWaypoint: vi.fn(),
+            waypoints$: waypoints.asObservable(),
+            createWaypoint: vi.fn().mockReturnValue(of('wp-3')),
+            getWaypoint: (id: string) => waypoints.value.find((wp) => wp.id === id),
+            updateWaypoint,
             deleteWaypoint: vi.fn(),
           },
         },
@@ -30,29 +38,30 @@ describe('WaypointService', () => {
   });
 
   it('maps resource waypoints to chart waypoints', async () => {
-    waypointsSubject.next([
-      {
-        id: 'wp-1',
-        name: 'Home',
-        position: { latitude: 1, longitude: 2 },
-        timestamp: new Date('2026-01-29T10:00:00.000Z').toISOString(),
-      },
+    const mapped = await firstValueFrom(TestBed.inject(WaypointService).waypoints$);
+
+    expect(mapped).toEqual([
+      { id: 'wp-1', name: 'Home', lat: 1, lon: 2, createdAt: Date.parse('2026-01-29T10:00:00.000Z') },
+      { id: 'wp-2', name: 'WR 01', lat: 3, lon: 4, createdAt: 0, generated: true },
     ]);
-
-    const service = TestBed.inject(WaypointService);
-    const waypoints = await firstValueFrom(service.waypoints$);
-
-    expect(waypoints.length).toBe(1);
-    expect(waypoints[0]!.id).toBe('wp-1');
-    expect(waypoints[0]!.lat).toBe(1);
-    expect(waypoints[0]!.lon).toBe(2);
   });
 
-  it('sets active waypoint after creation', async () => {
+  it('makes the destination the active waypoint when it changes, not on every update', async () => {
     const service = TestBed.inject(WaypointService);
-    service.addWaypoint(42, -8, 'Home');
+    const at = (latitude: number, longitude: number): ActiveCourse => ({ activeRoute: null, nextPoint: { position: { latitude, longitude } } });
 
-    const activeId = await firstValueFrom(service.activeId$.pipe(filter((value) => value === 'wp-1')));
-    expect(activeId).toBe('wp-1');
+    course.next(at(1, 2));
+    expect(await firstValueFrom(service.activeId$)).toBe('wp-1');
+    service.setActive('wp-2');
+    course.next(at(1, 2));
+    expect(await firstValueFrom(service.activeId$)).toBe('wp-2');
+  });
+
+  it('writes a rename only when the name changes, and keeps a point the operator named', () => {
+    const service = TestBed.inject(WaypointService);
+    service.renameWaypoint('wp-2', ' WR 01 ');
+    expect(updateWaypoint).not.toHaveBeenCalled();
+    service.renameWaypoint('wp-2', 'Cape');
+    expect(updateWaypoint).toHaveBeenCalledWith('wp-2', { name: 'Cape', type: 'waypoint' });
   });
 });
