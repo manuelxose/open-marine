@@ -6,7 +6,7 @@ import {
 } from 'maplibre-gl';
 import { fetchMarineResource } from '../../../data-access/chart/marine-field-cache';
 
-type ParticleKind = 'wind' | 'currents';
+export type ParticleKind = 'wind' | 'currents' | 'waves';
 type Position = [longitude: number, latitude: number];
 
 interface MarineFieldResponse {
@@ -49,6 +49,8 @@ interface Particle {
   age: number;
   /** Seconds since the last trail point was fixed. */
   sinceTrail: number;
+  /** Field magnitude where the particle is: m/s, or metres of significant height for waves. */
+  magnitude: number;
   /** Mercator coordinates, oldest first; the last one follows the particle. */
   trail: Position[];
 }
@@ -102,7 +104,10 @@ export const particleTargetFor = (
   kind: ParticleKind,
   area: number,
   memoryGb: number,
-): number => kind === 'currents'
+): number => kind === 'waves'
+  // Crests are wide marks: a sparse set reads as a sea surface, a dense one as noise.
+  ? Math.max(90, Math.min(600, Math.round(area / 2600 * (memoryGb <= 2 ? 0.5 : 1))))
+  : kind === 'currents'
   ? Math.max(
       360,
       Math.min(
@@ -124,8 +129,41 @@ export const particleTargetFor = (
  * scale). The square root keeps a weak flow visible next to a strong one; the order is preserved.
  */
 export const particlePixelSpeed = (kind: ParticleKind, metersPerSecond: number): number =>
-  (kind === 'wind' ? 14 : 60) * Math.sqrt(Math.max(0, metersPerSecond));
+  kind === 'waves' ? WAVE_PIXEL_SPEED : (kind === 'wind' ? 14 : 60) * Math.sqrt(Math.max(0, metersPerSecond));
 
+/** Eastward/northward vector of a wave field node: points where the waves go, as long as they are high. */
+export const waveVector = (heightMeters: number, directionFromDeg: number): { u: number; v: number } => {
+  const towards = (directionFromDeg + 180) * Math.PI / 180;
+  return { u: heightMeters * Math.sin(towards), v: heightMeters * Math.cos(towards) };
+};
+
+// Mirrors the Glass Bridge cool → warm ramp (--gb-data-*): calm water stays blue, only a rough sea turns warm.
+const WAVE_COLOR_STOPS: ReadonlyArray<readonly [number, number, number, number]> = [
+  [0, 14, 116, 144], [1, 56, 189, 248], [2.5, 250, 204, 21], [4, 249, 115, 22], [6, 239, 68, 68],
+];
+
+/** RGB of the sea-state tint for a significant wave height. */
+export const waveColor = (heightMeters: number): [number, number, number] => {
+  const upper = WAVE_COLOR_STOPS.findIndex(([height]) => heightMeters < height);
+  if (upper === 0) return [WAVE_COLOR_STOPS[0]![1], WAVE_COLOR_STOPS[0]![2], WAVE_COLOR_STOPS[0]![3]];
+  if (upper < 0) {
+    const last = WAVE_COLOR_STOPS[WAVE_COLOR_STOPS.length - 1]!;
+    return [last[1], last[2], last[3]];
+  }
+  const [h0, r0, g0, b0] = WAVE_COLOR_STOPS[upper - 1]!;
+  const [h1, r1, g1, b1] = WAVE_COLOR_STOPS[upper]!;
+  const t = (heightMeters - h0) / (h1 - h0);
+  return [Math.round(r0 + (r1 - r0) * t), Math.round(g0 + (g1 - g0) * t), Math.round(b0 + (b1 - b0) * t)];
+};
+
+/** A georeferenced picture for a MapLibre image source. */
+export interface WaveShade {
+  url: string;
+  coordinates: [[number, number], [number, number], [number, number], [number, number]];
+}
+
+const WAVE_PIXEL_SPEED = 12;
+const WAVE_LIFE_SECONDS = 3.4;
 const EARTH_CIRCUMFERENCE_M = 40_075_016.686;
 const TRAIL_STEP_SECONDS = 0.06;
 const SHADOW_OFFSETS_PX: ReadonlyArray<readonly [number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -172,6 +210,8 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
     private maskUrl: string,
     private opacity = 0.82,
     private zonePolygon: number[][][] | null = null,
+    /** Waves only: receives the sea-state tint each time a field loads, or null when it fails. */
+    private readonly onShade?: (shade: WaveShade | null) => void,
   ) {}
 
   onAdd(map: MapLibreMap, gl: WebGLRenderingContext | WebGL2RenderingContext): void {
@@ -244,7 +284,7 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
     this.advect(elapsedSeconds);
     const mapCenter = this.map.getCenter();
     const center = mercator(mapCenter.lng, mapCenter.lat);
-    const { positions, alpha } = this.vertices(center);
+    const { positions, alpha } = this.kind === 'waves' ? this.crestVertices(center, 'crest') : this.vertices(center);
     if (positions.length === 0) return;
 
     // mainMatrix is the one that takes Mercator [0..1] coordinates; modelViewProjectionMatrix expects
@@ -261,27 +301,43 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
       matrix[2]! * center[0] + matrix[6]! * center[1] + matrix[14]!,
       matrix[3]! * center[0] + matrix[7]! * center[1] + matrix[15]!,
     );
-    // WebGL literals mirror the Glass Bridge palette; wind and current also
-    // differ by trail cadence/width so colour is not the only distinction.
+    // WebGL literals mirror the Glass Bridge palette (wind --gb-data-info, current --gb-data-good,
+    // wave foam --gb-text-value); each kind also has its own shape, so colour is not the only cue.
     const color = this.kind === 'wind'
       ? new Float32Array([0.22, 0.74, 0.97, this.opacity])
-      : new Float32Array([0.18, 0.92, 0.72, this.opacity]);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.positionBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, positions, gl.DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(this.positionLocation);
-    gl.vertexAttribPointer(this.positionLocation, 2, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.alphaBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, alpha, gl.DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(this.alphaLocation);
-    gl.vertexAttribPointer(this.alphaLocation, 1, gl.FLOAT, false, 0, 0);
-    // A dark one-pixel halo first: the light trails alone disappear on a day chart's pale water.
-    gl.uniform4fv(this.colorLocation, new Float32Array([0.02, 0.07, 0.12, this.opacity * 0.55])); // --gb-bg-canvas
-    for (const [x, y] of SHADOW_OFFSETS_PX) {
-      gl.uniform2f(this.offsetLocation, x * 2 / gl.drawingBufferWidth, y * 2 / gl.drawingBufferHeight);
-      gl.drawArrays(gl.LINES, 0, positions.length / 2);
+      : this.kind === 'waves'
+        ? new Float32Array([0.88, 0.95, 1, this.opacity])
+        : new Float32Array([0.18, 0.92, 0.72, this.opacity]);
+    const upload = (vertexPositions: Float32Array, vertexAlpha: Float32Array) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.positionBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, vertexPositions, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(this.positionLocation);
+      gl.vertexAttribPointer(this.positionLocation, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.alphaBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, vertexAlpha, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(this.alphaLocation);
+      gl.vertexAttribPointer(this.alphaLocation, 1, gl.FLOAT, false, 0, 0);
+    };
+    const shadow = new Float32Array([0.02, 0.07, 0.12, this.opacity * 0.55]); // --gb-bg-canvas
+    gl.uniform2f(this.offsetLocation, 0, 0);
+    if (this.kind === 'waves') {
+      // The trough behind each crest, in shadow: the foam reads as a rolling wave, not a stroke.
+      const trough = this.crestVertices(center, 'trough');
+      upload(trough.positions, trough.alpha);
+      gl.uniform4fv(this.colorLocation, shadow);
+      gl.drawArrays(gl.LINES, 0, trough.positions.length / 2);
+      upload(positions, alpha);
+    } else {
+      upload(positions, alpha);
+      // A dark one-pixel halo first: the light trails alone disappear on a day chart's pale water.
+      gl.uniform4fv(this.colorLocation, shadow);
+      for (const [x, y] of SHADOW_OFFSETS_PX) {
+        gl.uniform2f(this.offsetLocation, x * 2 / gl.drawingBufferWidth, y * 2 / gl.drawingBufferHeight);
+        gl.drawArrays(gl.LINES, 0, positions.length / 2);
+      }
+      gl.uniform2f(this.offsetLocation, 0, 0);
     }
     gl.uniform4fv(this.colorLocation, color);
-    gl.uniform2f(this.offsetLocation, 0, 0);
     gl.drawArrays(gl.LINES, 0, positions.length / 2);
     this.renderCostTotalMs += performance.now() - renderStartedAt;
     this.map.triggerRepaint();
@@ -311,12 +367,14 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
       this.metricsStartedAt = 0;
       this.renderedFrames = 0;
       this.renderCostTotalMs = 0;
+      if (this.onShade) this.onShade(this.waveShade(this.field));
       this.map?.triggerRepaint();
     } catch (error) {
       if (!abort.signal.aborted) {
         console.warn(`[marine-particles:${this.kind}]`, error);
         this.field = null;
         this.particles = [];
+        this.onShade?.(null);
       }
     }
   }
@@ -338,8 +396,9 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
 
   private advect(elapsedSeconds: number): void {
     if (!this.field || !this.map) return;
-    const maxAge = this.kind === 'wind' ? 3 : 4;
-    const trailLimit = this.kind === 'wind' ? 9 : 7;
+    const maxAge = this.kind === 'waves' ? WAVE_LIFE_SECONDS : this.kind === 'wind' ? 3 : 4;
+    // A crest only needs its heading: the last step.
+    const trailLimit = this.kind === 'waves' ? 2 : this.kind === 'wind' ? 9 : 7;
     const metersPerPixelAtEquator = EARTH_CIRCUMFERENCE_M / (512 * 2 ** this.map.getZoom());
     for (let index = 0; index < this.particles.length; index++) {
       const particle = this.particles[index]!;
@@ -362,6 +421,7 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
       }
       particle.longitude = nextLongitude;
       particle.latitude = nextLatitude;
+      particle.magnitude = speed;
       particle.age += elapsedSeconds;
       particle.sinceTrail += elapsedSeconds;
       const head = mercator(nextLongitude, nextLatitude);
@@ -394,6 +454,83 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
     return { positions: new Float32Array(positions), alpha: new Float32Array(alpha) };
   }
 
+  /**
+   * Each wave particle as a crest: an arc across its heading, bowed forward, two pixels thick. It grows
+   * with the wave height and fades in and out over its life, so the sea seems to roll in. `trough` is
+   * the same arc two pixels further back, drawn first in shadow.
+   */
+  private crestVertices(center: Position, part: 'crest' | 'trough'): { positions: Float32Array; alpha: Float32Array } {
+    const positions: number[] = [];
+    const alpha: number[] = [];
+    const unitsPerPixel = 1 / (512 * 2 ** (this.map?.getZoom() ?? 0));
+    for (const particle of this.particles) {
+      const tail = particle.trail[0];
+      const head = particle.trail[particle.trail.length - 1];
+      if (!tail || !head || particle.age <= 0) continue;
+      const length = Math.hypot(head[0] - tail[0], head[1] - tail[1]);
+      if (length === 0) continue;
+      const forward: Position = [(head[0] - tail[0]) / length, (head[1] - tail[1]) / length];
+      const across: Position = [-forward[1], forward[0]];
+      const height = Math.min(particle.magnitude, 5);
+      const halfWidth = (6 + 4 * height) * unitsPerPixel;
+      const bow = halfWidth * 0.4;
+      const strength = Math.sin(Math.PI * Math.min(1, particle.age / WAVE_LIFE_SECONDS)) * (0.55 + 0.09 * height);
+      const point = (t: number, back: number): Position => [
+        head[0] + across[0] * t * halfWidth - forward[0] * (bow * t * t + back) - center[0],
+        head[1] + across[1] * t * halfWidth - forward[1] * (bow * t * t + back) - center[1],
+      ];
+      const passes = part === 'crest'
+        ? [[0, 1], [unitsPerPixel, 0.7]] as const
+        : [[2 * unitsPerPixel, 0.9], [3 * unitsPerPixel, 0.45]] as const;
+      for (const [back, weight] of passes) {
+        for (let step = 0; step < 4; step++) {
+          const t0 = -1 + step * 0.5;
+          const t1 = t0 + 0.5;
+          positions.push(...point(t0, back), ...point(t1, back));
+          // The tips fade, so a crest has no hard ends.
+          alpha.push(strength * weight * (1 - 0.8 * t0 * t0), strength * weight * (1 - 0.8 * t1 * t1));
+        }
+      }
+    }
+    return { positions: new Float32Array(positions), alpha: new Float32Array(alpha) };
+  }
+
+  /**
+   * Sea-state tint of the field over the water, smooth between the model nodes, as a PNG laid on the
+   * field bounds. Rows are spaced evenly in Mercator, as MapLibre stretches an image source.
+   */
+  private waveShade(field: ParticleField): WaveShade | null {
+    if (typeof document === 'undefined') return null;
+    const [west, south, east, north] = field.bounds;
+    const top = mercator(west, north);
+    const bottom = mercator(east, south);
+    const width = 384;
+    const height = Math.max(32, Math.min(512, Math.round(width * (bottom[1] - top[1]) / (bottom[0] - top[0]))));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    const image = context.createImageData(width, height);
+    for (let row = 0; row < height; row++) {
+      const latitude = new maplibregl.MercatorCoordinate(top[0], top[1] + (row + 0.5) / height * (bottom[1] - top[1])).toLngLat().lat;
+      for (let column = 0; column < width; column++) {
+        const longitude = west + (column + 0.5) / width * (east - west);
+        if (!this.isMarine(longitude, latitude)) continue;
+        const vector = interpolateField(field, longitude, latitude);
+        if (!vector) continue;
+        const [r, g, b] = waveColor(Math.hypot(vector.u, vector.v));
+        const offset = (row * width + column) * 4;
+        image.data[offset] = r;
+        image.data[offset + 1] = g;
+        image.data[offset + 2] = b;
+        image.data[offset + 3] = 255;
+      }
+    }
+    context.putImageData(image, 0, 0);
+    return { url: canvas.toDataURL('image/png'), coordinates: [[west, north], [east, north], [east, south], [west, south]] };
+  }
+
   private spawn(): Particle {
     const bounds = this.field?.bounds ?? [-9.05, 42.05, -8.4, 42.4];
     for (let attempt = 0; attempt < 30; attempt++) {
@@ -402,8 +539,10 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
       if (this.isMarine(longitude, latitude)
         && this.field
         && interpolateField(this.field, longitude, latitude)) {
-        // A random head start, so the particles of a fresh field do not all expire together.
-        return { longitude, latitude, age: Math.random() * 2.5, sinceTrail: 0, trail: [mercator(longitude, latitude)] };
+        // A random head start, so the particles of a fresh field do not all expire together. A crest
+        // waits instead (negative age, not drawn): appearing halfway through its life it would pop in.
+        const age = this.kind === 'waves' ? -Math.random() * WAVE_LIFE_SECONDS : Math.random() * 2.5;
+        return { longitude, latitude, age, sinceTrail: 0, magnitude: 0, trail: [mercator(longitude, latitude)] };
       }
     }
     const eligibleSamples = this.field?.samples.filter((candidate) =>
@@ -411,7 +550,7 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
     const sample = eligibleSamples[Math.floor(Math.random() * (eligibleSamples.length || 1))];
     const longitude = sample?.longitude ?? bounds[0];
     const latitude = sample?.latitude ?? bounds[1];
-    return { longitude, latitude, age: 0, sinceTrail: 0, trail: [mercator(longitude, latitude)] };
+    return { longitude, latitude, age: 0, sinceTrail: 0, magnitude: 0, trail: [mercator(longitude, latitude)] };
   }
 
   private isMarine(longitude: number, latitude: number): boolean {
@@ -474,8 +613,15 @@ const rasterizeMarineMask = (
 const normalizeField = (response: MarineFieldResponse): ParticleField => {
   const grid = response.field?.dataGrid;
   const components = grid?.components ?? {};
-  const u = components['u'] ?? [];
-  const v = components['v'] ?? [];
+  // A wave field has height and direction instead of U/V: turn each node into the vector of its waves.
+  const waves = !components['u'] && components['significantHeight'] && components['directionFrom']
+    ? components['significantHeight'].map((height, index) => {
+        const direction = components['directionFrom']![index];
+        return Number.isFinite(height) && Number.isFinite(direction) ? waveVector(height!, direction!) : null;
+      })
+    : null;
+  const u = waves ? waves.map((vector) => vector?.u ?? null) : components['u'] ?? [];
+  const v = waves ? waves.map((vector) => vector?.v ?? null) : components['v'] ?? [];
   const samples: VectorSample[] = [];
   const nodeCount = grid?.nodeCount ?? 0;
   for (let index = 0; index < nodeCount; index++) {

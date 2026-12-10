@@ -1,6 +1,6 @@
 import * as maplibregl from 'maplibre-gl';
-import { EnvironmentParticleLayer } from './environment-particle-layer';
-import { WAVE_ICON_HIGH_ID, WAVE_ICON_LOW_ID, WAVE_ICON_MODERATE_ID, windBarbIconId } from './maplibre-layer-ids';
+import { EnvironmentParticleLayer, type ParticleKind, type WaveShade } from './environment-particle-layer';
+import { windBarbIconId } from './maplibre-layer-ids';
 import { environmentPopupDetails, type EnvironmentPopupKind } from './environment-popup';
 import type { LanguageService } from '../../../core/services/language.service';
 import { orderEnvironmentLayers } from './maplibre-helpers';
@@ -20,6 +20,10 @@ const VALUE_RAMPS: Record<string, { stops: Array<number | string>; unit: string;
   pressure: { stops: [980, '#7c3aed', 1000, RAMP.deep, 1013, RAMP.cool, 1025, RAMP.mid, 1040, RAMP.warm], unit: '', digits: 0 },
 };
 
+const WAVE_SHADE_SOURCE_ID = 'environment-waves-shade';
+const WAVE_SHADE_LAYER_ID = 'environment-waves-shade-layer';
+const WAVE_SHADE_OPACITY = 0.42;
+
 /** What the overlay manager needs from the engine that owns the map. */
 export interface EnvironmentOverlayHost {
   language: Pick<LanguageService, 'translate' | 'getCurrentLanguage'>;
@@ -38,10 +42,10 @@ export class MapLibreEnvironmentOverlays {
   private weatherOpacity = 0.6;
   private readonly environmentVectors = new Map<string, { dataUrl: string | null; visible: boolean }>();
   private readonly environmentParticles = new Map<
-    'wind' | 'currents',
+    ParticleKind,
     { fieldUrl: string | null; maskUrl: string | null; visible: boolean; zonePolygon: number[][][] | null }
   >();
-  private readonly activeParticleLayers = new Map<'wind' | 'currents', EnvironmentParticleLayer>();
+  private readonly activeParticleLayers = new Map<ParticleKind, EnvironmentParticleLayer>();
   private weatherApplyFrame: number | null = null;
   private environmentApplyFrame: number | null = null;
   private particleApplyFrame: number | null = null;
@@ -136,15 +140,16 @@ export class MapLibreEnvironmentOverlays {
         if (map.getLayer(`${layerId}-samples`)) map.setPaintProperty(`${layerId}-samples`, 'fill-opacity', opacity * 0.5);
         continue;
       }
+      // Wave cells stay invisible: they are only the click target, the tint is drawn smooth underneath.
       const fillOpacity = id === 'currents'
         ? opacity * 0.48
         : id === 'waves'
-          ? opacity * 0.58
+          ? 0
           : opacity * 0.64;
       map.setPaintProperty(layerId, 'fill-opacity', fillOpacity);
       const directionLayerId = `${layerId}-direction`;
       if (map.getLayer(directionLayerId)) {
-        map.setPaintProperty(directionLayerId, id === 'waves' ? 'icon-opacity' : 'line-opacity', opacity);
+        map.setPaintProperty(directionLayerId, id === 'waves' ? 'text-opacity' : 'line-opacity', opacity);
       }
       const samplesLayerId = `${layerId}-samples`;
       if (map.getLayer(samplesLayerId)) {
@@ -154,6 +159,7 @@ export class MapLibreEnvironmentOverlays {
         map.setPaintProperty(`${layerId}-values`, 'text-opacity', opacity);
       }
     }
+    if (map.getLayer(WAVE_SHADE_LAYER_ID)) map.setPaintProperty(WAVE_SHADE_LAYER_ID, 'raster-opacity', opacity * WAVE_SHADE_OPACITY);
     for (const layer of this.activeParticleLayers.values()) {
       layer.setOpacity(opacity);
     }
@@ -168,7 +174,7 @@ export class MapLibreEnvironmentOverlays {
   }
 
   setEnvironmentParticles(
-    kind: 'wind' | 'currents',
+    kind: ParticleKind,
     fieldUrl: string | null,
     maskUrl: string | null,
     visible: boolean,
@@ -228,6 +234,7 @@ export class MapLibreEnvironmentOverlays {
       if (!config.visible || !config.fieldUrl || !config.maskUrl) {
         if (map.getLayer(layerId)) map.removeLayer(layerId);
         this.activeParticleLayers.delete(kind);
+        if (kind === 'waves') this.setWaveShade(null);
         continue;
       }
       if (map.getLayer(layerId) && active) {
@@ -243,10 +250,34 @@ export class MapLibreEnvironmentOverlays {
         config.maskUrl,
         this.weatherOpacity,
         config.zonePolygon,
+        kind === 'waves' ? (shade) => this.setWaveShade(shade) : undefined,
       );
       this.activeParticleLayers.set(kind, layer);
       map.addLayer(layer);
     }
+  }
+
+  /** The smooth sea-state tint under the wave crests; null takes it away. */
+  private setWaveShade(shade: WaveShade | null): void {
+    const map = this.host.map();
+    if (!map || !this.host.canMutateStyle()) return;
+    if (!shade) {
+      if (map.getLayer(WAVE_SHADE_LAYER_ID)) map.removeLayer(WAVE_SHADE_LAYER_ID);
+      if (map.getSource(WAVE_SHADE_SOURCE_ID)) map.removeSource(WAVE_SHADE_SOURCE_ID);
+      return;
+    }
+    const source = map.getSource(WAVE_SHADE_SOURCE_ID) as maplibregl.ImageSource | undefined;
+    if (source) source.updateImage(shade);
+    else map.addSource(WAVE_SHADE_SOURCE_ID, { type: 'image', ...shade });
+    if (map.getLayer(WAVE_SHADE_LAYER_ID)) return;
+    // Under the wave labels and crests.
+    const before = ['environment-waves-layer', 'environment-waves-particles'].find((id) => map.getLayer(id));
+    map.addLayer({
+      id: WAVE_SHADE_LAYER_ID,
+      type: 'raster',
+      source: WAVE_SHADE_SOURCE_ID,
+      paint: { 'raster-opacity': this.weatherOpacity * WAVE_SHADE_OPACITY, 'raster-resampling': 'linear', 'raster-fade-duration': 0 },
+    }, before);
   }
 
   applyEnvironmentVectors(generation = this.host.styleGeneration()): void {
@@ -500,16 +531,9 @@ export class MapLibreEnvironmentOverlays {
           source: sourceId,
           filter: ['==', ['get', 'featureType'], 'cell'],
           paint: {
-            // Glass Bridge blue/yellow/red scale for modeled wave height.
-            'fill-color': [
-              'interpolate', ['linear'], ['get', 'heightMeters'],
-              0, RAMP.deep,
-              0.5, RAMP.cool,
-              1.5, RAMP.mid,
-              3, RAMP.warm,
-              5, RAMP.hot,
-            ],
-            'fill-opacity': this.weatherOpacity * 0.58,
+            // Invisible click target for the wave popup; the colour is the smooth tint under it.
+            'fill-color': RAMP.cool,
+            'fill-opacity': 0,
             'fill-antialias': false,
           },
         });
@@ -521,46 +545,22 @@ export class MapLibreEnvironmentOverlays {
           filter: ['==', ['get', 'featureType'], 'waveSymbol'],
           layout: {
             'symbol-placement': 'point',
-            'icon-image': [
-              'step', ['get', 'heightMeters'],
-              WAVE_ICON_LOW_ID,
-              1, WAVE_ICON_MODERATE_ID,
-              2.5, WAVE_ICON_HIGH_ID,
-            ],
-            'icon-size': [
-              'interpolate', ['linear'], ['zoom'],
-              6, ['interpolate', ['linear'], ['get', 'heightMeters'], 0, 0.76, 5, 1.07],
-              10, ['interpolate', ['linear'], ['get', 'heightMeters'], 0, 0.96, 5, 1.35],
-              14, ['interpolate', ['linear'], ['get', 'heightMeters'], 0, 1.14, 5, 1.61],
-            ],
-            'icon-allow-overlap': true,
-            'icon-ignore-placement': true,
-            'icon-padding': 3,
-            'icon-rotation-alignment': 'map',
-            // The breaking-wave glyph points north before MapLibre rotation.
-            'icon-rotate': ['get', 'directionDeg'],
+            // The moving crests show where the waves go: the label only gives height and period.
             'text-field': [
               'format',
-              ['number-format', ['get', 'heightMeters'], { 'min-fraction-digits': 1, 'max-fraction-digits': 1 }],
+              ['to-string', ['/', ['round', ['*', ['get', 'heightMeters'], 10]], 10]],
               {},
               ' m',
-              { 'font-scale': 0.82 },
-              '\n',
+              { 'font-scale': 0.8 },
+              ['case', ['has', 'periodSeconds'], ['concat', '  ', ['to-string', ['round', ['get', 'periodSeconds']]]], ''],
               {},
-              ['number-format', ['get', 'periodSeconds'], { 'min-fraction-digits': 0, 'max-fraction-digits': 1 }],
-              { 'font-scale': 0.78 },
-              ' s',
-              { 'font-scale': 0.68 },
+              ['case', ['has', 'periodSeconds'], ' s', ''],
+              { 'font-scale': 0.8 },
             ],
-            'text-size': ['interpolate', ['linear'], ['zoom'], 6, 10, 14, 14],
-            'text-offset': [0, 2.7],
-            'text-anchor': 'top',
-            'text-allow-overlap': false,
-            'text-ignore-placement': false,
-            'text-optional': true,
+            'text-size': ['interpolate', ['linear'], ['zoom'], 6, 11, 14, 14],
+            'text-padding': 24,
           },
           paint: {
-            'icon-opacity': this.weatherOpacity,
             // Mirrors --gb-text-value and --gb-bg-canvas.
             'text-color': LABEL.color,
             'text-halo-color': LABEL.halo,

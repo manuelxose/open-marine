@@ -317,7 +317,7 @@ export function createCoalescedConfigEffect(
     setWeatherLayer: (id: string, url: string | null, visible: boolean, opacity?: number) => void;
     setEnvironmentVector: (id: string, url: string | null, visible: boolean) => void;
     setEnvironmentParticles: (
-      kind: 'wind' | 'currents',
+      kind: 'wind' | 'currents' | 'waves',
       fieldUrl: string | null,
       maskUrl: string | null,
       visible: boolean,
@@ -330,7 +330,7 @@ export function createCoalescedConfigEffect(
   },
   weatherTileUrl: (layer: string) => string | null,
   environmentVectorUrl: (layer: string) => string | null,
-  environmentFieldUrl: (layer: 'wind' | 'currents' | 'mask') => string | null,
+  environmentFieldUrl: (layer: 'wind' | 'currents' | 'waves' | 'mask') => string | null,
 ): void {
   effect(() => {
     const baseSource = signals.baseSourceSignal();
@@ -397,6 +397,13 @@ export function createCoalescedConfigEffect(
       weatherGeometry?.coordinates ?? null,
     );
     engine.setEnvironmentVector('waves', environmentVectorUrl('waves'), weatherWaves);
+    engine.setEnvironmentParticles(
+      'waves',
+      environmentFieldUrl('waves'),
+      environmentFieldUrl('mask'),
+      weatherWaves,
+      weatherGeometry?.coordinates ?? null,
+    );
     engine.setEnvironmentVector('marineMask', environmentVectorUrl('marineMask'), marineMaskVisible);
     engine.setEnvironmentVector('encDepth', environmentVectorUrl('encDepth'), encDepthVisible);
     engine.setEnvironmentVector('sourceGrid', environmentVectorUrl('sourceGrid'), marineSourceGrid);

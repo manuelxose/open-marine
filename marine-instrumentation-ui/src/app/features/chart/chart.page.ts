@@ -1043,7 +1043,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     return `${base}/environment/${encodeURIComponent(layerId)}/${encodeURIComponent(time)}.geojson?${params.toString()}`;
   }
 
-  private environmentFieldUrl(layerId: 'wind' | 'currents' | 'mask'): string {
+  private environmentFieldUrl(layerId: 'wind' | 'currents' | 'waves' | 'mask'): string {
     const base = `${this.environment.chartEngineApiUrl.replace(/\/$/, '')}/api/marine`;
     const [west, south, east, north] = this.weatherBoundsSignal();
     if (layerId === 'mask') {

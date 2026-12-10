@@ -6,7 +6,7 @@
   "marine-instrumentation-ui/src/app/features/chart/services/environment-particle-layer.ts": 1,
   "marine-instrumentation-ui/src/app/features/chart/services/maplibre-engine.service.ts": 33,
   "marine-instrumentation-ui/src/app/features/chart/services/maplibre-environment-overlays.ts": 28,
-  "marine-instrumentation-ui/src/app/features/chart/services/maplibre-helpers.ts": 11,
+  "marine-instrumentation-ui/src/app/features/chart/services/maplibre-helpers.ts": 7,
   "marine-instrumentation-ui/src/app/features/chart/services/maplibre-icons.ts": 10,
   "marine-instrumentation-ui/src/app/features/chart/services/maplibre-layer-ids.ts": 1,
   "marine-instrumentation-ui/src/app/features/chart/services/maplibre-layers.ts": 50,
