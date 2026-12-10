@@ -67,6 +67,12 @@ export class RouteEditorComponent {
   }
 
   submit(): void {
-    if (this.canSave()) this.save.emit({ name: this.name().trim(), points: this.points() });
+    if (!this.canSave()) return;
+    // Waypoints may have been renamed since the route was saved.
+    const points = this.points().map((point) => {
+      const name = point.waypointId && this.names().get(point.waypointId);
+      return name ? { ...point, name } : point;
+    });
+    this.save.emit({ name: this.name().trim(), points });
   }
 }

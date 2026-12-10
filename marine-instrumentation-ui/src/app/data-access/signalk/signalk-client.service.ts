@@ -1,7 +1,7 @@
 import { Injectable, OnDestroy, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { WebSocketSubject, webSocket } from 'rxjs/webSocket';
-import { BehaviorSubject, retry, tap, bufferTime, map, filter, Subscription } from 'rxjs';
+import { BehaviorSubject, repeat, retry, tap, bufferTime, map, filter, Subscription } from 'rxjs';
 import { APP_ENVIRONMENT, AppEnvironment } from '../../core/config/app-environment.token';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
 import type { DataPoint } from '../../core/models/datapoint.models';
@@ -79,8 +79,6 @@ export class SignalKClientService implements OnDestroy {
         next: () => {
           console.log('Signal K WS Closed');
           this._connected.next(false);
-          this.socket$ = null; // Allow reconnect
-          this.connectedUrl = null;
         },
       },
     });
@@ -90,6 +88,7 @@ export class SignalKClientService implements OnDestroy {
       .pipe(
         tap((msg) => this.captureSelfContext(msg)),
         retry({ delay: 3000 }), // Simple retry logic
+        repeat({ delay: 3000 }), // An orderly close by the server completes instead of failing
         map((msg: SignalKMessage) => normalizeDelta(msg)),
         filter((points) => points.length > 0),
         // Keep small batches without adding a full IMU sample of latency.

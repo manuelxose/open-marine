@@ -1,8 +1,9 @@
 import { Injectable, OnDestroy, inject } from '@angular/core';
-import { BehaviorSubject, Observable, Subscription, filter, map, tap } from 'rxjs';
+import { BehaviorSubject, Observable, Subscription, distinctUntilChanged, filter, map, tap } from 'rxjs';
 import { DatapointStoreService } from '../datapoints/datapoint-store.service';
 import { DataPoint } from '../../core/models/datapoint.models';
 import { SignalKResourcesService } from '../../data-access/signalk/resources/signalk-resources.service';
+import { SignalKClientService } from '../../data-access/signalk/signalk-client.service';
 import { ResourceErrorService } from './resource-error.service';
 import { PATHS } from '@omi/marine-data-contract';
 import { SKTrack } from '../../data-access/signalk/resources/resource.models';
@@ -53,6 +54,9 @@ export class TrackStoreService implements OnDestroy {
 
   constructor() {
     this.loadAll();
+    inject(SignalKClientService).connected$
+      .pipe(distinctUntilChanged(), filter(Boolean))
+      .subscribe(() => this.loadAll());
   }
 
   ngOnDestroy(): void {
@@ -168,12 +172,12 @@ export class TrackStoreService implements OnDestroy {
     const current = this._tracks.value;
     if (!current.has(id)) return;
 
-    const next = new Map(current);
     const original = current.get(id);
-    next.delete(id);
-    this._tracks.next(next);
+    this.drop(id);
 
     this.skResources.deleteResource('tracks', id).subscribe({
+      // Again: a list read before the deletion may have put it back.
+      next: () => this.drop(id),
       error: (err) => {
         console.error('Failed to delete track', err);
         if (original) {
@@ -185,7 +189,12 @@ export class TrackStoreService implements OnDestroy {
     });
   }
 
-  private loadAll(): void {
+  private drop(id: string): void {
+    const next = new Map(this._tracks.value);
+    if (next.delete(id)) this._tracks.next(next);
+  }
+
+  public loadAll(): void {
     this._loading.next(true);
     this.skResources.getResources<SKTrack>('tracks').subscribe({
       next: (resourceMap) => {

@@ -51,6 +51,7 @@ export class ResourcesFacadeService {
       this.resources.forgetRefusals();
       this.waypointStore.loadAll();
       this.routeStore.loadAll();
+      this.trackStore.loadAll();
   }
 
   // Waypoints

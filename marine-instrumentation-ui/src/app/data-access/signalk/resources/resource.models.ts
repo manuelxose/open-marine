@@ -65,14 +65,16 @@ export function routePoints(route: SKRoute): RoutePoint[] {
   const geometry = route.feature?.geometry as { type?: string; coordinates?: unknown } | undefined;
   if (geometry?.type !== 'LineString' || !Array.isArray(geometry.coordinates)) return [];
   const meta: unknown = route.feature.properties?.coordinatesMeta;
+  const names = route.feature.properties?.waypointNames as Record<string, unknown> | null | undefined;
   return geometry.coordinates.flatMap((coordinate, index) => {
     if (!isLonLat(coordinate)) return [];
     const entry = (Array.isArray(meta) ? meta[index] : null) as { href?: unknown; name?: unknown } | null | undefined;
     const waypointId = typeof entry?.href === 'string' ? entry.href.split('/').pop() : undefined;
+    const name = entry?.name || (waypointId && names?.[waypointId]);
     return [{
       lat: coordinate[1],
       lon: coordinate[0],
-      ...(typeof entry?.name === 'string' && entry.name ? { name: entry.name } : {}),
+      ...(typeof name === 'string' && name ? { name } : {}),
       ...(waypointId ? { waypointId } : {}),
     }];
   });
@@ -85,6 +87,9 @@ export function routeFeature(points: RoutePoint[]): unknown {
     properties: {
       coordinatesMeta: points.map((point) =>
         point.waypointId ? { href: `/resources/waypoints/${point.waypointId}` } : { name: point.name ?? '' }),
+      // Signal K refuses a point with both a link and a name; this keeps the name if the waypoint is deleted.
+      waypointNames: Object.fromEntries(points.flatMap((point) =>
+        point.waypointId && point.name ? [[point.waypointId, point.name]] : [])),
     },
   };
 }
