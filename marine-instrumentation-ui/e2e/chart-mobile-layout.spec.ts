@@ -25,6 +25,8 @@ test('keeps both chart control rails inside a phone viewport', async ({ page }) 
     return {
       viewport: { width: window.innerWidth, height: window.innerHeight },
       page: rect('.chart-page'),
+      // The alarm banner (e.g. no GPS on the bench) takes its own strip below the chart.
+      banner: document.querySelector<HTMLElement>('.alarm-banner')?.getBoundingClientRect().height ?? 0,
       controls: rect('.chart-zone--top-left'),
       viewRail: rect('.chart-zone--right'),
       controlsDirection: controls ? getComputedStyle(controls).flexDirection : null,
@@ -37,7 +39,7 @@ test('keeps both chart control rails inside a phone viewport', async ({ page }) 
   const layout = await measure();
 
   expect(layout.controlsDirection).toBe('row');
-  expect(layout.page?.height).toBeCloseTo(layout.viewport.height, 0);
+  expect((layout.page?.height ?? 0) + layout.banner).toBeCloseTo(layout.viewport.height, 0);
   expect(layout.controls?.left).toBeGreaterThanOrEqual(0);
   expect(layout.controls?.right).toBeLessThanOrEqual(layout.viewport.width);
   expect(layout.viewRail?.left).toBeGreaterThanOrEqual(0);
