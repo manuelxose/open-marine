@@ -19,6 +19,7 @@ export class ChartWaypointListComponent {
   @Output() renameWaypoint = new EventEmitter<{ id: string; name: string }>();
   @Output() deleteWaypoint = new EventEmitter<string>();
   @Output() navigateWaypoint = new EventEmitter<string>();
+  @Output() toggleInRoute = new EventEmitter<string>();
   @Output() clearActive = new EventEmitter<void>();
 
   onSelect(id: string): void {

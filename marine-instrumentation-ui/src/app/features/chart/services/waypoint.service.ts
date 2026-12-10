@@ -1,7 +1,9 @@
 import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { BehaviorSubject, combineLatest, map, shareReplay, type Observable } from 'rxjs';
+import { BehaviorSubject, combineLatest, distinctUntilChanged, filter, map, shareReplay, switchMap, take, type Observable } from 'rxjs';
 import { WaypointStoreService, Waypoint as ResourceWaypoint } from '../../../state/resources/waypoint-store.service';
+import { SignalKCourseService } from '../../../data-access/signalk/course/signalk-course.service';
+import { GENERATED_WAYPOINT_TYPE, waypointPosition } from '../../../data-access/signalk/resources/resource.models';
 
 export interface MapWaypoint {
   id: string;
@@ -9,6 +11,8 @@ export interface MapWaypoint {
   lat: number;
   lon: number;
   createdAt: number;
+  /** Made by the app to draw a route (weather routing, loading a saved route), not by the operator. */
+  generated?: boolean;
 }
 
 const ACTIVE_STORAGE_KEY = 'omi-waypoints-active';
@@ -52,24 +56,30 @@ export class WaypointService {
     });
 
     this.activeId$.subscribe(() => this.persistActive());
+
+    // Bearing and distance on the chart follow the vessel's destination when it changes (leg by leg on a route).
+    inject(SignalKCourseService).course$.pipe(
+      map((course) => course?.nextPoint?.position ?? null),
+      distinctUntilChanged((a, b) => a?.latitude === b?.latitude && a?.longitude === b?.longitude),
+      filter((position) => position !== null),
+      switchMap((position) => this.waypoints$.pipe(
+        map((waypoints) => waypoints.find((wp) =>
+          Math.abs(wp.lat - position.latitude) < 1e-6 && Math.abs(wp.lon - position.longitude) < 1e-6)),
+        filter((wp) => wp !== undefined),
+        take(1),
+      )),
+    ).subscribe((wp) => this.setActive(wp.id));
   }
 
-  addWaypoint(lat: number, lon: number, name?: string): void {
-    this.createWaypoint(lat, lon, name).subscribe({
-      next: (id) => this.activeIdSubject.next(id),
-      error: (err) => console.error('Failed to create waypoint', err),
-    });
-  }
-
-  /** Creates a waypoint without making it the active one (route insertion). */
-  createWaypoint(lat: number, lon: number, name?: string): Observable<string> {
+  /** Creates a waypoint without making it the active one or part of the route. */
+  createWaypoint(lat: number, lon: number, name?: string, generated = false): Observable<string> {
     const index = this.waypointsCount + 1;
     const trimmed = name?.trim();
     const waypointName = trimmed && trimmed.length > 0 ? trimmed : `WP ${index.toString().padStart(2, '0')}`;
     return this.waypointStore.createWaypoint({
       name: waypointName,
+      ...(generated ? { type: GENERATED_WAYPOINT_TYPE } : {}),
       position: { latitude: lat, longitude: lon },
-      timestamp: new Date().toISOString(),
     });
   }
 
@@ -99,21 +109,26 @@ export class WaypointService {
 
   renameWaypoint(id: string, name: string): void {
     const trimmed = name.trim();
-    if (!trimmed) {
+    const waypoint = this.waypointStore.getWaypoint(id);
+    if (!trimmed || !waypoint || waypoint.name === trimmed) {
       return;
     }
-    this.waypointStore.updateWaypoint(id, { name: trimmed });
+    // A point the operator names is theirs to keep.
+    this.waypointStore.updateWaypoint(id, {
+      name: trimmed,
+      ...(waypoint.type === GENERATED_WAYPOINT_TYPE ? { type: 'waypoint' } : {}),
+    });
   }
 
   deleteWaypoint(id: string): void {
     this.remove(id);
   }
 
-  remove(id: string): void {
+  remove(id: string, offerUndo = true): void {
     if (this.activeIdSubject.value === id) {
       this.activeIdSubject.next(null);
     }
-    this.waypointStore.deleteWaypoint(id);
+    this.waypointStore.deleteWaypoint(id, offerUndo);
   }
 
   private persistActive(): void {
@@ -136,37 +151,17 @@ export class WaypointService {
   }
 
   private mapResourceWaypoint(resource: ResourceWaypoint): MapWaypoint | null {
-    if (!resource) {
-      return null;
-    }
-    const position = resource.position ?? this.positionFromFeature(resource.feature);
+    const position = resource.position ?? waypointPosition(resource);
     if (!position) {
       return null;
     }
-    const { latitude, longitude } = position;
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-      return null;
-    }
-    const createdAt = resource.timestamp ? new Date(resource.timestamp).getTime() : Date.now();
     return {
       id: resource.id,
       name: resource.name ?? 'Waypoint',
-      lat: latitude,
-      lon: longitude,
-      createdAt,
+      lat: position.latitude,
+      lon: position.longitude,
+      createdAt: resource.timestamp ? new Date(resource.timestamp).getTime() : 0,
+      ...(resource.type === GENERATED_WAYPOINT_TYPE ? { generated: true } : {}),
     };
-  }
-
-  private positionFromFeature(feature: unknown): { latitude: number; longitude: number } | null {
-    if (!feature || typeof feature !== 'object') return null;
-    const geometry = (feature as { geometry?: { type?: string; coordinates?: unknown } }).geometry;
-    if (!geometry || geometry.type !== 'Point' || !Array.isArray(geometry.coordinates)) return null;
-    const coords = geometry.coordinates as number[];
-    if (coords.length < 2) return null;
-    const longitude = coords[0];
-    const latitude = coords[1];
-    if (typeof latitude !== 'number' || typeof longitude !== 'number') return null;
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
-    return { latitude, longitude };
   }
 }

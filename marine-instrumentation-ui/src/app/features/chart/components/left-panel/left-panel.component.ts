@@ -9,6 +9,7 @@ import { AppIconComponent } from '../../../../shared/components/app-icon/app-ico
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 import { AisTargetListComponent } from '../../../ais/components/ais-target-list/ais-target-list.component';
 import { ChartWaypointListComponent } from '../chart-waypoint-list/chart-waypoint-list.component';
+import { RouteManagerComponent } from '../route-manager/route-manager.component';
 import { AisTarget } from '../../../../core/models/ais.model';
 import {
   ChartLeftPanelTab,
@@ -24,6 +25,7 @@ import {
     AppIconComponent,
     AisTargetListComponent,
     ChartWaypointListComponent,
+    RouteManagerComponent,
     TranslatePipe,
     AppButtonComponent,
   ],
@@ -61,7 +63,7 @@ export class LeftPanelComponent {
     { id: 'routes', label: 'Routes', icon: 'route' },
   ];
 
-  private readonly routeService = inject(RouteService);
+  protected readonly routeService = inject(RouteService);
   readonly routing = inject(WeatherRoutingService);
   readonly hasPolar = toSignal(inject(PerformanceService).hasPolar$, { initialValue: false });
   useCurrents = true;

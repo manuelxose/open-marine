@@ -8,6 +8,7 @@ import { SignalKClientService } from '../../../data-access/signalk/signalk-clien
 import { BehaviorSubject } from 'rxjs';
 import { firstValueFrom } from 'rxjs'; // Fix import
 import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { APP_ENVIRONMENT, type AppEnvironment } from '../../../core/config/app-environment.token';
 
 const environment: AppEnvironment = {
@@ -44,6 +45,7 @@ describe('ChartFacadeService', () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
+        provideHttpClientTesting(),
         ChartFacadeService,
         { provide: APP_ENVIRONMENT, useValue: environment },
         { provide: DatapointStoreService, useValue: datapointStoreMock },

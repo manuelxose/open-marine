@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Output } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Output, inject } from '@angular/core';
 
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { GpxParser, GpxParseResult } from '../../utils/gpx-parser';
@@ -16,6 +16,7 @@ export class GpxImportComponent {
   @Output() importData = new EventEmitter<GpxParseResult>();
   @Output() cancelImport = new EventEmitter<void>();
 
+  private readonly changes = inject(ChangeDetectorRef);
   private readonly maxFileSize = 10 * 1024 * 1024;
 
   dragging = false;
@@ -101,6 +102,8 @@ export class GpxImportComponent {
       this.readingProgress = null;
       this.isParsing = false;
     };
+    // OnPush: nothing else refreshes the view once the file has been read.
+    reader.onloadend = () => this.changes.markForCheck();
     reader.readAsText(file);
   }
 

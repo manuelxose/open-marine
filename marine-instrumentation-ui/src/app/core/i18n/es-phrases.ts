@@ -870,6 +870,7 @@ export const esPhrases: Record<string, string> = {
   'Invalid GPX XML format': 'El formato GPX no es válido',
   'Imported Waypoint': 'Waypoint importado',
   'Imported Route': 'Ruta importada',
+  'Imported Track': 'Track importado',
   Saving: 'Guardando',
   Save: 'Guardar',
   Create: 'Crear',

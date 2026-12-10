@@ -1284,7 +1284,7 @@ export class ChartFacadeService {
   );
 
   readonly waypointsGeoJson$ = combineLatest({
-    waypoints: this.routeService.orderedWaypoints$,
+    waypoints: this.waypointService.waypoints$,
     activeId: this.waypointService.activeId$,
   }).pipe(
     map(
@@ -1489,16 +1489,19 @@ export class ChartFacadeService {
   );
 
   readonly waypointListVm$ = combineLatest({
-    waypoints: this.routeService.orderedWaypoints$,
+    route: this.routeService.orderedWaypoints$,
+    waypoints: this.waypointService.waypoints$,
     activeId: this.waypointService.activeId$,
   }).pipe(
-    map(
-      ({ waypoints, activeId }) =>
-        ({
-          waypoints: waypoints.map((waypoint) => mapWaypoint(waypoint)),
-          activeId,
-        }) satisfies ChartWaypointListVm,
-    ),
+    map(({ route, waypoints, activeId }) => {
+      const inRoute = new Set(route.map((waypoint) => waypoint.id));
+      return {
+        // The route in order, then the rest.
+        waypoints: [...route, ...waypoints.filter((waypoint) => !inRoute.has(waypoint.id))]
+          .map((waypoint) => ({ ...mapWaypoint(waypoint), inRoute: inRoute.has(waypoint.id) })),
+        activeId,
+      } satisfies ChartWaypointListVm;
+    }),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
@@ -1844,12 +1847,12 @@ export class ChartFacadeService {
 
   addWaypointAt(lngLat: [number, number]): void {
     const [lon, lat] = lngLat;
-    this.waypointService.addWaypoint(lat, lon);
+    this.routeService.appendWaypoint(lat, lon);
   }
 
   async addWaypointAtCenter(): Promise<void> {
     const center = await firstValueFrom(this.center$);
-    this.waypointService.addWaypoint(center.lat, center.lon);
+    this.routeService.appendWaypoint(center.lat, center.lon);
   }
 
   /** A waypoint dragged on the chart, or a leg midpoint dropped to insert one. */

@@ -36,6 +36,7 @@
                   (renameWaypoint)="renameWaypoint.emit($event)"
                   (deleteWaypoint)="deleteWaypoint.emit($event)"
                   (navigateWaypoint)="navigateWaypoint.emit($event)"
+                  (toggleInRoute)="routeService.toggleWaypoint($event)"
                   (clearActive)="clearActiveWaypoint.emit()"
                 />
               }
@@ -52,6 +53,7 @@
           }
           @case ('routes') {
             <section class="left-panel__tab-pane routes-tab">
+              <app-route-manager />
               @if (routesVm?.routes?.length) {
                 @for (route of routesVm!.routes; track trackByRouteId($index, route)) {
                   <article class="route-card">

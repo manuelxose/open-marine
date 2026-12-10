@@ -1,228 +1,104 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, of, throwError } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  Subject,
+  catchError,
+  concatMap,
+  debounceTime,
+  distinctUntilChanged,
+  filter,
+  map,
+  merge,
+  shareReplay,
+  startWith,
+  switchMap,
+  tap,
+  timeout,
+} from 'rxjs';
 import { PATHS } from '@omi/marine-data-contract';
 import { APP_ENVIRONMENT, AppEnvironment } from '../../../core/config/app-environment.token';
+import { EnvironmentStateService } from '../../../core/services/environment-state.service';
 import { DatapointStoreService } from '../../../state/datapoints/datapoint-store.service';
-import { WaypointStoreService } from '../../../state/resources/waypoint-store.service';
-import { RouteStoreService } from '../../../state/resources/route-store.service';
-import { bearingDegrees, haversineDistanceMeters } from '../../../core/calculations/navigation';
-import type { DataPoint } from '../../../core/models/datapoint.models';
+import { SignalKClientService } from '../signalk-client.service';
+import { SignalKResourcesService } from '../resources/signalk-resources.service';
+import type { SKPosition } from '../resources/resource.models';
 
-const LOCAL_COURSE_SOURCE = 'local-course-fallback';
+const REQUEST_TIMEOUT_MS = 8_000;
 
+/** GET …/navigation/course */
+export interface ActiveCourse {
+  activeRoute: { href: string; name?: string; reverse?: boolean; pointIndex: number; pointTotal: number } | null;
+  nextPoint: { href?: string; type?: string; position: SKPosition | null } | null;
+}
+
+/**
+ * The vessel's destination, held by the Signal K v2 Course API. There is no local stand-in: the
+ * autopilot steers by what the server has, so a destination it did not take must be an error.
+ */
 @Injectable({
   providedIn: 'root',
 })
 export class SignalKCourseService {
-  private http = inject(HttpClient);
-  private datapointStore = inject(DatapointStoreService);
-  private waypointStore = inject(WaypointStoreService);
-  private routeStore = inject(RouteStoreService);
+  private readonly http = inject(HttpClient);
+  private readonly bootEnv = inject<AppEnvironment>(APP_ENVIRONMENT);
+  private readonly envState = inject(EnvironmentStateService);
+  private readonly resources = inject(SignalKResourcesService);
+  private readonly refresh$ = new Subject<void>();
 
-  private readonly courseBase: string;
-  private apiUnavailable = false;
-
-  constructor() {
-    const env = inject<AppEnvironment>(APP_ENVIRONMENT);
-
-    const base = env.signalKBaseUrl.replace(/\/$/, '');
-    const baseNoApi = base.endsWith('/api') ? base.slice(0, -4) : base;
-    const baseNoV1 = baseNoApi.replace(/\/v1$/, '');
-    this.courseBase = `${baseNoV1}/v2/api/vessels/self/navigation/course`;
-  }
+  /** Read again after our own commands and when the destination moves (arrival, another display). */
+  readonly course$: Observable<ActiveCourse | null> = merge(
+    this.refresh$,
+    inject(SignalKClientService).connected$.pipe(distinctUntilChanged(), filter(Boolean)),
+    inject(DatapointStoreService).observe<SKPosition | null>(PATHS.navigation.courseGreatCircle.nextPoint.position).pipe(
+      map((point) => JSON.stringify(point?.value ?? null)),
+      distinctUntilChanged(),
+    ),
+  ).pipe(
+    debounceTime(100),
+    switchMap(() => this.http.get<ActiveCourse>(this.url()).pipe(
+      timeout(REQUEST_TIMEOUT_MS),
+      // Keep the last known course: losing the link does not cancel it on the server.
+      catchError(() => EMPTY),
+    )),
+    map((course) => (course?.nextPoint?.position ? course : null)),
+    startWith(null),
+    shareReplay({ bufferSize: 1, refCount: false }),
+  );
 
   setDestination(waypointId: string): Observable<void> {
-    if (this.shouldUseLocalFallback()) {
-      this.applyLocalDestination(waypointId);
-      return of(void 0);
-    }
-    return this.http
-      .put<void>(`${this.courseBase}/destination`, {
-        href: `/resources/waypoints/${waypointId}`,
-      })
-      .pipe(
-        catchError((err) => {
-          if (this.isUnavailable(err)) {
-            this.apiUnavailable = true;
-            this.applyLocalDestination(waypointId);
-            console.debug(
-              'Signal K Course API unavailable; using local waypoint destination fallback.',
-            );
-            return of(void 0);
-          }
-          return throwError(() => err);
-        }),
-      );
+    // The server resolves the href, so a waypoint made offline has to reach it first.
+    return this.resources.flush('waypoints').pipe(
+      concatMap(() => this.command('PUT', '/destination', { href: `/resources/waypoints/${waypointId}` })),
+    );
   }
 
   activateRoute(routeId: string): Observable<void> {
-    if (this.shouldUseLocalFallback()) {
-      this.applyLocalRoute(routeId);
-      return of(void 0);
-    }
-    return this.http
-      .put<void>(`${this.courseBase}/activeRoute`, {
-        href: `/resources/routes/${routeId}`,
-      })
-      .pipe(
-        catchError((err) => {
-          if (this.isUnavailable(err)) {
-            this.apiUnavailable = true;
-            this.applyLocalRoute(routeId);
-            console.debug('Signal K Course API unavailable; using local route fallback.');
-            return of(void 0);
-          }
-          return throwError(() => err);
-        }),
-      );
+    return this.resources.flush('routes').pipe(
+      concatMap(() => this.command('PUT', '/activeRoute', { href: `/resources/routes/${routeId}` })),
+    );
+  }
+
+  /** Moves the active route's destination forward (1) or back (-1) one point. */
+  skipPoint(step: 1 | -1): Observable<void> {
+    return this.command('PUT', '/activeRoute/nextPoint', { value: step });
   }
 
   clearCourse(): Observable<void> {
-    if (this.shouldUseLocalFallback()) {
-      this.applyLocalClear();
-      return of(void 0);
-    }
-    return this.http.delete<void>(this.courseBase).pipe(
-      catchError((err) => {
-        if (this.isUnavailable(err)) {
-          this.apiUnavailable = true;
-          this.applyLocalClear();
-          return of(void 0);
-        }
-        return throwError(() => err);
-      }),
+    return this.command('DELETE', '');
+  }
+
+  private command(method: 'PUT' | 'DELETE', path: string, body?: unknown): Observable<void> {
+    return this.http.request(method, `${this.url()}${path}`, { body }).pipe(
+      timeout(REQUEST_TIMEOUT_MS),
+      tap(() => this.refresh$.next()),
+      map(() => undefined),
     );
   }
 
-  private applyLocalDestination(waypointId: string): void {
-    const waypoint = this.waypointStore.getWaypoint(waypointId);
-    const destination = waypoint?.position;
-    if (!destination) return;
-
-    const origin = this.currentPosition();
-    const bearingDeg = origin
-      ? bearingDegrees(
-          { lat: origin.latitude, lon: origin.longitude },
-          { lat: destination.latitude, lon: destination.longitude },
-        )
-      : 0;
-    const distanceM = origin
-      ? haversineDistanceMeters(
-          { lat: origin.latitude, lon: origin.longitude },
-          { lat: destination.latitude, lon: destination.longitude },
-        )
-      : 0;
-
-    this.publishLocal({
-      [PATHS.navigation.courseGreatCircle.nextPoint.bearingTrue]: (bearingDeg * Math.PI) / 180,
-      [PATHS.navigation.courseGreatCircle.nextPoint.distance]: distanceM,
-      [PATHS.navigation.courseGreatCircle.crossTrackError]: 0,
-      [PATHS.steering.autopilot.route.activeLeg]: 1,
-      [PATHS.steering.autopilot.route.length]: 1,
-      [PATHS.steering.autopilot.route.complete]: false,
-      [PATHS.steering.autopilot.route.waypoints]: [
-        ...(origin ? [{ latitude: origin.latitude, longitude: origin.longitude }] : []),
-        { latitude: destination.latitude, longitude: destination.longitude },
-      ],
-    });
-  }
-
-  private applyLocalRoute(routeId: string): void {
-    const route = this.routeStore.getRoute(routeId);
-    const coords = this.extractRouteCoordinates(route?.feature);
-    if (coords.length === 0) return;
-    const origin = this.currentPosition();
-    const first = coords[0];
-    const bearingDeg =
-      origin && first
-        ? bearingDegrees(
-            { lat: origin.latitude, lon: origin.longitude },
-            { lat: first.latitude, lon: first.longitude },
-          )
-        : 0;
-    const distanceM =
-      origin && first
-        ? haversineDistanceMeters(
-            { lat: origin.latitude, lon: origin.longitude },
-            { lat: first.latitude, lon: first.longitude },
-          )
-        : 0;
-
-    this.publishLocal({
-      [PATHS.navigation.courseGreatCircle.nextPoint.bearingTrue]: (bearingDeg * Math.PI) / 180,
-      [PATHS.navigation.courseGreatCircle.nextPoint.distance]: distanceM,
-      [PATHS.navigation.courseGreatCircle.crossTrackError]: 0,
-      [PATHS.steering.autopilot.route.activeLeg]: coords.length > 0 ? 1 : 0,
-      [PATHS.steering.autopilot.route.length]: coords.length,
-      [PATHS.steering.autopilot.route.complete]: false,
-      [PATHS.steering.autopilot.route.waypoints]: coords,
-    });
-  }
-
-  private applyLocalClear(): void {
-    this.publishLocal({
-      [PATHS.navigation.courseGreatCircle.nextPoint.distance]: 0,
-      [PATHS.navigation.courseGreatCircle.crossTrackError]: 0,
-      [PATHS.steering.autopilot.route.activeLeg]: 0,
-      [PATHS.steering.autopilot.route.length]: 0,
-      [PATHS.steering.autopilot.route.complete]: false,
-      [PATHS.steering.autopilot.route.waypoints]: [],
-    });
-  }
-
-  private currentPosition(): { latitude: number; longitude: number } | null {
-    const value = this.datapointStore.get<{ latitude: number; longitude: number }>(
-      PATHS.navigation.position,
-    )?.value;
-    if (!value || typeof value.latitude !== 'number' || typeof value.longitude !== 'number') {
-      return null;
-    }
-    if (!Number.isFinite(value.latitude) || !Number.isFinite(value.longitude)) {
-      return null;
-    }
-    return value;
-  }
-
-  private extractRouteCoordinates(
-    feature: unknown,
-  ): Array<{ latitude: number; longitude: number }> {
-    if (!feature || typeof feature !== 'object') return [];
-    const geometry = (feature as { geometry?: { type?: string; coordinates?: unknown } }).geometry;
-    if (!geometry || geometry.type !== 'LineString' || !Array.isArray(geometry.coordinates))
-      return [];
-    const result: Array<{ latitude: number; longitude: number }> = [];
-    for (const point of geometry.coordinates) {
-      if (!Array.isArray(point) || point.length < 2) continue;
-      const [longitude, latitude] = point as number[];
-      if (typeof latitude !== 'number' || typeof longitude !== 'number') continue;
-      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
-      result.push({ latitude, longitude });
-    }
-    return result;
-  }
-
-  private publishLocal(values: Record<string, unknown>): void {
-    const timestamp = Date.now();
-    const points: DataPoint[] = Object.entries(values).map(([path, value]) => ({
-      path,
-      value,
-      timestamp,
-      source: LOCAL_COURSE_SOURCE,
-    }));
-    this.datapointStore.update(points);
-  }
-
-  private isUnavailable(err: unknown): boolean {
-    return (
-      !!err &&
-      typeof err === 'object' &&
-      'status' in err &&
-      (err as { status?: number }).status === 0
-    );
-  }
-
-  private shouldUseLocalFallback(): boolean {
-    return this.apiUnavailable;
+  private url(): string {
+    const base = (this.envState.snapshot ?? this.bootEnv).signalKBaseUrl.replace(/\/(v\d+(\/api)?\/?)?$/, '');
+    return `${base}/v2/api/vessels/self/navigation/course`;
   }
 }

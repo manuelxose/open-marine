@@ -71,6 +71,7 @@
   <!-- Status row: pilot, running simulation and chart warnings -->
   <div class="chart-zone chart-zone--status">
     <app-autopilot-chart-control />
+    <app-active-course />
     <app-simulation-run-banner variant="chip" />
     @if (noBaseMap()) {
       <p class="chart-notice" role="status">{{ 'Map images are missing: no connection to their source' | translate }}</p>

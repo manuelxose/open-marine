@@ -25,6 +25,7 @@ import { AnchorWatchService } from '../../state/alarms/anchor-watch.service';
 import { MeasurementService } from './services/measurement.service';
 import { GpxExportService } from './services/gpx-export.service';
 import { ResourcesFacadeService } from '../resources/resources-facade.service';
+import { ActiveCourseComponent } from '../resources/components/active-course/active-course.component';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
 import { AisStoreService } from '../../state/ais/ais-store.service';
 import { PlaybackStoreService } from '../../state/playback/playback-store.service';
@@ -120,6 +121,7 @@ const INITIAL_PLAYBACK_STATE: PlaybackState = {
     ChartLegendComponent,
     AppIconComponent,
     AutopilotChartControlComponent,
+    ActiveCourseComponent,
     TranslatePipe,
     SimulationRunBannerComponent,
     MeteoWidgetComponent,
@@ -1132,7 +1134,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   }
 
   handleNavigateToWaypoint(id: string) {
-    // Sets the destination and, if the autopilot is already engaged, switches it to ROUTE.
+    // Sets the destination and engages the autopilot in ROUTE, also from standby.
     this.resourcesFacade.navigateToWaypoint(id);
   }
 

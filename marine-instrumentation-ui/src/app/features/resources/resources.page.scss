@@ -30,35 +30,17 @@
 
 .track-name { flex: 1; min-width: 0; }
 
-.picker {
-  margin: 0;
-  padding: 0;
-  border: 0;
-
-  legend {
-    padding: 0 0 var(--space-2);
-    font-size: 0.875rem;
-    color: var(--gb-text-unit);
-  }
-}
-
-.picker__row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 48px;
-  border-bottom: 1px solid var(--gb-hairline);
-
-  span:nth-child(2) { flex: 1; }
-
-  input {
-    width: 20px;
-    height: 20px;
-    accent-color: var(--gb-needle-secondary);
-  }
-}
-
 @media (max-width: 760px) {
   // The guide would push the list off a phone screen.
   .guide { max-height: 45vh; overflow-y: auto; }
+}
+
+.pending {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-2);
+  font-size: 0.875rem;
+  color: var(--gb-data-warn);
 }

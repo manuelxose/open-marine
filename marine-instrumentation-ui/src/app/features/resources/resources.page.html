@@ -21,6 +21,14 @@
     }
   </header>
 
+  <app-active-course />
+  @if (facade.pendingCount(); as pending) {
+    <p class="pending" role="status">
+      {{ 'resources.pending' | translate }}: {{ pending }}
+      <button class="mfd-btn" type="button" (click)="facade.refresh()">{{ 'resources.retry' | translate }}</button>
+    </p>
+  }
+
   @if (viewMode === 'list') {
     @if (showGuide) {
       <section class="guide" [attr.aria-label]="'resources.guide.title' | translate">
@@ -80,7 +88,7 @@
                   <button class="mfd-row__main" type="button" (click)="startEditRoute(route)">
                     {{ route.name || ('resources.unnamed' | translate) }}
                     <span class="mfd-row__meta">
-                      {{ routeWaypointCount(route) }} {{ 'resources.points' | translate }}
+                      {{ route.points.length }} {{ 'resources.points' | translate }}
                       @if (route.totalDistanceNm) {
                         , {{ route.totalDistanceNm | number: '1.1-1' }} NM
                       }
@@ -160,28 +168,12 @@
             (cancel)="viewMode = 'list'"
           />
         } @else {
-          <div class="mfd-form">
-            <label class="mfd-label">
-              {{ 'resources.route_name' | translate }}
-              <input class="mfd-field" [value]="editingRouteName" (input)="onRouteNameInput($event)" />
-            </label>
-            <fieldset class="picker">
-              <legend>{{ 'resources.select_waypoints' | translate }}</legend>
-              @for (wp of facade.waypoints$ | async; track wp.id) {
-                <label class="picker__row">
-                  <input type="checkbox" [checked]="isWaypointSelected(wp.id)" (change)="toggleRouteWaypoint(wp)" />
-                  <span>{{ wp.name || ('resources.unnamed' | translate) }}</span>
-                  <span class="mfd-row__meta">{{ formatPosition(wp) }}</span>
-                </label>
-              } @empty {
-                <p class="mfd-note">{{ 'resources.no_waypoints' | translate }}</p>
-              }
-            </fieldset>
-            <div class="mfd-actions">
-              <button class="mfd-btn mfd-btn--primary" type="button" (click)="saveRoute()" [disabled]="!canSaveRoute()">{{ 'resources.save' | translate }}</button>
-              <button class="mfd-btn" type="button" (click)="viewMode = 'list'">{{ 'resources.cancel' | translate }}</button>
-            </div>
-          </div>
+          <app-route-editor
+            [route]="editingRoute"
+            [waypoints]="(facade.waypoints$ | async) ?? []"
+            (save)="saveRoute($event)"
+            (cancel)="viewMode = 'list'"
+          />
         }
       }
     }

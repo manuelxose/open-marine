@@ -1,15 +1,20 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { PATHS } from '@omi/marine-data-contract';
 import { ResourcesFacadeService } from './resources-facade.service';
 import {
   WaypointFormComponent,
   WaypointFormValue,
 } from './components/waypoint-form/waypoint-form.component';
 import { GpxImportComponent } from './components/gpx-import/gpx-import.component';
+import { RouteEditorComponent } from './components/route-editor/route-editor.component';
+import { ActiveCourseComponent } from './components/active-course/active-course.component';
+import { GpxParseResult } from './utils/gpx-parser';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
+import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
 import { Waypoint } from '../../state/resources/waypoint-store.service';
-import { Route } from '../../state/resources/route-store.service';
+import { Route, RouteDraft } from '../../state/resources/route-store.service';
 import { Track } from '../../state/resources/track-store.service';
 
 type ViewMode =
@@ -23,6 +28,8 @@ type Tab = 'waypoints' | 'routes' | 'tracks';
     CommonModule,
     WaypointFormComponent,
     GpxImportComponent,
+    RouteEditorComponent,
+    ActiveCourseComponent,
     AppIconComponent,
     TranslatePipe,
   ],
@@ -31,6 +38,7 @@ type Tab = 'waypoints' | 'routes' | 'tracks';
 })
 export class ResourcesPage {
   facade = inject(ResourcesFacadeService);
+  private readonly datapoints = inject(DatapointStoreService);
 
   readonly tabs: Tab[] = ['waypoints', 'routes', 'tracks'];
   readonly guideTopics = ['waypoint', 'route', 'track', 'navigate'];
@@ -51,11 +59,10 @@ export class ResourcesPage {
   editingWaypointId: string | null = null;
   editingWaypointFormValue: Partial<WaypointFormValue> | null = null;
 
-  editingRouteId: string | null = null;
-  editingRouteName = '';
-  selectedRouteWaypoints: Array<{ id: string; lat: number; lon: number }> = [];
+  editingRoute: Route | null = null;
 
   constructor() {
+    this.facade.refresh();
     try {
       this.showGuide = !localStorage.getItem('omi-nav-guide-dismissed');
     } catch {
@@ -74,28 +81,29 @@ export class ResourcesPage {
 
   startCreateWaypoint() {
     this.editingWaypointId = null;
-    this.editingWaypointFormValue = null;
+    // Start from the vessel, not from 0°, 0°.
+    const position = this.datapoints.get<{ latitude: number; longitude: number }>(PATHS.navigation.position)?.value;
+    this.editingWaypointFormValue = position
+      ? { lat: Number(position.latitude.toFixed(6)), lon: Number(position.longitude.toFixed(6)) }
+      : null;
     this.viewMode = 'create-waypoint';
   }
 
   startEditWaypoint(id: string, waypoints: Waypoint[]) {
     const wp = waypoints.find((w) => w.id === id);
-    const position = this.getWaypointPosition(wp);
-    if (!position) {
+    if (!wp?.position) {
       return;
     }
-    if (wp) {
-      this.editingWaypointId = id;
-      this.editingWaypointFormValue = {
-        name: wp.name || '',
-        description: wp.description || '',
-        lat: position.latitude,
-        lon: position.longitude,
-        icon: 'crosshair',
-        color: '#000000',
-      };
-      this.viewMode = 'edit-waypoint';
-    }
+    this.editingWaypointId = id;
+    this.editingWaypointFormValue = {
+      name: wp.name || '',
+      description: wp.description || '',
+      lat: wp.position.latitude,
+      lon: wp.position.longitude,
+      icon: wp.feature?.properties?.icon ?? 'crosshair',
+      color: '#000000',
+    };
+    this.viewMode = 'edit-waypoint';
   }
 
   handleSaveWaypoint(value: WaypointFormValue) {
@@ -109,73 +117,29 @@ export class ResourcesPage {
 
   // Routes
   startCreateRoute() {
-    this.editingRouteId = null;
-    this.editingRouteName = '';
-    this.selectedRouteWaypoints = [];
+    this.editingRoute = null;
     this.viewMode = 'create-route';
   }
 
   startEditRoute(route: Route) {
-    this.editingRouteId = route.id;
-    this.editingRouteName = route.name || '';
-    const coords = this.extractRouteCoords(route);
-    this.selectedRouteWaypoints = coords.map((c, i) => ({
-      id: `coord-${i}`,
-      lat: c[1],
-      lon: c[0],
-    }));
+    this.editingRoute = route;
     this.viewMode = 'edit-route';
   }
 
-  toggleRouteWaypoint(wp: Waypoint) {
-    const pos = this.getWaypointPosition(wp);
-    if (!pos) return;
-    const idx = this.selectedRouteWaypoints.findIndex((s) => s.id === wp.id);
-    if (idx >= 0) {
-      this.selectedRouteWaypoints = this.selectedRouteWaypoints.filter((s) => s.id !== wp.id);
+  saveRoute(draft: RouteDraft) {
+    if (this.editingRoute) {
+      this.facade.updateRoute(this.editingRoute.id, draft);
     } else {
-      this.selectedRouteWaypoints = [
-        ...this.selectedRouteWaypoints,
-        { id: wp.id, lat: pos.latitude, lon: pos.longitude },
-      ];
-    }
-  }
-
-  isWaypointSelected(id: string): boolean {
-    return this.selectedRouteWaypoints.some((s) => s.id === id);
-  }
-
-  canSaveRoute(): boolean {
-    return this.editingRouteName.trim().length > 0 && this.selectedRouteWaypoints.length >= 2;
-  }
-
-  saveRoute() {
-    if (!this.canSaveRoute()) return;
-    const waypoints = this.selectedRouteWaypoints.map((w) => ({ lat: w.lat, lon: w.lon }));
-    if (this.viewMode === 'create-route') {
-      this.facade.createRoute(this.editingRouteName.trim(), waypoints);
-    } else if (this.viewMode === 'edit-route' && this.editingRouteId) {
-      this.facade.updateRoute(this.editingRouteId, this.editingRouteName.trim(), waypoints);
+      this.facade.createRoute(draft);
     }
     this.viewMode = 'list';
   }
 
-  onRouteNameInput(event: Event) {
-    this.editingRouteName = (event.target as HTMLInputElement | null)?.value ?? '';
-  }
-
-  routeWaypointCount(route: Route): number {
-    const coords = this.extractRouteCoords(route);
-    return coords.length;
-  }
-
   formatPosition(wp: Waypoint): string {
-    const pos = this.getWaypointPosition(wp);
-    if (!pos) return '';
-    return `${pos.latitude.toFixed(4)}, ${pos.longitude.toFixed(4)}`;
+    return wp.position ? `${wp.position.latitude.toFixed(4)}, ${wp.position.longitude.toFixed(4)}` : '';
   }
 
-  handleImport(data: any) {
+  handleImport(data: GpxParseResult) {
     this.facade.importGpx(data);
     this.viewMode = 'list';
   }
@@ -206,45 +170,5 @@ export class ResourcesPage {
       );
     }
     return 0;
-  }
-
-  private extractRouteCoords(route: Route): [number, number][] {
-    const feature = route.feature as
-      { geometry?: { type?: string; coordinates?: unknown } } | undefined;
-    const geometry = feature?.geometry;
-    if (!geometry || geometry.type !== 'LineString' || !Array.isArray(geometry.coordinates))
-      return [];
-    return geometry.coordinates.filter((c: unknown) => Array.isArray(c) && c.length >= 2) as [
-      number,
-      number,
-    ][];
-  }
-
-  private getWaypointPosition(wp?: Waypoint): { latitude: number; longitude: number } | null {
-    if (!wp) {
-      return null;
-    }
-    if (
-      wp.position &&
-      Number.isFinite(wp.position.latitude) &&
-      Number.isFinite(wp.position.longitude)
-    ) {
-      return wp.position;
-    }
-    const feature = wp.feature as
-      { geometry?: { type?: string; coordinates?: unknown } } | undefined;
-    const geometry = feature?.geometry;
-    if (!geometry || geometry.type !== 'Point' || !Array.isArray(geometry.coordinates)) {
-      return null;
-    }
-    const coords = geometry.coordinates as number[];
-    if (coords.length < 2) return null;
-    const longitude = coords[0];
-    const latitude = coords[1];
-    if (typeof latitude !== 'number' || typeof longitude !== 'number') return null;
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-      return null;
-    }
-    return { latitude, longitude };
   }
 }

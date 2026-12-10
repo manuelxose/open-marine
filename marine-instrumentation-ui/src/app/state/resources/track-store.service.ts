@@ -1,8 +1,9 @@
 import { Injectable, OnDestroy, inject } from '@angular/core';
-import { BehaviorSubject, Subscription, filter, map } from 'rxjs';
+import { BehaviorSubject, Observable, Subscription, filter, map, tap } from 'rxjs';
 import { DatapointStoreService } from '../datapoints/datapoint-store.service';
 import { DataPoint } from '../../core/models/datapoint.models';
 import { SignalKResourcesService } from '../../data-access/signalk/resources/signalk-resources.service';
+import { ResourceErrorService } from './resource-error.service';
 import { PATHS } from '@omi/marine-data-contract';
 import { SKTrack } from '../../data-access/signalk/resources/resource.models';
 import { LanguageService } from '../../core/services/language.service';
@@ -24,6 +25,7 @@ export class TrackStoreService implements OnDestroy {
   private readonly language = inject(LanguageService);
   private datapointStore = inject(DatapointStoreService);
   private skResources = inject(SignalKResourcesService);
+  private readonly errors = inject(ResourceErrorService);
 
   private readonly maxTrackPoints = 10000;
   private _recording = new BehaviorSubject<boolean>(false);
@@ -133,24 +135,25 @@ export class TrackStoreService implements OnDestroy {
     // or resources/routes with special type.
     // Let's assume resources/tracks exists.
 
-    this.skResources.createResource<SKTrack>('tracks', trackData).subscribe({
-      next: (res) => {
-        const id = res.id;
-        const savedTrack: Track = {
-          ...trackData,
-          id,
-          timestamp: new Date().toISOString(),
-        };
-        const current = this._tracks.value;
-        const next = new Map(current);
-        next.set(id, savedTrack);
-        this._tracks.next(next);
-        console.log('Track saved successfully');
+    this.addTrack(trackData).subscribe({
+      next: () => {
         this._currentTrack = [];
         this._currentTrackSubject.next([]);
       },
-      error: (err) => console.error('Failed to save track', err),
+      error: () => undefined, // reported by addTrack; the recording is kept
     });
+  }
+
+  public addTrack(track: SKTrack): Observable<void> {
+    return this.skResources.createResource<SKTrack>('tracks', track).pipe(
+      tap({
+        next: ({ id }) => this._tracks.next(
+          new Map(this._tracks.value).set(id, { ...track, id, timestamp: new Date().toISOString() }),
+        ),
+        error: (err) => this.errors.report('resources.error.save', err),
+      }),
+      map(() => undefined),
+    );
   }
 
   public discardTrack(): void {

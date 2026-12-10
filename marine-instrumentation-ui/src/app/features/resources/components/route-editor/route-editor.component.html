@@ -1,0 +1,57 @@
+<div class="mfd-form">
+  <label class="mfd-label">
+    {{ 'resources.route_name' | translate }}
+    <input class="mfd-field" type="text" [value]="name()" (input)="name.set($any($event.target).value)" />
+  </label>
+
+  <section>
+    <header>
+      <h2>{{ 'resources.route_points' | translate }}</h2>
+      <span class="mfd-row__meta">{{ points().length }} {{ 'resources.points' | translate }}, {{ distanceNm() | number: '1.1-1' }} NM</span>
+      <button class="mfd-btn" type="button" [disabled]="points().length < 2" (click)="reverse()">{{ 'resources.reverse' | translate }}</button>
+    </header>
+    <ol class="mfd-rows">
+      @for (point of points(); track $index) {
+        @let label = pointName(point, $index);
+        <li>
+          <span class="mfd-row__main">
+            {{ $index + 1 }}. {{ label }}
+            <span class="mfd-row__meta">{{ point.lat.toFixed(4) }}, {{ point.lon.toFixed(4) }}</span>
+          </span>
+          <button class="mfd-btn mfd-btn--icon mfd-btn--quiet" type="button" [disabled]="$first" (click)="move($index, -1)" [attr.aria-label]="('resources.move_up' | translate) + ' ' + label">
+            <app-icon name="arrow-up" [size]="18" />
+          </button>
+          <button class="mfd-btn mfd-btn--icon mfd-btn--quiet" type="button" [disabled]="$last" (click)="move($index, 1)" [attr.aria-label]="('resources.move_down' | translate) + ' ' + label">
+            <app-icon name="arrow-down" [size]="18" />
+          </button>
+          <button class="mfd-btn mfd-btn--icon mfd-btn--quiet" type="button" (click)="remove($index)" [attr.aria-label]="('resources.remove_point' | translate) + ' ' + label">
+            <app-icon name="x" [size]="18" />
+          </button>
+        </li>
+      } @empty {
+        <li class="mfd-note">{{ 'resources.route_empty' | translate }}</li>
+      }
+    </ol>
+  </section>
+
+  <section>
+    <header><h2>{{ 'resources.select_waypoints' | translate }}</h2></header>
+    <ul class="mfd-rows">
+      @for (wp of waypoints(); track wp.id) {
+        <li>
+          <span class="mfd-row__main">{{ wp.name || ('resources.unnamed' | translate) }}</span>
+          <button class="mfd-btn mfd-btn--icon mfd-btn--quiet" type="button" (click)="add(wp)" [attr.aria-label]="('resources.add_point' | translate) + ' ' + wp.name">
+            <app-icon name="plus" [size]="18" />
+          </button>
+        </li>
+      } @empty {
+        <li class="mfd-note">{{ 'resources.no_waypoints' | translate }}</li>
+      }
+    </ul>
+  </section>
+
+  <div class="mfd-actions">
+    <button class="mfd-btn mfd-btn--primary" type="button" [disabled]="!canSave()" (click)="submit()">{{ 'resources.save' | translate }}</button>
+    <button class="mfd-btn" type="button" (click)="cancel.emit()">{{ 'resources.cancel' | translate }}</button>
+  </div>
+</div>
