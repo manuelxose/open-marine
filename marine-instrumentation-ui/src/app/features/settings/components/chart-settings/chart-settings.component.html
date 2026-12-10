@@ -1,10 +1,9 @@
 @if (chartSettingsService.settings$ | async; as s) {
   <div class="settings-section">
-    <h2>Chart</h2>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">Auto-center</span>
-        <span class="setting-description">Center chart on vessel position when moving.</span>
+        <span class="setting-label">{{ 'Auto-center' | translate }}</span>
+        <span class="setting-description">{{ 'Center chart on vessel position when moving.' | translate }}</span>
       </div>
       <app-toggle
         [ngModel]="s.autoCenter"
@@ -13,8 +12,8 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">Track History</span>
-        <span class="setting-description">Show the vessel track line on the chart.</span>
+        <span class="setting-label">{{ 'Track History' | translate }}</span>
+        <span class="setting-description">{{ 'Show the vessel track line on the chart.' | translate }}</span>
       </div>
       <app-toggle
         [ngModel]="s.showTrack"
@@ -23,8 +22,8 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">Course Vector</span>
-        <span class="setting-description">Display projected course-over-ground vector.</span>
+        <span class="setting-label">{{ 'Course Vector' | translate }}</span>
+        <span class="setting-description">{{ 'Display projected course-over-ground vector.' | translate }}</span>
       </div>
       <app-toggle
         [ngModel]="s.showVector"
@@ -33,8 +32,8 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">True Wind Indicator</span>
-        <span class="setting-description">Show true wind direction arrow on chart.</span>
+        <span class="setting-label">{{ 'True Wind Indicator' | translate }}</span>
+        <span class="setting-description">{{ 'Show true wind direction arrow on chart.' | translate }}</span>
       </div>
       <app-toggle
         [ngModel]="s.showTrueWind"
@@ -43,48 +42,37 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">Range Rings</span>
-        <span class="setting-description">Show concentric range rings around the vessel.</span>
-      </div>
-      <app-toggle
-        [ngModel]="s.showRangeRings"
-        (ngModelChange)="chartSettingsService.toggleRangeRings()"
-      ></app-toggle>
-    </div>
-    <div class="setting-item">
-      <div class="setting-info">
-        <span class="setting-label">OpenSeaMap Overlay</span>
-        <span class="setting-description">Show seamark / navigational aid overlay tiles.</span>
+        <span class="setting-label">{{ 'OpenSeaMap Overlay' | translate }}</span>
+        <span class="setting-description">{{ 'Show seamark / navigational aid overlay tiles.' | translate }}</span>
       </div>
       <app-toggle
         [ngModel]="s.showOpenSeaMap"
         (ngModelChange)="chartSettingsService.toggleOpenSeaMap()"
       ></app-toggle>
     </div>
-    <h3 class="settings-subtitle">ENC</h3>
+    <h3 class="setting-subtitle">ENC</h3>
     @if (chartFacade.encLayerAvailability$ | async; as encAvailability) {
       <div class="setting-item setting-item--stack">
         <div class="setting-info">
-          <span class="setting-label">ENC Chart Layers</span>
+          <span class="setting-label">{{ 'ENC Chart Layers' | translate }}</span>
           <span class="setting-description">
-            Configure semantic nautical layers shown in ENC mode.
+            {{ 'Configure semantic nautical layers shown in ENC mode.' | translate }}
           </span>
           <span
             class="setting-description enc-compatibility"
             [class.enc-compatibility--active]="encAvailability.supported"
           >
-            {{ encAvailability.message }}
+            {{ encAvailability.message | translate }}
           </span>
           <span class="setting-description">
-            Depth areas, contours and hazards can also be overlaid on RasterENC when an
-            authorised vector ENC index is installed.
+            {{ 'Depth areas, contours and hazards can also be overlaid on RasterENC when an authorised vector ENC index is installed.' | translate }}
           </span>
         </div>
         <div class="setting-item-inline">
           <div class="setting-info">
-            <span class="setting-label">Safety depth (m)</span>
+            <span class="setting-label">{{ 'Safety depth (m)' | translate }}</span>
             <span class="setting-description"
-              >The ENC safety contour is the shallowest contour at or deeper than this.</span
+              >{{ 'The ENC safety contour is the shallowest contour at or deeper than this.' | translate }}</span
             >
           </div>
           <span class="line-label">{{ s.safetyDepth | number: '1.1-1' }}m</span>
@@ -97,12 +85,12 @@
           class="setting-slider"
           [ngModel]="s.safetyDepth"
           (ngModelChange)="setSafetyDepth($event)"
-          aria-label="Safety depth"
+          [attr.aria-label]="'Safety depth' | translate"
         />
         <div class="setting-item-inline">
           <div class="setting-info">
-            <span class="setting-label">Shallow contour (m)</span>
-            <span class="setting-description">Water shallower than this is drawn darkest blue.</span>
+            <span class="setting-label">{{ 'Shallow contour (m)' | translate }}</span>
+            <span class="setting-description">{{ 'Water shallower than this is drawn darkest blue.' | translate }}</span>
           </div>
           <span class="line-label">{{ s.shallowContour | number: '1.1-1' }}m</span>
         </div>
@@ -114,12 +102,12 @@
           class="setting-slider"
           [ngModel]="s.shallowContour"
           (ngModelChange)="setDepthContour('shallowContour', $event)"
-          aria-label="Shallow contour"
+          [attr.aria-label]="'Shallow contour' | translate"
         />
         <div class="setting-item-inline">
           <div class="setting-info">
-            <span class="setting-label">Deep contour (m)</span>
-            <span class="setting-description">Water deeper than this is drawn as deep water.</span>
+            <span class="setting-label">{{ 'Deep contour (m)' | translate }}</span>
+            <span class="setting-description">{{ 'Water deeper than this is drawn as deep water.' | translate }}</span>
           </div>
           <span class="line-label">{{ s.deepContour | number: '1.0-1' }}m</span>
         </div>
@@ -131,25 +119,25 @@
           class="setting-slider"
           [ngModel]="s.deepContour"
           (ngModelChange)="setDepthContour('deepContour', $event)"
-          aria-label="Deep contour"
+          [attr.aria-label]="'Deep contour' | translate"
         />
         <div class="grid-two">
           <div class="setting-item-inline">
-            <span class="line-label">Depth areas</span>
+            <span class="line-label">{{ 'Depth areas' | translate }}</span>
             <app-toggle
               [ngModel]="s.encLayers.showDepthAreas"
               (ngModelChange)="toggleEncLayer('showDepthAreas')"
             ></app-toggle>
           </div>
           <div class="setting-item-inline">
-            <span class="line-label">Depth contours</span>
+            <span class="line-label">{{ 'Depth contours' | translate }}</span>
             <app-toggle
               [ngModel]="s.encLayers.showDepthContours"
               (ngModelChange)="toggleEncLayer('showDepthContours')"
             ></app-toggle>
           </div>
           <div class="setting-item-inline">
-            <span class="line-label">Buoys & signals</span>
+            <span class="line-label">{{ 'Buoys & signals' | translate }}</span>
             <app-toggle
               [disabled]="!encAvailability.supported"
               [ngModel]="s.encLayers.showBuoys"
@@ -157,14 +145,14 @@
             ></app-toggle>
           </div>
           <div class="setting-item-inline">
-            <span class="line-label">Hazards</span>
+            <span class="line-label">{{ 'Hazards' | translate }}</span>
             <app-toggle
               [ngModel]="s.encLayers.showHazards"
               (ngModelChange)="toggleEncLayer('showHazards')"
             ></app-toggle>
           </div>
           <div class="setting-item-inline">
-            <span class="line-label">Anchorages</span>
+            <span class="line-label">{{ 'Anchorages' | translate }}</span>
             <app-toggle
               [disabled]="!encAvailability.supported"
               [ngModel]="s.encLayers.showAnchorages"
@@ -172,7 +160,7 @@
             ></app-toggle>
           </div>
           <div class="setting-item-inline">
-            <span class="line-label">Traffic separation</span>
+            <span class="line-label">{{ 'Traffic separation' | translate }}</span>
             <app-toggle
               [disabled]="!encAvailability.supported"
               [ngModel]="s.encLayers.showTSS"
@@ -180,7 +168,7 @@
             ></app-toggle>
           </div>
           <div class="setting-item-inline">
-            <span class="line-label">Lights</span>
+            <span class="line-label">{{ 'Lights' | translate }}</span>
             <app-toggle
               [disabled]="!encAvailability.supported"
               [ngModel]="s.encLayers.showLights"
@@ -192,8 +180,8 @@
     }
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">AIS Targets</span>
-        <span class="setting-description">Show other vessels from AIS data.</span>
+        <span class="setting-label">{{ 'AIS Targets' | translate }}</span>
+        <span class="setting-description">{{ 'Show other vessels from AIS data.' | translate }}</span>
       </div>
       <app-toggle
         [ngModel]="s.showAisTargets"
@@ -202,8 +190,8 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">AIS Labels</span>
-        <span class="setting-description">Display vessel name labels on AIS targets.</span>
+        <span class="setting-label">{{ 'AIS Labels' | translate }}</span>
+        <span class="setting-description">{{ 'Display vessel name labels on AIS targets.' | translate }}</span>
       </div>
       <app-toggle
         [ngModel]="s.showAisLabels"
@@ -212,9 +200,9 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">CPA Lines</span>
+        <span class="setting-label">{{ 'CPA Lines' | translate }}</span>
         <span class="setting-description"
-          >Draw closest point of approach lines to AIS targets.</span
+          >{{ 'Draw closest point of approach lines to AIS targets.' | translate }}</span
         >
       </div>
       <app-toggle
@@ -237,32 +225,32 @@
     </div>
     <div class="setting-item setting-item--stack">
       <div class="setting-info">
-        <span class="setting-label">AIS Vessel Types</span>
+        <span class="setting-label">{{ 'AIS Vessel Types' | translate }}</span>
         <span class="setting-description"
-          >Show/hide categories and configure each category color on chart.</span
+          >{{ 'Show/hide categories and configure each category color on chart.' | translate }}</span
         >
       </div>
       <div class="setting-actions">
         <button
           type="button"
-          class="text-btn"
+          class="mfd-btn"
           (click)="chartSettingsService.setAllVesselTypes(true)"
         >
-          Show all
+          {{ 'Show all' | translate }}
         </button>
         <button
           type="button"
-          class="text-btn"
+          class="mfd-btn"
           (click)="chartSettingsService.setAllVesselTypes(false)"
         >
-          Hide all
+          {{ 'Hide all' | translate }}
         </button>
         <button
           type="button"
-          class="text-btn"
+          class="mfd-btn"
           (click)="chartSettingsService.resetVesselTypeColors()"
         >
-          Reset colors
+          {{ 'Reset colors' | translate }}
         </button>
       </div>
       <div class="vessel-type-grid">
@@ -275,34 +263,34 @@
                 (change)="chartSettingsService.toggleVesselType(type)"
               />
               <span class="vessel-swatch" [style.background]="s.vesselTypeColors[type]"></span>
-              <span>{{ vesselTypeLabels[type] }}</span>
+              <span>{{ vesselTypeLabels[type] | translate }}</span>
             </label>
             <input
               type="color"
               class="vessel-color-input"
               [value]="s.vesselTypeColors[type]"
               (input)="chartSettingsService.setVesselTypeColor(type, $any($event.target).value)"
-              [attr.aria-label]="'Set color for ' + vesselTypeLabels[type]"
+              [attr.aria-label]="'Set color for {name}' | translate: { name: (vesselTypeLabels[type] | translate) }"
             />
           </div>
         }
       </div>
     </div>
-    <h3 class="settings-subtitle">Vessel</h3>
+    <h3 class="setting-subtitle">{{ 'Vessel' | translate }}</h3>
     <div class="setting-item setting-item--stack">
       <div class="setting-info">
-        <span class="setting-label">Own Vessel Icon Size</span>
-        <span class="setting-description">Scale of your own vessel marker on chart.</span>
+        <span class="setting-label">{{ 'Own Vessel Icon Size' | translate }}</span>
+        <span class="setting-description">{{ 'Scale of your own vessel marker on chart.' | translate }}</span>
       </div>
       <div class="chip-row">
         @for (option of iconSizeOptions; track option) {
           <button
             type="button"
-            class="chip-btn"
-            [class.chip-btn--active]="s.ownVesselIconScale === option.value"
+            class="mfd-btn"
+            [attr.aria-pressed]="s.ownVesselIconScale === option.value"
             (click)="chartSettingsService.setOwnVesselIconScale(option.value)"
           >
-            {{ option.label }}
+            {{ option.label | translate }}
           </button>
         }
       </div>
@@ -310,9 +298,9 @@
     <div class="setting-item setting-item--stack">
       <div class="setting-item-inline">
         <div class="setting-info">
-          <span class="setting-label">Fixed Location Mode</span>
+          <span class="setting-label">{{ 'Fixed Location Mode' | translate }}</span>
           <span class="setting-description"
-            >Use static coordinates instead of live GPS updates.</span
+            >{{ 'Use static coordinates instead of live GPS updates.' | translate }}</span
           >
         </div>
         <app-toggle
@@ -322,9 +310,9 @@
         </app-toggle>
       </div>
       <div class="grid-two">
-        <label class="inline-field">
-          <span>Latitude</span>
-          <input
+        <label class="mfd-label">
+          <span>{{ 'Latitude' | translate }}</span>
+          <input class="mfd-field"
             type="number"
             step="0.000001"
             [disabled]="!s.fixedLocationMode"
@@ -337,9 +325,9 @@
             "
           />
         </label>
-        <label class="inline-field">
-          <span>Longitude</span>
-          <input
+        <label class="mfd-label">
+          <span>{{ 'Longitude' | translate }}</span>
+          <input class="mfd-field"
             type="number"
             step="0.000001"
             [disabled]="!s.fixedLocationMode"
@@ -356,13 +344,13 @@
     </div>
     <div class="setting-item setting-item--stack">
       <div class="setting-info">
-        <span class="setting-label">Vessel Lines</span>
+        <span class="setting-label">{{ 'Vessel Lines' | translate }}</span>
         <span class="setting-description"
-          >Configure heading, COG, wind vectors and chart zoom thresholds.</span
+          >{{ 'Configure heading, COG, wind vectors and chart zoom thresholds.' | translate }}</span
         >
       </div>
       <div class="setting-item-inline">
-        <span class="line-label">Heading Line</span>
+        <span class="line-label">{{ 'Heading Line' | translate }}</span>
         <app-toggle
           [ngModel]="s.showHeadingLine"
           (ngModelChange)="chartSettingsService.setShowHeadingLine($event)"
@@ -370,9 +358,9 @@
         </app-toggle>
       </div>
       <div class="grid-two">
-        <label class="inline-field">
-          <span>Heading Line (min)</span>
-          <input
+        <label class="mfd-label">
+          <span>{{ 'Heading Line (min)' | translate }}</span>
+          <input class="mfd-field"
             type="number"
             min="1"
             max="120"
@@ -382,9 +370,9 @@
             "
           />
         </label>
-        <label class="inline-field">
-          <span>COG Line (min)</span>
-          <input
+        <label class="mfd-label">
+          <span>{{ 'COG Line (min)' | translate }}</span>
+          <input class="mfd-field"
             type="number"
             min="1"
             max="120"
@@ -396,7 +384,7 @@
         </label>
       </div>
       <div class="setting-item-inline">
-        <span class="line-label">Laylines</span>
+        <span class="line-label">{{ 'Laylines' | translate }}</span>
         <app-toggle
           [ngModel]="s.showLaylines"
           (ngModelChange)="chartSettingsService.setShowLaylines($event)"
@@ -404,9 +392,9 @@
         </app-toggle>
       </div>
       <div class="grid-two">
-        <label class="inline-field">
-          <span>Layline Angle (deg)</span>
-          <input
+        <label class="mfd-label">
+          <span>{{ 'Layline Angle (deg)' | translate }}</span>
+          <input class="mfd-field"
             type="number"
             min="10"
             max="80"
@@ -416,9 +404,9 @@
             "
           />
         </label>
-        <label class="inline-field">
-          <span>Wind / Track Min Zoom</span>
-          <input
+        <label class="mfd-label">
+          <span>{{ 'Wind / Track Min Zoom' | translate }}</span>
+          <input class="mfd-field"
             type="number"
             min="0"
             max="24"
@@ -430,16 +418,16 @@
         </label>
       </div>
       <div class="setting-item-inline">
-        <span class="line-label">True/Apparent Wind Source</span>
+        <span class="line-label">{{ 'True/Apparent Wind Source' | translate }}</span>
         <div class="chip-row">
           @for (source of windVectorSourceOptions; track source) {
             <button
               type="button"
-              class="chip-btn"
-              [class.chip-btn--active]="s.windVectorSource === source.value"
+              class="mfd-btn"
+              [attr.aria-pressed]="s.windVectorSource === source.value"
               (click)="chartSettingsService.setWindVectorSource(source.value)"
             >
-              {{ source.label }}
+              {{ source.label | translate }}
             </button>
           }
         </div>
@@ -448,9 +436,9 @@
     <div class="setting-item setting-item--stack">
       <div class="setting-item-inline">
         <div class="setting-info">
-          <span class="setting-label">Range Rings</span>
+          <span class="setting-label">{{ 'Range Rings' | translate }}</span>
           <span class="setting-description"
-            >Circles around own ship for quick distance estimation.</span
+            >{{ 'Circles around own ship for quick distance estimation.' | translate }}</span
           >
         </div>
         <app-toggle
@@ -460,9 +448,9 @@
         </app-toggle>
       </div>
       <div class="grid-three">
-        <label class="inline-field">
-          <span>Count</span>
-          <input
+        <label class="mfd-label">
+          <span>{{ 'Count' | translate }}</span>
+          <input class="mfd-field"
             type="number"
             min="1"
             max="12"
@@ -472,9 +460,9 @@
             "
           />
         </label>
-        <label class="inline-field">
-          <span>Step (NM)</span>
-          <input
+        <label class="mfd-label">
+          <span>{{ 'Step (NM)' | translate }}</span>
+          <input class="mfd-field"
             type="number"
             min="0.05"
             step="0.05"
@@ -484,9 +472,9 @@
             "
           />
         </label>
-        <label class="inline-field">
-          <span>Min Zoom</span>
-          <input
+        <label class="mfd-label">
+          <span>{{ 'Min Zoom' | translate }}</span>
+          <input class="mfd-field"
             type="number"
             min="0"
             max="24"
@@ -498,18 +486,18 @@
         </label>
       </div>
     </div>
-    <h3 class="settings-subtitle">Other Vessels</h3>
+    <h3 class="setting-subtitle">{{ 'Other Vessels' | translate }}</h3>
     <div class="setting-item setting-item--stack">
       <div class="setting-info">
-        <span class="setting-label">AIS Rendering</span>
+        <span class="setting-label">{{ 'AIS Rendering' | translate }}</span>
         <span class="setting-description"
-          >Control target visibility, icon size and stale cleanup windows.</span
+          >{{ 'Control target visibility, icon size and stale cleanup windows.' | translate }}</span
         >
       </div>
       <div class="grid-three">
-        <label class="inline-field">
-          <span>AIS Icon Scale</span>
-          <input
+        <label class="mfd-label">
+          <span>{{ 'AIS Icon Scale' | translate }}</span>
+          <input class="mfd-field"
             type="number"
             min="0.4"
             max="2"
@@ -520,9 +508,9 @@
             "
           />
         </label>
-        <label class="inline-field">
-          <span>Inactive After (min)</span>
-          <input
+        <label class="mfd-label">
+          <span>{{ 'Inactive After (min)' | translate }}</span>
+          <input class="mfd-field"
             type="number"
             min="1"
             max="120"
@@ -534,9 +522,9 @@
             "
           />
         </label>
-        <label class="inline-field">
-          <span>Remove After (min)</span>
-          <input
+        <label class="mfd-label">
+          <span>{{ 'Remove After (min)' | translate }}</span>
+          <input class="mfd-field"
             type="number"
             min="1"
             max="240"
@@ -550,7 +538,7 @@
         </label>
       </div>
       <div class="setting-item-inline">
-        <span class="line-label">Hide Moored</span>
+        <span class="line-label">{{ 'Hide Moored' | translate }}</span>
         <app-toggle
           [ngModel]="s.hideMooredTargets"
           (ngModelChange)="chartSettingsService.setHideMooredTargets($event)"
@@ -558,7 +546,7 @@
         </app-toggle>
       </div>
       <div class="setting-item-inline">
-        <span class="line-label">Hide Anchored</span>
+        <span class="line-label">{{ 'Hide Anchored' | translate }}</span>
         <app-toggle
           [ngModel]="s.hideAnchoredTargets"
           (ngModelChange)="chartSettingsService.setHideAnchoredTargets($event)"

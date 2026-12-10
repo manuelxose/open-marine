@@ -1,119 +1,36 @@
-@if (vm.waypoints.length > 0) {
-  <div class="waypoint-panel">
-    <div class="panel-header" (click)="toggleExpand()">
-      <div class="panel-title-group">
-        <span class="panel-title">{{ 'chart.waypoints.title' | translate }}</span>
-        <span class="panel-count">{{ vm.waypoints.length }}</span>
-      </div>
-      <button class="panel-toggle" type="button" [class.expanded]="isExpanded">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
+<ul class="mfd-rows">
+  @for (waypoint of vm.waypoints; track waypoint.id) {
+    <li class="waypoint" [class.is-active]="vm.activeId === waypoint.id">
+      <button
+        type="button"
+        class="mfd-btn mfd-btn--icon mfd-btn--quiet"
+        [attr.aria-pressed]="vm.activeId === waypoint.id"
+        [attr.aria-label]="'Show {name} on the chart' | translate: { name: waypoint.name }"
+        (click)="onSelect(waypoint.id)"
+      >
+        <app-icon name="target" [size]="18" />
       </button>
-    </div>
-    @if (isExpanded) {
-      <div class="panel-content">
-        <div class="waypoint-list">
-          @for (waypoint of vm.waypoints; track waypoint) {
-            <div class="waypoint-item" [class.active]="vm.activeId === waypoint.id">
-              <div class="waypoint-main">
-                <button
-                  class="waypoint-select"
-                  type="button"
-                  (click)="onSelect(waypoint.id)"
-                  [class.selected]="vm.activeId === waypoint.id"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <circle cx="12" cy="12" r="3"></circle>
-                  </svg>
-                </button>
-                <div class="waypoint-details">
-                  <input
-                    class="waypoint-name"
-                    type="text"
-                    [value]="waypoint.name"
-                    (blur)="onRename(waypoint.id, $event)"
-                    (keydown.enter)="onRename(waypoint.id, $event)"
-                  />
-                  <span class="waypoint-coords">{{ waypoint.positionLabel }}</span>
-                </div>
-              </div>
-              <button
-                class="waypoint-navigate"
-                type="button"
-                (click)="onNavigate(waypoint.id)"
-                title="{{ 'resources.navigate' | translate }}"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <polygon
-                    points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"
-                  ></polygon>
-                </svg>
-              </button>
-              <button
-                class="waypoint-delete"
-                type="button"
-                (click)="onDelete(waypoint.id)"
-                title="{{ 'chart.waypoints.delete' | translate }}"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-              </button>
-            </div>
-          }
-        </div>
-        @if (vm.activeId) {
-          <div class="panel-footer">
-            <button class="waypoint-clear" (click)="onClearActive()">
-              {{ 'chart.waypoints.clear_active' | translate }}
-            </button>
-          </div>
-        }
+      <div class="waypoint__text">
+        <input
+          type="text"
+          [value]="waypoint.name"
+          [attr.aria-label]="'Waypoint name' | translate"
+          (blur)="onRename(waypoint.id, $event)"
+          (keydown.enter)="onRename(waypoint.id, $event)"
+        />
+        <span class="mfd-row__meta">{{ waypoint.positionLabel }}</span>
       </div>
-    }
-  </div>
+      <button type="button" class="mfd-btn mfd-btn--icon mfd-btn--quiet" [title]="'resources.navigate' | translate" [attr.aria-label]="'resources.navigate' | translate" (click)="onNavigate(waypoint.id)">
+        <app-icon name="navigation" [size]="18" />
+      </button>
+      <button type="button" class="mfd-btn mfd-btn--icon mfd-btn--quiet" [title]="'chart.waypoints.delete' | translate" [attr.aria-label]="'chart.waypoints.delete' | translate" (click)="onDelete(waypoint.id)">
+        <app-icon name="trash" [size]="18" />
+      </button>
+    </li>
+  } @empty {
+    <li class="mfd-note empty">{{ 'No waypoints yet. Choose Mark and tap the chart.' | translate }}</li>
+  }
+</ul>
+@if (vm.activeId) {
+  <button type="button" class="mfd-btn clear" (click)="onClearActive()">{{ 'chart.waypoints.clear_active' | translate }}</button>
 }

@@ -423,6 +423,12 @@ export class SignalGenerator {
       // Catalogue extras: derived from the same tick so related gauges stay consistent.
       case "nav.headingMagnetic":
         return wrapRadians(tick.headingRad + MAGNETIC_VARIATION_WEST_RAD);
+      case "nav.variation":
+        return -MAGNETIC_VARIATION_WEST_RAD;
+      case "gps.satellites":
+        return 12 + Math.round(2 * Math.sin(t / 60));
+      case "gps.hdop":
+        return 0.9 + 0.2 * Math.sin(t / 50);
       case "nav.stw":
         return Math.max(0, this.boatSpeedMs() + 0.3 * Math.sin(phase * 0.6));
       case "nav.leeway":

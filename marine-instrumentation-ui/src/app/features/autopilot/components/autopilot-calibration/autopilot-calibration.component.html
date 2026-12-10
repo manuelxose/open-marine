@@ -1,55 +1,55 @@
-<app-modal [isOpen]="true" title="Calibration" size="lg" [showFooter]="false" (close)="close.emit()">
+<app-modal [isOpen]="true" [title]="'Calibration' | translate" size="lg" [showFooter]="false" (close)="close.emit()">
   <div class="cal">
 
     <div class="cal__body">
       <section class="cal__group">
-        <h3>PID</h3>
+        <h3>{{ 'Steering gains' | translate }}</h3>
         <div class="cal__grid">
           @for (f of pidFields; track f) {
             <label class="cal__field">
-              <span class="cal__label">{{ f.label }}</span>
-              <input type="number" [step]="f.step" [(ngModel)]="model[f.key]" />
-              <span class="cal__hint">{{ f.hint }}</span>
+              <span class="cal__label">{{ f.label | translate }}</span>
+              <input class="mfd-field" type="number" [step]="f.step" [(ngModel)]="model[f.key]" />
+              <span class="cal__hint">{{ f.hint | translate }}</span>
             </label>
           }
         </div>
       </section>
 
       <section class="cal__group">
-        <h3>Limits</h3>
+        <h3>{{ 'Limits' | translate }}</h3>
         <div class="cal__grid">
           @for (f of limitFields; track f) {
             <label class="cal__field">
-              <span class="cal__label">{{ f.label }}</span>
-              <input type="number" [step]="f.step" [(ngModel)]="model[f.key]" />
-              <span class="cal__hint">{{ f.hint }}</span>
+              <span class="cal__label">{{ f.label | translate }}</span>
+              <input class="mfd-field" type="number" [step]="f.step" [(ngModel)]="model[f.key]" />
+              <span class="cal__hint">{{ f.hint | translate }}</span>
             </label>
           }
         </div>
       </section>
 
       <section class="cal__group">
-        <h3>Dock-side test</h3>
+        <h3>{{ 'Dock-side test' | translate }}</h3>
         @if (!isStandby()) {
-          <p class="cal__note">⚠ Disengage to STANDBY to jog the helm.</p>
+          <p class="cal__note">{{ 'Switch to standby before moving the helm.' | translate }}</p>
         }
         <div class="cal__jog">
-          <button [disabled]="!isStandby()" (click)="facade.driveTest('port', 2)">
-            ◀ JOG PORT
+          <button class="mfd-btn" [disabled]="!isStandby()" (click)="facade.driveTest('port', 2)">
+            {{ 'Move to port, 2 s' | translate }}
           </button>
-          <button [disabled]="!isStandby()" (click)="facade.driveTest('stbd', 2)">
-            JOG STBD ▶
+          <button class="mfd-btn" [disabled]="!isStandby()" (click)="facade.driveTest('stbd', 2)">
+            {{ 'Move to starboard, 2 s' | translate }}
           </button>
         </div>
       </section>
     </div>
 
     <footer class="cal__foot">
-      <button class="cal__estop" (click)="facade.emergencyStop()">■ EMERGENCY STOP</button>
+      <button class="mfd-btn cal__estop" (click)="facade.emergencyStop()">{{ 'Emergency stop' | translate }}</button>
       <div class="cal__actions">
-        <button class="cal__reset" (click)="reset()">Reset defaults</button>
-        <button class="cal__save" [disabled]="saving()" (click)="save()">
-          {{ saving() ? 'Saving…' : 'Apply' }}
+        <button class="mfd-btn" (click)="reset()">{{ 'Reset defaults' | translate }}</button>
+        <button class="mfd-btn mfd-btn--primary" [disabled]="saving()" (click)="save()">
+          {{ saving() ? ('Saving…' | translate) : ('Apply' | translate) }}
         </button>
       </div>
     </footer>

@@ -9,11 +9,13 @@ import { AutopilotDecisionLogService } from '../autopilot/autopilot-decision-log
 import { AppToastService } from '../../shared/components/app-toast/app-toast.service';
 import { WaypointFormValue } from './components/waypoint-form/waypoint-form.component';
 import { GpxParseResult } from './utils/gpx-parser';
+import { LanguageService } from '../../core/services/language.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ResourcesFacadeService {
+  private readonly language = inject(LanguageService);
   private readonly waypointStore = inject(WaypointStoreService);
   private readonly routeStore = inject(RouteStoreService);
   private readonly trackStore = inject(TrackStoreService);
@@ -95,7 +97,7 @@ export class ResourcesFacadeService {
           error: (err) => {
               console.error('Failed to set destination', err);
               this.decisionLog.record('warn', 'DESTINATION_FAILED', this.errorText(err));
-              this.toast.show({ message: 'No se pudo fijar el destino', type: 'error' });
+              this.toast.show({ message: 'Could not set the destination', type: 'error' });
           },
       });
   }
@@ -106,7 +108,7 @@ export class ResourcesFacadeService {
           error: (err) => {
               console.error('Failed to activate route', err);
               this.decisionLog.record('warn', 'DESTINATION_FAILED', this.errorText(err));
-              this.toast.show({ message: 'No se pudo activar la ruta', type: 'error' });
+              this.toast.show({ message: 'Could not activate the route', type: 'error' });
           },
       });
   }
@@ -124,17 +126,17 @@ export class ResourcesFacadeService {
   private engageRouteIfActive() {
       const state = this.autopilotStore.getSnapshot<string>(AUTOPILOT_PATHS.state) ?? 'standby';
       if (state === 'fault') {
-          this.toast.show({ message: 'Piloto en FALLO: resuelvelo antes de navegar', type: 'warning' });
+          this.toast.show({ message: 'The pilot has a fault: clear it before navigating', type: 'warning' });
           return;
       }
 
       if (state === 'auto' || state === 'wind' || state === 'route' || state === 'standby') {
           this.autopilotService.engage('route').subscribe({
-              next: () => this.toast.show({ message: 'Piloto en modo ROUTE: siguiendo al destino', type: 'success' }),
-              error: () => this.toast.show({ message: 'No se pudo activar el modo ROUTE', type: 'error' }),
+              next: () => this.toast.show({ message: 'Pilot in route mode: steering to the destination', type: 'success' }),
+              error: () => this.toast.show({ message: 'Could not switch the pilot to route mode', type: 'error' }),
           });
       } else {
-          this.toast.show({ message: 'Destino fijado. Revisa el piloto automatico.', type: 'info' });
+          this.toast.show({ message: 'Destination set. Check the autopilot.', type: 'info' });
       }
   }
 
@@ -168,7 +170,7 @@ export class ResourcesFacadeService {
   importGpx(data: GpxParseResult) {
       for (const wp of data.waypoints) {
           const payload = {
-              name: wp.name || 'Imported Waypoint',
+              name: wp.name || this.language.translate('Imported Waypoint'),
               position: { latitude: wp.lat, longitude: wp.lon },
           } as { name: string; position: { latitude: number; longitude: number }; description?: string };
           if (wp.desc) {
@@ -182,7 +184,7 @@ export class ResourcesFacadeService {
       for (const route of data.routes) {
           if (route.points.length < 2) continue;
           this.routeStore.createRoute({
-              name: route.name || 'Imported Route',
+              name: route.name || this.language.translate('Imported Route'),
               ...(route.desc ? { description: route.desc } : {}),
               feature: {
                   type: 'Feature',

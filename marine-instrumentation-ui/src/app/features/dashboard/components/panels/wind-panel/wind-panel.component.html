@@ -1,53 +1,51 @@
-<app-shared-panel-card [title]="vm.title | translate" [loading]="vm.isLoading" [error]="vm.error">
-  <omi-gb-bezel class="panel-bezel" [quality]="panelQuality">
-    <div class="wind-content">
-      <div class="aws-display">
-        <span class="awa-label">{{
-          vm.metrics[0]?.label || 'dashboard.metrics.aws' | translate
-        }}</span>
-        <div class="aws-value-group">
-          <span class="aws-value">{{ displayValue(vm.metrics[0]?.value || '---') }}</span>
-          @if (showUnit(vm.metrics[0]?.value || '---')) {
-            <span class="aws-unit">{{ vm.metrics[0]?.unit }}</span>
-          }
-        </div>
-        @if ((vm.metrics[0]?.series?.length || 0) > 0) {
-          <div class="aws-trend">
-            <app-shared-sparkline
-              [data]="vm.metrics[0]?.series || []"
-              [width]="180"
-              [height]="36"
-              mode="scope"
-            ></app-shared-sparkline>
-          </div>
-        }
-      </div>
+<app-shared-panel-card
+  [title]="vm.title | translate"
+  [loading]="vm.isLoading"
+  [error]="vm.error"
+  [updatedAt]="vm.updatedAt ?? null"
+>
+  <div class="dp">
+    <div class="dp-split">
+      <figure class="wind-dial">
+        <app-wind-dial name="AWA" [value]="awa.value" [unit]="awa.unit | translate"
+          [angleDeg]="isUnavailable ? null : (vm.awaDeg ?? null)" [secondaryDeg]="isUnavailable ? null : (vm.twaDeg ?? null)" />
+        <figcaption class="dp-caption wind-legend">
+          <span><svg class="key" viewBox="0 0 10 10" aria-hidden="true"><polygon points="1,1 9,1 5,9" class="key--app" /></svg>{{ 'Apparent' | translate }}</span>
+          <span><svg class="key" viewBox="0 0 10 10" aria-hidden="true"><polygon points="1,1 9,1 5,9" class="key--true" /></svg>{{ 'True' | translate }}</span>
+        </figcaption>
+      </figure>
 
-      @if (vm.metrics[1]; as awa) {
-        <div class="awa-section">
-          <span class="awa-label">{{ awa.label | translate }}</span>
-          <div class="awa-value-group">
-            <span class="awa-value">{{ displayValue(awa.value) }}</span>
-            @if (showUnit(awa.value)) {
-              <span class="awa-unit">{{ awa.unit }}</span>
-            }
-          </div>
-        </div>
-      }
-
-      <div class="wind-secondary">
-        @for (m of vm.metrics | slice: 2; track trackByMetric($index, m)) {
-          <div class="secondary-row">
-            <span class="secondary-label">{{ m.label | translate }}</span>
-            <div class="secondary-value-group">
-              <span class="secondary-value">{{ displayValue(m.value) }}</span>
-              @if (showUnit(m.value)) {
-                <span class="secondary-unit">{{ m.unit }}</span>
+      <div class="dp-stack">
+        @if (vm.metrics[0]; as aws) {
+          <div class="dp-hero">
+            <span class="dp-label">{{ aws.label | translate }}</span>
+            <div class="dp-reading">
+              <span class="dp-figure dp-figure--xl" [class.is-empty]="!showUnit(aws.value)">{{ displayValue(aws.value) }}</span>
+              @if (showUnit(aws.value)) {
+                <span class="dp-unit">{{ aws.unit }}</span>
               }
             </div>
           </div>
         }
+
+        @if (vm.primarySeries && vm.primarySeries.length > 1) {
+          <div class="dp-trend">
+            <app-shared-sparkline [data]="vm.primarySeries" [width]="320" [height]="48" [minRelativeSpan]="0.3" [area]="true" stroke="var(--gb-needle-secondary)" />
+          </div>
+        }
       </div>
     </div>
-  </omi-gb-bezel>
+
+    <!-- AWS and AWA are shown above; the rest of the wind triangle follows. -->
+    <ul class="dp-rows">
+      @for (m of vm.metrics | slice: 2; track trackByMetric($index, m)) {
+        <li class="dp-row">
+          <span class="dp-row-label">{{ m.label | translate }}</span>
+          <span class="dp-row-value" [class.is-empty]="!showUnit(m.value)"
+            >{{ displayValue(m.value) }}@if (showUnit(m.value)) {<span class="dp-row-unit" [class.dp-row-unit--deg]="m.unit === '°'">{{ m.unit | translate }}</span>}</span
+          >
+        </li>
+      }
+    </ul>
+  </div>
 </app-shared-panel-card>

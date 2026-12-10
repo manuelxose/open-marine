@@ -1,80 +1,48 @@
-.instruments-grid {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-}
-
-.instrument-item {
+.item {
   position: relative;
+  height: 136px;
+  border-bottom: 1px solid var(--gb-hairline);
+  background: var(--gb-surface);
 }
 
-.drag-handle {
+.item--tall {
+  height: 280px;
+}
+
+.item__edit {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 2;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 1px solid var(--gb-border-panel);
-  background: color-mix(in srgb, var(--gb-bg-canvas) 65%, transparent);
-  color: var(--gb-text-value);
-  display: inline-flex;
+  inset: 0 0 auto;
+  display: flex;
   align-items: center;
-  justify-content: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  background: var(--gb-bg-canvas);
+  font-size: 0.875rem;
   cursor: grab;
+
+  span { flex: 1; }
 }
 
-.drag-handle:active {
-  cursor: grabbing;
+.empty {
+  padding: var(--space-5);
 }
 
-.cdk-drag-preview {
-  border-radius: 12px;
-  box-shadow: var(--shadow-xl);
+.foot {
+  position: sticky;
+  bottom: -1rem; // over the drawer's own padding
+  margin: 0 -1rem -1rem;
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-top: 1px solid var(--gb-hairline);
+  background: var(--gb-surface);
+
+  > * {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
 .cdk-drag-placeholder {
-  opacity: 0.4;
-}
-
-.cdk-drag-animating {
-  transition: transform 160ms ease;
-}
-
-.configure-btn {
-  margin-top: 1rem;
-  width: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  border: 1px solid var(--gb-border-panel);
-  background: var(--gb-bg-panel);
-  color: var(--gb-text-value);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.configure-btn:active {
-  transform: translateY(1px);
-}
-
-@media (max-width: 720px) {
-  .instruments-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .drag-handle {
-    width: 40px;
-    height: 40px;
-    top: 8px;
-    right: 8px;
-  }
-
-  .configure-btn {
-    padding: 0.85rem 1rem;
-  }
+  opacity: 0.3;
 }

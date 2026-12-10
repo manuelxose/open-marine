@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PanelCardComponent } from '../../../../../shared/components/panel-card/panel-card.component';
-import { GbInstrumentBezelComponent } from '../../../../../shared/components/gb-instrument-bezel/gb-instrument-bezel.component';
 import { SparklineComponent } from '../../../../../shared/components/sparkline/sparkline.component';
 import { TranslatePipe } from '../../../../../shared/pipes/translate.pipe';
 import { DataQualityService, type DataQuality } from '../../../../../shared/services/data-quality.service';
@@ -10,10 +9,10 @@ import type { EnvironmentPanelVm } from '../../../types/dashboard-vm';
 @Component({
   selector: 'app-dashboard-environment-panel',
   standalone: true,
-  imports: [CommonModule, PanelCardComponent, GbInstrumentBezelComponent, SparklineComponent, TranslatePipe],
+  imports: [CommonModule, PanelCardComponent, SparklineComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './environment-panel.component.html',
-  styleUrls: ['./environment-panel.component.css'],
+  styleUrls: ['../dash-panel.css'],
 })
 export class DashboardEnvironmentPanelComponent {
   private readonly qualityService = inject(DataQualityService);

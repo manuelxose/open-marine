@@ -1,12 +1,4 @@
-// ─── Modern Splash Screen ────────────────────
 // Follows the theme: a white flash at night would ruin dark adaptation.
-
-$accent: var(--gb-tick-reference);
-$accent-light: color-mix(in srgb, var(--gb-tick-reference) 8%, transparent);
-$text-primary: var(--gb-text-value);
-$text-secondary: var(--gb-text-unit);
-$wave-color: color-mix(in srgb, var(--gb-tick-reference) 4%, transparent);
-
 :host {
   position: fixed;
   inset: 0;
@@ -16,210 +8,50 @@ $wave-color: color-mix(in srgb, var(--gb-tick-reference) 4%, transparent);
   align-items: center;
   justify-content: center;
   background: var(--gb-bg-canvas);
-  color: $text-primary;
-  overflow: hidden;
-  transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1),
-              transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity 300ms ease;
 }
 
 :host(.fade-out) {
   opacity: 0;
-  transform: scale(1.03);
   pointer-events: none;
 }
 
-/* ── Background wave ──────────────────────── */
-.splash-bg {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 40%;
-  pointer-events: none;
-
-  .splash-wave {
-    position: absolute;
-    bottom: 0;
-    width: 200%;
-    height: 100%;
-    animation: wave-drift 8s ease-in-out infinite alternate;
-
-    path {
-      fill: $wave-color;
-    }
-  }
-}
-
-/* ── Content container ────────────────────── */
-.splash-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-  z-index: 1;
-  animation: content-enter 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-/* ── Logo ─────────────────────────────────── */
-.splash-logo-wrap {
-  position: relative;
-  width: 100px;
-  height: 100px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.splash-logo-ring {
-  position: absolute;
-  inset: -8px;
-  border-radius: 50%;
-  border: 1.5px solid transparent;
-  border-top-color: $accent;
-  animation: ring-spin 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-.splash-logo-ring::before {
-  content: '';
-  position: absolute;
-  inset: 6px;
-  border-radius: 50%;
-  border: 1px solid transparent;
-  border-bottom-color: color-mix(in srgb, $accent 30%, transparent);
-  animation: ring-spin 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite reverse;
-}
-
-.splash-logo {
-  color: $accent;
-  width: 80px;
-  height: 80px;
-  animation: logo-breathe 3s ease-in-out infinite;
-  filter: drop-shadow(0 2px 12px color-mix(in srgb, $accent 20%, transparent));
-}
-
-/* ── Brand text ───────────────────────────── */
 .splash-brand {
-  margin-top: 2rem;
-  text-align: center;
-  line-height: 1;
+  height: clamp(64px, 12vw, 96px);
+  margin: 0;
+  line-height: 0;
+
+  app-brand-logo { height: 100%; }
 }
 
-.splash-brand-main {
-  display: block;
-  font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
-  font-size: 1.6rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: $text-primary;
-}
-
-.splash-brand-sub {
-  display: block;
-  font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
-  font-size: 0.72rem;
-  font-weight: 400;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-  color: $text-secondary;
-  margin-top: 0.45rem;
-}
-
-/* ── Progress bar ─────────────────────────── */
 .splash-progress {
-  margin-top: 2.5rem;
   width: 180px;
-}
-
-.splash-progress-track {
-  width: 100%;
-  height: 3px;
-  background: var(--gb-bg-well);
-  border-radius: 3px;
+  height: 2px;
+  margin-top: var(--space-4);
   overflow: hidden;
+  background: var(--gb-hairline);
 }
 
 .splash-progress-bar {
-  height: 100%;
   width: 40%;
-  background: linear-gradient(90deg, transparent, $accent, transparent);
-  border-radius: 3px;
-  animation: progress-slide 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  height: 100%;
+  background: var(--gb-text-value);
+  animation: progress-slide 1.6s ease-in-out infinite;
 }
 
-/* ── Status text ──────────────────────────── */
 .splash-status {
-  margin-top: 1.2rem;
-  font-family: 'Inter', system-ui, sans-serif;
-  font-size: 0.78rem;
-  font-weight: 400;
-  color: $text-secondary;
-  letter-spacing: 0.02em;
-  min-height: 1.2em;
-  transition: opacity 0.3s;
-}
-
-/* ── Footer ───────────────────────────────── */
-.splash-footer {
-  position: absolute;
-  bottom: 2rem;
-  z-index: 1;
-}
-
-.splash-version {
-  font-family: 'JetBrains Mono', 'SF Mono', monospace;
-  font-size: 0.65rem;
-  font-weight: 500;
-  color: var(--gb-text-muted);
-  letter-spacing: 0.08em;
-}
-
-/* ── Animations ───────────────────────────── */
-@keyframes content-enter {
-  0% {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes logo-breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.04); }
-}
-
-@keyframes ring-spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  min-height: 1.5em;
+  margin: var(--space-4) 0 0;
+  font-family: var(--font-family);
+  font-size: 0.875rem;
+  color: var(--gb-text-unit);
 }
 
 @keyframes progress-slide {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(350%); }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
 }
 
-@keyframes wave-drift {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-25%); }
-}
-
-/* ── Responsive ───────────────────────────── */
-@media (max-width: 480px) {
-  .splash-logo-wrap {
-    width: 80px;
-    height: 80px;
-  }
-  .splash-logo {
-    width: 64px;
-    height: 64px;
-  }
-  .splash-brand-main {
-    font-size: 1.3rem;
-  }
-  .splash-progress {
-    width: 140px;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .splash-progress-bar { width: 100%; animation: none; }
 }

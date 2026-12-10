@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PanelCardComponent } from '../../../../../shared/components/panel-card/panel-card.component';
-import { GbInstrumentBezelComponent } from '../../../../../shared/components/gb-instrument-bezel/gb-instrument-bezel.component';
 import { SparklineComponent } from '../../../../../shared/components/sparkline/sparkline.component';
 import { TranslatePipe } from '../../../../../shared/pipes/translate.pipe';
 import { DataQualityService, type DataQuality } from '../../../../../shared/services/data-quality.service';
@@ -10,10 +9,10 @@ import type { EnginePanelVm } from '../../../types/dashboard-vm';
 @Component({
   selector: 'app-dashboard-engine-panel',
   standalone: true,
-  imports: [CommonModule, PanelCardComponent, GbInstrumentBezelComponent, SparklineComponent, TranslatePipe],
+  imports: [CommonModule, PanelCardComponent, SparklineComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './engine-panel.component.html',
-  styleUrls: ['./engine-panel.component.css'],
+  styleUrls: ['../dash-panel.css'],
 })
 export class EnginePanelComponent {
   private readonly qualityService = inject(DataQualityService);
@@ -41,11 +40,10 @@ export class EnginePanelComponent {
     return Math.max(0, Math.min(100, this.vm.fuelLevel * 100));
   }
 
-  get fuelLevelClass(): string {
+  get fuelTone(): 'ok' | 'warn' | 'alert' {
     const pct = this.fuelPercent;
-    if (pct >= 50) return 'level-high';
-    if (pct >= 20) return 'level-mid';
-    return 'level-low';
+    if (pct < 10) return 'alert';
+    return pct < 20 ? 'warn' : 'ok';
   }
 
   displayValue(value: string): string {

@@ -15,66 +15,51 @@ export function unitForPath(path: string): string {
   return '';
 }
 
+const GROUPS: Record<string, string> = {
+  nav: 'navigation',
+  navigation: 'navigation',
+  wind: 'wind',
+  depth: 'environment',
+  env: 'environment',
+  environment: 'environment',
+  elec: 'electrical',
+  electrical: 'electrical',
+  power: 'electrical',
+  motor: 'motor',
+  drive: 'motor',
+  propulsion: 'motor',
+  ap: 'autopilot',
+  autopilot: 'autopilot',
+  steering: 'autopilot',
+  ais: 'ais',
+  uart: 'uart',
+};
+
+/** Group id of a bench channel or Signal K path; its name is `simulation.groups.<id>`. */
 export function groupForPath(path: string): string {
-  const root = path.split('.')[0] ?? 'system';
-  const labels: Record<string, string> = {
-    nav: 'Navegación',
-    steering: 'Autopiloto',
-    autopilot: 'Autopiloto',
-    drive: 'Motor',
-    motor: 'Motor',
-    power: 'Energía',
-    electrical: 'Energía',
-    environment: 'Entorno',
-    sensors: 'Sensores',
-    propulsion: 'Propulsión',
-    uart: 'UART',
-    communication: 'Comunicaciones',
-  };
-  return labels[root] ?? 'Sistema';
+  return GROUPS[path.split('.')[0] ?? ''] ?? 'system';
 }
 
-export function errorMessage(error: unknown): string {
-  return detailedErrorMessage(error);
-}
-
-export function detailedErrorMessage(error: unknown): string {
+/** Phrase and values for `LanguageService.translate`. */
+export function errorMessage(error: unknown): [phrase: string, params?: { reason: string }] {
   const status =
-    error instanceof SimulationApiError
-      ? error.status
-      : typeof error === 'object' &&
-          error !== null &&
-          'status' in (error as Record<string, unknown>)
-        ? Number((error as { status: unknown }).status)
-        : 0;
+    typeof error === 'object' && error !== null && 'status' in error ? Number((error as { status: unknown }).status) : 0;
   const code =
-    error instanceof SimulationApiError
-      ? error.code
-      : error instanceof Error
-        ? error.message
-        : String(error ?? '');
+    error instanceof SimulationApiError ? error.code : error instanceof Error ? error.message : String(error ?? '');
 
-  if (code.includes('closed-loop-unavailable')) {
-    return 'El banco de simulacion no tiene el piloto automatico sim configurado. Arranca marine-autopilot-engine con AP_MOTOR_BACKEND=sim y AP_SENSOR_BACKEND=sim, y el banco con --autopilot http://<host>:3990.';
-  }
-  if (code.includes('autopilot token required')) {
-    return 'El piloto automatico rechazo la orden del banco: arranca el piloto y el banco con el mismo AP_API_TOKEN.';
-  }
-  if (code.includes('closed-loop autopilot request failed')) {
-    return `El piloto automatico sim rechazo el escenario: ${code.replace('closed-loop autopilot request failed: ', '')}`;
-  }
-  if (code.includes('scenario-not-found'))
-    return 'El escenario ya no existe en el catalogo del banco. Reinicia o refresca los escenarios.';
-  if (code.includes('run-busy') || status === 409)
-    return 'Ya existe una ejecucion activa. Aborta la ejecucion actual antes de iniciar otra.';
-  if (code.includes('invalid-arm-token') || status === 401)
-    return 'El token de armado ha caducado. Vuelve a iniciar la ejecucion.';
+  if (code.includes('closed-loop-unavailable'))
+    return ['The simulator has no simulated autopilot. Start marine-autopilot-engine with AP_MOTOR_BACKEND=sim and AP_SENSOR_BACKEND=sim, and the simulator with --autopilot http://<host>:3990.'];
+  if (code.includes('autopilot token required'))
+    return ['The autopilot rejected the simulator: start both with the same AP_API_TOKEN.'];
+  if (code.includes('closed-loop autopilot request failed'))
+    return ['The simulated autopilot rejected the scenario: {reason}', { reason: code.replace('closed-loop autopilot request failed: ', '') }];
+  if (code.includes('scenario-not-found')) return ['The scenario is no longer in the simulator. Reload the scenarios.'];
+  if (code.includes('run-busy') || status === 409) return ['Another run is active. Abort it before starting a new one.'];
+  if (code.includes('invalid-arm-token') || status === 401) return ['The arming token has expired. Start the run again.'];
   if (status === 0)
-    return 'No se pudo conectar con el banco de simulacion (puerto 4100). Arrancalo con `npm run bench` o revisa testBenchHost en Ajustes.';
+    return ['Could not reach the simulator (port 4100). Start it with `npm run bench` or check testBenchHost.'];
 
-  return code
-    ? `No se pudo ejecutar la operacion de simulacion: ${code}`
-    : 'No se pudo ejecutar la operacion de simulacion.';
+  return code ? ['The simulator could not do that: {reason}', { reason: code }] : ['The simulator could not do that.'];
 }
 
 export function isNotFoundError(error: unknown): boolean {

@@ -1,29 +1,30 @@
 @if (vesselProfile.profile$ | async; as profile) {
   <div class="settings-section">
-    <h2>Vessel</h2>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">Name</span>
-        <span class="setting-description">Your vessel's name for display in the header.</span>
+        <span class="setting-label">{{ 'Name' | translate }}</span>
+        <span class="setting-description">{{ 'Shown in the header.' | translate }}</span>
       </div>
       <input
+        [attr.aria-label]="'Name' | translate"
         type="text"
-        class="setting-input"
+        class="mfd-field setting-field"
         [ngModel]="profile.name"
         (ngModelChange)="update({ name: $event })"
-        placeholder="e.g. S/V Wanderer"
+        [placeholder]="'e.g. S/V Wanderer' | translate"
       />
     </div>
     <div class="setting-item">
       <div class="setting-info">
         <span class="setting-label">MMSI</span>
         <span class="setting-description"
-          >Maritime Mobile Service Identity for AIS correlation.</span
+          >{{ 'Maritime Mobile Service Identity for AIS correlation.' | translate }}</span
         >
       </div>
       <input
+        aria-label="MMSI"
         type="text"
-        class="setting-input"
+        class="mfd-field setting-field"
         [ngModel]="profile.mmsi"
         (ngModelChange)="update({ mmsi: $event })"
         placeholder="123456789"
@@ -32,55 +33,57 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">Call Sign</span>
-        <span class="setting-description">Radio call sign associated with this vessel.</span>
+        <span class="setting-label">{{ 'Call sign' | translate }}</span>
+        <span class="setting-description">{{ 'Radio call sign associated with this vessel.' | translate }}</span>
       </div>
       <input
+        [attr.aria-label]="'Call sign' | translate"
         type="text"
-        class="setting-input"
+        class="mfd-field setting-field"
         [ngModel]="profile.callsign"
         (ngModelChange)="update({ callsign: $event })"
-        placeholder="e.g. EA1234"
+        [placeholder]="'e.g. EA1234' | translate"
       />
     </div>
-    <div class="setting-row">
-      <div class="setting-item setting-item--half">
+      <div class="setting-item">
         <div class="setting-info">
-          <span class="setting-label">Length (m)</span>
+          <span class="setting-label">{{ 'Length (m)' | translate }}</span>
         </div>
         <input
+        [attr.aria-label]="'Length (m)' | translate"
           type="number"
-          class="setting-input"
+          class="mfd-field setting-number"
           [ngModel]="profile.length"
           (ngModelChange)="update({ length: +$event })"
           min="0"
           step="0.1"
         />
       </div>
-      <div class="setting-item setting-item--half">
+      <div class="setting-item">
         <div class="setting-info">
-          <span class="setting-label">Beam (m)</span>
+          <span class="setting-label">{{ 'Beam (m)' | translate }}</span>
         </div>
         <input
+        [attr.aria-label]="'Beam (m)' | translate"
           type="number"
-          class="setting-input"
+          class="mfd-field setting-number"
           [ngModel]="profile.beam"
           (ngModelChange)="update({ beam: +$event })"
           min="0"
           step="0.1"
         />
       </div>
-    </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">Draft (m)</span>
+        <span class="setting-label">{{ 'Draft (m)' | translate }}</span>
         <span class="setting-description"
-          >Used for depth-under-keel calculations and shallow water alarms.</span
+          >{{ 'Used for depth-under-keel calculations and shallow water alarms.' | translate }}</span
         >
       </div>
       <input
+        [attr.aria-label]="'Draft (m)' | translate"
         type="number"
-        class="setting-input"
+        class="mfd-field setting-number"
         [ngModel]="profile.draft"
         (ngModelChange)="update({ draft: +$event })"
         min="0"
@@ -89,41 +92,55 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">Vessel Type</span>
+        <span class="setting-label">{{ 'Leeway factor' | translate }}</span>
+        <span class="setting-description">{{ 'Corrects the calculated current for sideways drift when there is no leeway sensor. Cruising sailboats are usually near 10; 0 turns the estimate off.' | translate }}</span>
+      </div>
+      <input
+        [attr.aria-label]="'Leeway factor' | translate"
+        type="number"
+        class="mfd-field setting-number"
+        [ngModel]="profile.leewayFactor"
+        (ngModelChange)="update({ leewayFactor: +$event })"
+        min="0"
+        max="30"
+        step="0.5"
+      />
+    </div>
+    <div class="setting-item">
+      <div class="setting-info">
+        <span class="setting-label">{{ 'Vessel type' | translate }}</span>
       </div>
       <select
-        class="setting-select"
+        [attr.aria-label]="'Vessel type' | translate"
+        class="mfd-field setting-field"
         [ngModel]="profile.vesselType"
         (ngModelChange)="update({ vesselType: $event })"
       >
-        <option value="sailboat">Sailboat</option>
-        <option value="motorboat">Motorboat</option>
-        <option value="catamaran">Catamaran</option>
-        <option value="trawler">Trawler</option>
-        <option value="other">Other</option>
+        <option value="sailboat">{{ 'Sailboat' | translate }}</option>
+        <option value="motorboat">{{ 'Motorboat' | translate }}</option>
+        <option value="catamaran">{{ 'Catamaran' | translate }}</option>
+        <option value="trawler">{{ 'Trawler' | translate }}</option>
+        <option value="other">{{ 'Other' | translate }}</option>
       </select>
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">Polar</span>
+        <span class="setting-label">{{ 'Polar' | translate }}</span>
         <span class="setting-description">
           @if (performance.polar$ | async; as polar) {
-            {{ polar.vesselName }}: {{ polar.twaValues.length }} wind angles ×
-            {{ polar.twsValues.length }} wind speeds ({{ polar.twsValues[0] }}–{{
-              polar.twsValues[polar.twsValues.length - 1]
-            }}
-            kn). Used by performance and weather routing.
+            {{ '{name}: {angles} wind angles × {speeds} wind speeds ({from}–{to} kn). Used by performance and weather routing.'
+              | translate: { name: polar.vesselName, angles: polar.twaValues.length, speeds: polar.twsValues.length,
+                             from: polar.twsValues[0], to: polar.twsValues[polar.twsValues.length - 1] } }}
           } @else {
-            Boat speed table (CSV or .pol: first row wind speeds in knots, first column wind
-            angles). Needed for weather routing.
+            {{ 'Boat speed table (CSV or .pol: first row wind speeds in knots, first column wind angles). Needed for weather routing.' | translate }}
           }
         </span>
       </div>
-      <div class="polar-actions">
+      <div class="setting-control">
         <input #polarFile type="file" accept=".csv,.pol,.txt" hidden (change)="onPolarFile($event)" />
-        <app-button variant="secondary" size="sm" label="Import polar" (action)="polarFile.click()" />
+        <button class="mfd-btn" type="button" (click)="polarFile.click()">{{ 'Import polar' | translate }}</button>
         @if (performance.polar$ | async) {
-          <app-button variant="ghost" size="sm" label="Remove" (action)="performance.clearPolar()" />
+          <button class="mfd-btn" type="button" (click)="performance.clearPolar()">{{ 'Remove' | translate }}</button>
         }
       </div>
     </div>

@@ -1,10 +1,13 @@
 import { ApplicationConfig, provideZoneChangeDetection, isDevMode, inject } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { registerLocaleData } from '@angular/common';
+import localeEs from '@angular/common/locales/es';
+import { provideRouter, TitleStrategy } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideServiceWorker } from '@angular/service-worker';
 
 import { routes } from './app.routes';
+import { BrandTitleStrategy } from './core/services/brand-title.strategy';
 import {
   APP_ENVIRONMENT,
   buildEnvironment,
@@ -12,10 +15,13 @@ import {
 } from './core/config/app-environment.token';
 import { EnvironmentStateService } from './core/services/environment-state.service';
 
+registerLocaleData(localeEs);
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
+    { provide: TitleStrategy, useExisting: BrandTitleStrategy },
     provideHttpClient(),
     provideAnimations(),
     {

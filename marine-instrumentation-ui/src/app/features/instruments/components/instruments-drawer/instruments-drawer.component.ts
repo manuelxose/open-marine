@@ -1,79 +1,33 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { DragDropModule } from '@angular/cdk/drag-drop';
 import { AppDrawerComponent } from '../../../../shared/components/app-drawer/app-drawer.component';
 import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
-import { DragDropModule, CdkDragDrop } from '@angular/cdk/drag-drop';
-import { AppInstrumentCardComponent } from '../../../../shared/components/app-instrument-card/app-instrument-card.component';
-import { CompassWidgetComponent } from '../../widgets/compass-widget/compass-widget.component';
-import { SpeedometerWidgetComponent } from '../../widgets/speedometer-widget/speedometer-widget.component';
-import { DepthGaugeWidgetComponent } from '../../widgets/depth-gauge-widget/depth-gauge-widget.component';
-import { WindWidgetComponent } from '../../widgets/wind-widget/wind-widget.component';
-import { BatteryWidgetComponent } from '../../widgets/battery-widget/battery-widget.component';
-import { MeteoWidgetComponent } from '../../widgets/meteo-widget/meteo-widget.component';
-import type { InstrumentWidget } from '../../instruments-facade.service';
-
-export interface InstrumentData {
-  heading?: number | null;
-  sog?: number | null;
-  depth?: number | null;
-  aws?: number | null;
-  awa?: number | null;
-  tws?: number | null;
-  twa?: number | null;
-  voltage?: number | null;
-  current?: number | null;
-  fixState?: 'no-fix' | 'fix' | 'stale';
-  position?: { lat: number; lon: number } | null;
-}
+import { INSTRUMENT_CATALOG, INSTRUMENT_CATEGORIES, isGauge } from '../../data/instrument-catalog';
+import { InstrumentsFacadeService } from '../../instruments-facade.service';
+import { InstrumentTileComponent } from '../instrument-tile/instrument-tile.component';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-instruments-drawer',
   standalone: true,
-  imports: [
-    DragDropModule,
-    AppDrawerComponent,
-    AppIconComponent,
-    AppInstrumentCardComponent,
-    CompassWidgetComponent,
-    SpeedometerWidgetComponent,
-    DepthGaugeWidgetComponent,
-    WindWidgetComponent,
-    BatteryWidgetComponent,
-    MeteoWidgetComponent,
-  ],
+  imports: [DragDropModule, AppDrawerComponent, AppIconComponent, InstrumentTileComponent, TranslatePipe],
   templateUrl: './instruments-drawer.component.html',
-  styleUrls: ['./instruments-drawer.component.scss'],
+  styleUrl: './instruments-drawer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InstrumentsDrawerComponent {
-  @Input() isOpen = false;
-  @Input() position: 'left' | 'right' | 'bottom' = 'right';
-  @Input() title = 'Instruments';
-  @Input() widgets: InstrumentWidget[] = [];
-  @Input() data: InstrumentData | null = null;
-  @Input() speedUnit: 'kn' | 'm/s' | 'km/h' = 'kn';
-  @Input() depthUnit: 'm' | 'ft' = 'm';
-  @Input() shallowThreshold = 3;
+  readonly facade = inject(InstrumentsFacadeService);
 
-  @Output() close = new EventEmitter<void>();
-  @Output() configure = new EventEmitter<void>();
-  @Output() reorder = new EventEmitter<{ previousIndex: number; currentIndex: number }>();
+  readonly isOpen = input(false);
+  readonly close = output<void>();
 
-  get visibleWidgets(): InstrumentWidget[] {
-    return this.widgets.filter((widget) => widget.visible);
-  }
-
-  get utcLabel(): string {
-    return new Date().toISOString().slice(11, 19);
-  }
-
-  trackById(_index: number, widget: InstrumentWidget): string {
-    return widget.id;
-  }
-
-  handleReorder(event: CdkDragDrop<InstrumentWidget[]>): void {
-    this.reorder.emit({
-      previousIndex: event.previousIndex,
-      currentIndex: event.currentIndex,
-    });
-  }
+  readonly isGauge = isGauge;
+  readonly editing = signal(false);
+  readonly available = computed(() => {
+    const shown = this.facade.instruments();
+    return INSTRUMENT_CATEGORIES.map((cat) => ({
+      ...cat,
+      items: INSTRUMENT_CATALOG.filter((i) => i.category === cat.id && !shown.includes(i)),
+    })).filter((cat) => cat.items.length > 0);
+  });
 }

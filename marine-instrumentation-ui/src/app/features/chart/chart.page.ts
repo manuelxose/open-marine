@@ -18,7 +18,6 @@ import { catchError, combineLatest, debounceTime, distinctUntilChanged, map, of,
 import { EnvironmentApiService } from '../../data-access/chart/environment-api.service';
 import { WeatherApiService } from '../../data-access/weather/weather-api.service';
 import { EnvironmentTimelineComponent } from './components/environment-timeline/environment-timeline.component';
-import { Router } from '@angular/router';
 // Services
 import { ChartFacadeService } from './services/chart-facade.service';
 import { ChartFullscreenService } from './services/chart-fullscreen.service';
@@ -26,7 +25,6 @@ import { AnchorWatchService } from '../../state/alarms/anchor-watch.service';
 import { MeasurementService } from './services/measurement.service';
 import { GpxExportService } from './services/gpx-export.service';
 import { ResourcesFacadeService } from '../resources/resources-facade.service';
-import { InstrumentsFacadeService } from '../instruments/instruments-facade.service';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
 import { AisStoreService } from '../../state/ais/ais-store.service';
 import { PlaybackStoreService } from '../../state/playback/playback-store.service';
@@ -53,7 +51,6 @@ import {
 import type { AreaSelectionMode } from './components/chart-source-catalog/chart-source-catalog.component';
 import type { AreaGeometry } from '../../data-access/chart/chart-remote-catalog.service';
 import { APP_ENVIRONMENT } from '../../core/config/app-environment.token';
-import { AlarmStatusWidgetComponent } from './components/alarm-status-widget/alarm-status-widget.component';
 import { ChartTopBarComponent } from './components/chart-top-bar/chart-top-bar.component';
 import { AisTargetDetailsComponent } from '../ais/components/ais-target-details/ais-target-details.component';
 import { PlaybackBarComponent } from '../playback/components/playback-bar/playback-bar.component';
@@ -79,7 +76,7 @@ import {
 import { toDegrees } from '../../core/calculations/navigation';
 import { PreferencesService } from '../../core/preferences/preferences.service';
 import { sortAisTargets, type AisSortBy } from '../ais/sort-ais-targets';
-import { siToDisplayUnits } from '../instruments/components/instrument-widget/instrument-widget.component';
+import { siToDisplayUnits } from '../../core/formatting/si-units';
 import { ChartImportRequestVm, ChartLeftPanelTab, MapOrientation } from './types/chart-vm';
 import { FeatureCollection, LineString, Point } from 'geojson';
 import { RouteFeatureCollection, WaypointFeatureCollection } from './types/chart-geojson';
@@ -95,6 +92,7 @@ import {
 import { EncDepthAheadService } from '../alarms/services/enc-depth-ahead.service';
 import { ChartEngineApiService } from '../../data-access/chart/chart-engine-api.service';
 import { AlarmStoreService } from '../../state/alarms/alarm-store.service';
+import { LanguageService } from '../../core/services/language.service';
 
 const INITIAL_PLAYBACK_STATE: PlaybackState = {
   status: 'idle',
@@ -114,7 +112,6 @@ const INITIAL_PLAYBACK_STATE: PlaybackState = {
     MapControlsComponent,
     LeftPanelComponent,
     ChartManagerComponent,
-    AlarmStatusWidgetComponent,
     ChartTopBarComponent,
     AisTargetDetailsComponent,
     PlaybackBarComponent,
@@ -133,6 +130,7 @@ const INITIAL_PLAYBACK_STATE: PlaybackState = {
   styleUrl: './chart.page.scss',
 })
 export class ChartPage implements AfterViewInit, OnDestroy {
+  private readonly language = inject(LanguageService);
   private readonly facade = inject(ChartFacadeService);
   private readonly chartSettings = inject(ChartSettingsService);
   private readonly environment = inject(APP_ENVIRONMENT);
@@ -147,7 +145,6 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   private readonly measurementService = inject(MeasurementService);
   private readonly gpxExportService = inject(GpxExportService);
   private readonly resourcesFacade = inject(ResourcesFacadeService);
-  private readonly instrumentsFacade = inject(InstrumentsFacadeService);
   private readonly datapointStore = inject(DatapointStoreService);
   private readonly aisStore = inject(AisStoreService);
   private readonly playbackStore = inject(PlaybackStoreService);
@@ -200,6 +197,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   readonly areaSelectionMode = signal<Exclude<AreaSelectionMode, 'viewport'> | null>(null);
   readonly areaSelectionPurpose = signal<'package' | 'weather'>('package');
   readonly showWeather = signal(false);
+  readonly noBaseMap = signal(false);
   /** Next chart tap picks the point for the quick forecast. */
   readonly pickingForecastPoint = signal(false);
   private readonly weatherApi = inject(WeatherApiService);
@@ -222,18 +220,6 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   readonly measurementActive = computed(() => this.measurementStateSignal().active);
 
   // Instruments State (M6)
-  readonly instrumentWidgets = toSignal(this.instrumentsFacade.widgets$, {
-    initialValue: this.instrumentsFacade.snapshot,
-  });
-  readonly instrumentData = computed(() => {
-    const pos = this.ownPositionSignal();
-    return {
-      fixState: (pos?.value ? 'fix' : 'no-fix') as 'fix' | 'stale' | 'no-fix',
-      position: pos?.value ? { lat: pos.value.latitude, lon: pos.value.longitude } : null,
-    };
-  });
-
-  // AIS State
   private readonly ownPositionSignal = toSignal(selectPosition(this.datapointStore), {
     initialValue: null,
   });
@@ -695,6 +681,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
       });
     });
     this.engine.setWaypointDropHandler((drop) => this.zone.run(() => this.facade.dropWaypoint(drop)));
+    this.engine.setBaseMapHandler((available) => this.zone.run(() => this.noBaseMap.set(!available)));
     this.engine.setErrorHandler((message, sourceId, baseSourceId) => {
       this.zone.run(() => {
         this.facade.recordMapError(message, sourceId);
@@ -928,7 +915,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   }
 
   private nextWeatherZoneName(): string {
-    return `Zone ${this.chartSettings.snapshot.weatherZones.length + 1}`;
+    return this.language.translate('Zone {n}', { n: this.chartSettings.snapshot.weatherZones.length + 1 });
   }
 
   handleSelectPackage(
@@ -1081,6 +1068,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
       this.chartManagerStartSection.set('environment');
       this.showWeather.set(false);
       this.leftPanelOpen.set(false);
+      this.facade.refreshChartCatalog();
     }
   }
 
@@ -1114,27 +1102,6 @@ export class ChartPage implements AfterViewInit, OnDestroy {
 
   handleOpenInstruments() {
     this.showInstruments.set(true);
-  }
-
-  handleInstrumentReorder(event: { previousIndex: number; currentIndex: number }) {
-    const widgets = this.instrumentsFacade.snapshot;
-    const visible = widgets.filter((w) => w.visible);
-    const widget = visible[event.previousIndex];
-    if (!widget) return;
-    // Map visible index to absolute index in the full array
-    const allIndex = widgets.findIndex((w) => w.id === widget.id);
-    if (allIndex === -1) return;
-    const targetWidget = visible[event.currentIndex];
-    const targetIndex = targetWidget
-      ? widgets.findIndex((w) => w.id === targetWidget.id)
-      : widgets.length - 1;
-    this.instrumentsFacade.moveWidget(widget.id, targetIndex);
-  }
-
-  private readonly router = inject(Router);
-
-  handleInstrumentConfigure() {
-    this.router.navigate(['/instruments']);
   }
 
   handleSelectAisTarget(mmsi: string) {

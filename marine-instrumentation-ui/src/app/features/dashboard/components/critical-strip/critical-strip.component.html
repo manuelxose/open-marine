@@ -1,19 +1,21 @@
-@if (!vm.isLoading) {
-  <div class="strip">
-    @for (item of vm.items; track trackByLabel($index, item)) {
-      <app-instrument-card
-        [label]="item.label | translate"
-        [value]="item.value"
-        [unit]="item.unit"
-        [status]="getCardStatus(item.tone)"
-        class="strip-card"
-      ></app-instrument-card>
+<!-- Data bar: each cell reads label top-left, unit top-right, figure large and right-aligned. -->
+<dl class="strip" [class.strip--loading]="vm.isLoading">
+  @if (!vm.isLoading) {
+    @for (item of vm.items; track item.label) {
+      <div class="cell" [attr.data-tone]="item.tone">
+        <dt class="head">
+          <span class="label">{{ item.label | translate }}</span>
+          <span class="unit">{{ item.unit | translate }}</span>
+        </dt>
+        <dd class="value" [class.is-empty]="item.value === '--'">{{ item.value }}</dd>
+      </div>
     }
-  </div>
-} @else {
-  <div class="strip strip--loading">
+  } @else {
     @for (_ of placeholders; track $index) {
-      <div class="tile-skeleton"></div>
+      <div class="cell" aria-hidden="true">
+        <dt class="head"><span class="label">&nbsp;</span></dt>
+        <dd class="value is-empty">--</dd>
+      </div>
     }
-  </div>
-}
+  }
+</dl>

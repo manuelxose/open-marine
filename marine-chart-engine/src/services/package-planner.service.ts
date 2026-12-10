@@ -74,9 +74,9 @@ export class PackagePlannerService {
       licenses: [
         {
           id: 'omi-ecs-disclaimer',
-          label: 'OMI ECS status',
+          label: 'Electronic chart status',
           status: 'accepted',
-          message: 'OMI is not a type-approved ECDIS and does not replace official navigation practice.',
+          message: 'MAREA NAV is not a type-approved ECDIS and does not replace official navigation practice.',
         },
         ...(boundsIntersect(bounds, SPAIN_BOUNDS)
           ? [{

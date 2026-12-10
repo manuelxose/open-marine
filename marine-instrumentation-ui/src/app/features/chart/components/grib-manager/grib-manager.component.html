@@ -19,7 +19,7 @@
     <button type="button" (click)="download('gfswave')" [disabled]="busy() !== null">
       {{ (busy() === 'gfswave' ? 'chart.grib.downloading' : 'chart.grib.download_waves') | translate }}
     </button>
-    <label class="grib__file" [class.is-disabled]="busy() !== null">
+    <label class="file-key" [class.is-disabled]="busy() !== null">
       <input type="file" accept=".grb,.grb2,.grib,.grib2,.bin" (change)="upload($event)" [disabled]="busy() !== null" />
       {{ (busy() === 'upload' ? 'chart.grib.importing' : 'chart.grib.import') | translate }}
     </label>
@@ -56,9 +56,9 @@
       @for (row of rows(); track row.grib.id) {
         <li class="grib__row">
           <div class="grib__name">
-            <strong>{{ row.grib.label }}</strong>
+            <strong>{{ row.grib.label | translate }}</strong>
             <small>
-              {{ row.from | date: 'EEE d HH:mm' : 'UTC' }} – {{ row.to | date: 'EEE d HH:mm' : 'UTC' }} UTC
+              {{ row.from | date: 'EEE d HH:mm' : 'UTC' : ('locale' | translate) }} – {{ row.to | date: 'EEE d HH:mm' : 'UTC' : ('locale' | translate) }} UTC
               · {{ row.grib.variables.includes('wind') ? ('chart.grib.wind' | translate) : ('chart.grib.waves' | translate) }}
             </small>
           </div>

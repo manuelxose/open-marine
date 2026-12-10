@@ -1,75 +1,37 @@
-<div class="instruments-page">
-  <!-- Toolbar -->
-  <div class="instruments-toolbar">
-    <div class="instruments-toolbar__left">
-      <h1 class="instruments-toolbar__title">{{ 'instruments.page.title' | translate }}</h1>
-      <p class="instruments-toolbar__subtitle">{{ 'instruments.page.subtitle' | translate }}</p>
-    </div>
-    <div class="instruments-toolbar__right">
-      <span class="instruments-toolbar__stat">
-        <span class="stat-value">{{ filteredInstruments().length }}</span>
-        <span class="stat-label">instruments</span>
-      </span>
-    </div>
-  </div>
+<div class="mfd-page">
+  <header class="mfd-bar">
+    <h1 class="mfd-title">{{ 'instruments.page.title' | translate }}</h1>
+    <p class="mfd-status" role="status" [attr.data-tone]="tone()">{{ '{n} of {total} live' | translate: { n: liveCount(), total } }}</p>
+  </header>
 
-  <!-- Category tabs -->
-  <div class="category-tabs">
-    <button
-      class="category-tab"
-      [class.active]="activeCategory() === 'all'"
-      (click)="setCategory('all')"
-      type="button"
-    >
-      All
-      <span class="category-tab__count">{{ totalCount }}</span>
-    </button>
+  <nav class="mfd-tabs" [attr.aria-label]="'Instrument groups' | translate">
+    <button class="mfd-tab" type="button" [attr.aria-pressed]="category() === 'all'" (click)="category.set('all')">{{ 'All' | translate }}</button>
     @for (cat of categories; track cat.id) {
-      <button
-        class="category-tab"
-        [class.active]="activeCategory() === cat.id"
-        (click)="setCategory(cat.id)"
-        type="button"
-      >
-        <app-icon [name]="$any(cat.icon)" size="14" />
-        {{ cat.label }}
-        <span class="category-tab__count">{{ getCategoryCount(cat.id) }}</span>
-      </button>
+      <button class="mfd-tab" type="button" [attr.aria-pressed]="category() === cat.id" (click)="category.set(cat.id)">{{ cat.label | translate }}</button>
     }
-  </div>
+  </nav>
 
-  <!-- Scrollable content -->
-  <div class="instruments-content">
-    <!-- Instruments grid -->
-    <div class="instruments-grid">
-      @for (instrument of filteredInstruments(); track instrument.id) {
-        <app-dashboard-instrument-tile
-          [instrument]="instrument"
-          size="sm"
-          [class.instruments-grid__item--visual]="hasVisual(instrument.id)"
-        />
-      }
-    </div>
-
-    <!-- Empty state -->
-    @if (filteredInstruments().length === 0) {
-      <div class="instruments-empty">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="48"
-          height="48"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <circle cx="12" cy="12" r="10"></circle>
-          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
-        </svg>
-        <p>No instruments found in this category.</p>
-      </div>
+  <div class="mfd-scroll">
+    @for (group of groups(); track group.id) {
+      <section [attr.aria-label]="group.label | translate">
+        @if (category() === 'all') {
+          <h2 class="mfd-section">{{ group.label | translate }}</h2>
+        }
+        @if (group.connected.length > 0) {
+          <div class="mfd-cells instruments">
+            @for (instrument of group.connected; track instrument.id) {
+              <app-instrument-tile [instrument]="instrument" [class.is-tall]="isGauge(instrument)" />
+            }
+          </div>
+        }
+        @if (group.missing.length > 0) {
+          <p class="mfd-note missing">{{ 'No sensor:' | translate }} 
+            @for (item of group.missing; track item.id; let last = $last) {
+              {{ item.label | translate }}{{ last ? '' : ',' }}
+            }
+          </p>
+        }
+      </section>
     }
   </div>
 </div>

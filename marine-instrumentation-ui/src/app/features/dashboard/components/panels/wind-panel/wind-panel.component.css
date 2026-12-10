@@ -1,182 +1,39 @@
-:host {
-  display: block;
-  height: 100%;
-}
-
-.panel-bezel {
-  display: block;
-  height: 100%;
-}
-
-.wind-content {
+/* The wind dial is the dashboard's one rich moment; everything else around it stays neutral. */
+.wind-dial {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.wind-dial app-wind-dial {
+  max-width: 340px;
+  aspect-ratio: 1;
+}
+
+.wind-legend {
+  justify-content: center;
   gap: var(--space-4);
 }
 
-:host ::ng-deep .card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--glass-card-radius);
-  background: var(--gradient-wind);
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.6;
-}
-
-/* Primary wind speed display */
-.aws-display {
-  display: flex;
-  flex-direction: column;
+.wind-legend > span {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  flex: 1;
-  gap: var(--space-2);
-  text-align: center;
-  min-height: 0;
+  gap: 6px;
 }
 
-.aws-value-group {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
+.key {
+  width: 10px;
+  height: 10px;
 }
 
-.aws-value {
-  font-family: var(--font-mono);
-  font-size: clamp(3rem, 8vw, 4.5rem);
-  font-weight: 500;
-  color: var(--gb-tick-reference);
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  text-shadow:
-    0 0 28px rgba(var(--gb-needle-secondary-rgb), 0.35);
-  transition: color 0.3s ease, text-shadow 0.3s ease;
+.key--app {
+  fill: var(--gb-needle-secondary);
 }
 
-.aws-unit {
-  font-family: var(--font-family);
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--gb-text-muted);
-  text-transform: uppercase;
-  align-self: flex-end;
-  padding-bottom: 0.4rem;
-  letter-spacing: 0.05em;
-}
-
-.aws-trend {
-  opacity: 0.6;
-  transition: opacity 0.2s ease;
-}
-
-.aws-display:hover .aws-trend {
-  opacity: 0.9;
-}
-
-/* AWA section — glass sub-panel */
-.awa-section {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
-  background: var(--gb-bg-well);
-  border: 1px solid var(--gb-border-panel);
-  border-radius: var(--glass-card-radius-sm);
-  position: relative;
-}
-
-.awa-section::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 15%;
-  right: 15%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--glass-shine), transparent);
-  opacity: 0.35;
-}
-
-.awa-label {
-  font-family: var(--font-family);
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--gb-text-muted);
-}
-
-.awa-value-group {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-1);
-}
-
-.awa-value {
-  font-family: var(--font-mono);
-  font-size: 1.7rem;
-  font-weight: 500;
-  color: var(--gb-text-value);
-  font-variant-numeric: tabular-nums;
-}
-
-.awa-unit {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  color: var(--gb-text-muted);
-  font-weight: 600;
-}
-
-/* Secondary wind metrics */
-.wind-secondary {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-2);
-}
-
-.secondary-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: var(--space-2) var(--space-3);
-  background: var(--gb-bg-well);
-  border: 1px solid color-mix(in srgb, var(--gb-border-panel) 60%, transparent);
-  border-radius: var(--radius-md);
-  transition: background 0.15s ease;
-}
-
-.secondary-row:hover {
-  background: var(--gb-bg-glass-active);
-}
-
-.secondary-label {
-  font-family: var(--font-family);
-  font-size: 0.62rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--gb-text-muted);
-}
-
-.secondary-value-group {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-1);
-}
-
-.secondary-value {
-  font-family: var(--font-mono);
-  font-size: 1rem;
-  color: var(--gb-text-value);
-  font-variant-numeric: tabular-nums;
-}
-
-.secondary-unit {
-  font-size: 0.65rem;
-  color: var(--gb-text-muted);
-  text-transform: uppercase;
-  font-weight: 600;
+.key--true {
+  fill: none;
+  stroke: var(--gb-text-value);
+  stroke-width: 1.5;
 }

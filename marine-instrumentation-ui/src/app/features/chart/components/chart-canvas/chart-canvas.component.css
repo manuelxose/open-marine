@@ -26,7 +26,6 @@
   padding: 0.9rem 1rem;
   border-radius: var(--radius-sm);
   background: var(--chart-overlay-bg);
-  backdrop-filter: var(--chart-overlay-blur);
   border: 1px solid var(--chart-overlay-border);
   box-shadow: var(--chart-overlay-shadow);
   pointer-events: none;

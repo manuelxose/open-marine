@@ -1,18 +1,18 @@
-<section class="package-wizard" aria-label="Offline chart package wizard">
+<section class="package-wizard" [attr.aria-label]="'Offline chart package wizard' | translate">
   <header class="wizard-head">
     <div>
-      <h3>Create chart package</h3>
-      <p>Choose one area. OMI composes legal official and supplementary layers without bulk-downloading prohibited tiles.</p>
+      <h3>{{ 'Create chart package' | translate }}</h3>
+      <p>{{ 'Choose one area. MAREA NAV composes legal official and supplementary layers without bulk-downloading prohibited tiles.' | translate }}</p>
     </div>
-    <span class="step-badge">1 · Area</span>
+    <span class="step-badge">{{ '1 · Area' | translate }}</span>
   </header>
 
-  <div class="mode-grid" role="group" aria-label="Area selection mode">
-    <button type="button" [class.active]="mode() === 'search'" (click)="mode.set('search')">Search place</button>
-    <button type="button" (click)="requestAreaSelection.emit('rectangle')">Draw rectangle</button>
-    <button type="button" (click)="requestAreaSelection.emit('polygon')">Draw polygon</button>
-    <button type="button" (click)="requestAreaSelection.emit('viewport')">Current view</button>
-    <button type="button" [class.active]="mode() === 'coordinates'" (click)="mode.set('coordinates')">Coordinates</button>
+  <div class="mode-grid" role="group" [attr.aria-label]="'Area selection mode' | translate">
+    <button type="button" [class.active]="mode() === 'search'" (click)="mode.set('search')">{{ 'Search place' | translate }}</button>
+    <button type="button" (click)="requestAreaSelection.emit('rectangle')">{{ 'Draw rectangle' | translate }}</button>
+    <button type="button" (click)="requestAreaSelection.emit('polygon')">{{ 'Draw polygon' | translate }}</button>
+    <button type="button" (click)="requestAreaSelection.emit('viewport')">{{ 'Current view' | translate }}</button>
+    <button type="button" [class.active]="mode() === 'coordinates'" (click)="mode.set('coordinates')">{{ 'Coordinates' | translate }}</button>
   </div>
 
   @if (mode() === 'search') {
@@ -22,13 +22,13 @@
         name="areaQuery"
         [(ngModel)]="searchQuery"
         placeholder="Vigo, Cíes, A Coruña…"
-        aria-label="Spanish place name"
+        [attr.aria-label]="'Spanish place name' | translate"
       />
       <button class="primary" type="submit" [disabled]="searching() || searchQuery.trim().length < 2">
-        {{ searching() ? 'Searching…' : 'Search' }}
+        {{ searching() ? ('Searching…' | translate) : ('Search' | translate) }}
       </button>
     </form>
-    <button class="preset" type="button" (click)="useVigoPreset()">Use Ría de Vigo preset</button>
+    <button class="preset" type="button" (click)="useVigoPreset()">{{ 'Use Ría de Vigo preset' | translate }}</button>
     @if (searchResults().length > 0) {
       <div class="result-list">
         @for (result of searchResults(); track result.id) {
@@ -43,47 +43,47 @@
 
   @if (mode() === 'coordinates') {
     <div class="coordinate-row">
-      <label>West<input type="number" step="0.0001" [(ngModel)]="west" /></label>
-      <label>South<input type="number" step="0.0001" [(ngModel)]="south" /></label>
-      <label>East<input type="number" step="0.0001" [(ngModel)]="east" /></label>
-      <label>North<input type="number" step="0.0001" [(ngModel)]="north" /></label>
-      <button type="button" class="primary" (click)="applyCoordinates()">Use area</button>
+      <label>{{ 'West' | translate }}<input type="number" step="0.0001" [(ngModel)]="west" /></label>
+      <label>{{ 'South' | translate }}<input type="number" step="0.0001" [(ngModel)]="south" /></label>
+      <label>{{ 'East' | translate }}<input type="number" step="0.0001" [(ngModel)]="east" /></label>
+      <label>{{ 'North' | translate }}<input type="number" step="0.0001" [(ngModel)]="north" /></label>
+      <button type="button" class="primary" (click)="applyCoordinates()">{{ 'Use area' | translate }}</button>
     </div>
   }
 
   @if (geometry(); as area) {
     <article class="area-summary">
       <div>
-        <strong>{{ areaLabel() }}</strong>
-        <small>{{ vertexCount(area) }} vertices · {{ formatBounds(area) }}</small>
+        <strong>{{ areaLabel() | translate }}</strong>
+        <small>{{ '{n} vertices' | translate: { n: vertexCount(area) } }} · {{ formatBounds(area) }}</small>
       </div>
       <div class="area-actions">
-        <label>Margin
+        <label>{{ 'Margin' | translate }}
           <select [(ngModel)]="marginNm" (change)="applyMargin()">
-            <option [ngValue]="0">None</option>
+            <option [ngValue]="0">{{ 'None' | translate }}</option>
             <option [ngValue]="1">1 NM</option>
             <option [ngValue]="3">3 NM</option>
             <option [ngValue]="5">5 NM</option>
             <option [ngValue]="10">10 NM</option>
           </select>
         </label>
-        <button type="button" (click)="previewArea.emit(bounds(area))">View</button>
-        <button type="button" (click)="clearArea()">Clear</button>
+        <button type="button" (click)="previewArea.emit(bounds(area))">{{ 'View' | translate }}</button>
+        <button type="button" (click)="clearArea()">{{ 'Clear' | translate }}</button>
       </div>
     </article>
   } @else {
-    <p class="empty">Search for a place, draw on the chart, use the current viewport or enter coordinates.</p>
+    <p class="empty">{{ 'Search for a place, draw on the chart, use the current viewport or enter coordinates.' | translate }}</p>
   }
 
   <div class="plan-form">
-    <label>Package name<input type="text" [(ngModel)]="packageName" maxlength="80" /></label>
-    <label>Profile
+    <label>{{ 'Package name' | translate }}<input type="text" [(ngModel)]="packageName" maxlength="80" /></label>
+    <label>{{ 'Profile' | translate }}
       <select [(ngModel)]="profile">
-        <option value="recommended">Recommended for Spain</option>
-        <option value="custom">Custom</option>
+        <option value="recommended">{{ 'Recommended for Spain' | translate }}</option>
+        <option value="custom">{{ 'Custom' | translate }}</option>
       </select>
     </label>
-    <label>Storage budget
+    <label>{{ 'Storage budget' | translate }}
       <select [(ngModel)]="storageBudgetGb">
         <option [ngValue]="1">1 GB</option>
         <option [ngValue]="5">5 GB</option>
@@ -92,7 +92,7 @@
       </select>
     </label>
     <button type="button" class="primary plan-btn" [disabled]="!geometry() || planning()" (click)="calculatePlan()">
-      {{ planning() ? 'Calculating…' : 'Review package' }}
+      {{ planning() ? ('Calculating…' | translate) : ('Review package' | translate) }}
     </button>
   </div>
 
@@ -100,12 +100,12 @@
     <section class="plan">
       <header class="plan-head">
         <div>
-          <span class="step-badge">2 · Review</span>
+          <span class="step-badge">{{ '2 · Review' | translate }}</span>
           <h4>{{ currentPlan.name }}</h4>
         </div>
         <div class="size">
           <strong>{{ formatBytes(currentPlan.estimatedBytes) }}</strong>
-          <small>{{ formatBytes(currentPlan.availableBytes) }} free</small>
+          <small>{{ '{size} free' | translate: { size: formatBytes(currentPlan.availableBytes) } }}</small>
         </div>
       </header>
 
@@ -113,12 +113,12 @@
         @for (layer of currentPlan.layers; track layer.id) {
           <article class="layer" [class.layer--required]="layer.required && layer.state !== 'ready'">
             <div class="layer-title">
-              <strong>{{ layer.label }}</strong>
-              <span [class.official]="layer.official">{{ layer.official ? 'Official' : 'Supplement' }}</span>
+              <strong>{{ layer.label | translate }}</strong>
+              <span [class.official]="layer.official">{{ layer.official ? ('Official' | translate) : ('Supplement' | translate) }}</span>
             </div>
-            <small>{{ acquisitionLabel(layer.acquisition) }} · {{ layer.license }}</small>
+            <small>{{ acquisitionLabel(layer.acquisition) | translate }} · {{ layer.license }}</small>
             <small [class.warning]="layer.navigationUse === 'not-for-navigation' || layer.state === 'required'">
-              {{ layer.reason || navigationLabel(layer.navigationUse) }}
+              {{ layer.reason || navigationLabel(layer.navigationUse) | translate }}
             </small>
           </article>
         }
@@ -134,58 +134,58 @@
         <p class="license">
           <strong>{{ license.label }}</strong>
           <span>{{ license.message }}</span>
-          @if (license.url) { <a [href]="license.url" target="_blank" rel="noopener">Provider</a> }
+          @if (license.url) { <a [href]="license.url" target="_blank" rel="noopener">{{ 'Provider' | translate }}</a> }
         </p>
       }
       <button type="button" class="primary create-btn" [disabled]="!currentPlan.canCreate || creating()" (click)="createPackage()">
-        {{ creating() ? 'Creating…' : 'Create and download permitted data' }}
+        {{ creating() ? ('Creating…' | translate) : ('Create and download permitted data' | translate) }}
       </button>
     </section>
   }
 
   @if (error()) {
-    <p class="banner error">{{ error() }}</p>
+    <p class="banner error">{{ error() | translate }}</p>
   }
 
   <section class="installed">
     <header>
       <div>
-        <span class="step-badge">3 · Packages</span>
-        <h4>Installed areas</h4>
+        <span class="step-badge">{{ '3 · Packages' | translate }}</span>
+        <h4>{{ 'Installed areas' | translate }}</h4>
       </div>
-      <button type="button" (click)="loadPackages()">Refresh</button>
+      <button type="button" (click)="loadPackages()">{{ 'Refresh' | translate }}</button>
     </header>
     @if (packages().length === 0) {
-      <p class="empty">No area packages created yet.</p>
+      <p class="empty">{{ 'No area packages created yet.' | translate }}</p>
     }
     @for (item of packages(); track item.id) {
       <article class="package">
         <div class="package-main">
           <strong>{{ item.name }}</strong>
           <span class="state" [class.ready]="item.state === 'ready'" [class.failed]="item.state === 'failed'">
-            {{ item.state }}
+            {{ item.state | translate }}
           </span>
-          <small>{{ readyLayers(item) }} of {{ item.layers.length }} layers ready · {{ item.updatedAt | date: 'short' }}</small>
+          <small>{{ '{ready} of {total} layers ready' | translate: { ready: readyLayers(item), total: item.layers.length } }} · {{ item.updatedAt | date: 'short' }}</small>
         </div>
         <div class="package-actions">
-          <button type="button" [disabled]="!hasReadyChart(item)" (click)="selectPackage.emit(item)">Use package</button>
-          <button type="button" (click)="viewArea.emit(item.bounds)">View</button>
+          <button type="button" [disabled]="!hasReadyChart(item)" (click)="selectPackage.emit(item)">{{ 'Use package' | translate }}</button>
+          <button type="button" (click)="viewArea.emit(item.bounds)">{{ 'View' | translate }}</button>
           @if (item.state === 'failed' || item.state === 'incomplete') {
-            <button type="button" (click)="repair(item)">Repair</button>
+            <button type="button" (click)="repair(item)">{{ 'Repair' | translate }}</button>
           }
           @if (item.state === 'downloading') {
-            <button type="button" (click)="cancel(item)">Cancel</button>
+            <button type="button" (click)="cancel(item)">{{ 'Cancel' | translate }}</button>
           }
-          <button type="button" class="danger" (click)="remove(item)">Delete manifest</button>
+          <button type="button" class="danger" (click)="remove(item)">{{ 'Delete manifest' | translate }}</button>
         </div>
         @for (layer of pendingImportLayers(item); track layer.id) {
           <div class="attach-row">
-            <span><strong>{{ layer.label }}</strong><small>{{ layer.reason }}</small></span>
+            <span><strong>{{ layer.label | translate }}</strong><small>{{ layer.reason | translate }}</small></span>
             <select
               [ngModel]="attachSelections[attachmentKey(item.id, layer.id)] || ''"
               (ngModelChange)="setAttachment(item.id, layer.id, $event)"
-              aria-label="Choose an imported local chart">
-              <option value="">Choose imported chart…</option>
+              [attr.aria-label]="'Choose an imported local chart' | translate">
+              <option value="">{{ 'Choose imported chart…' | translate }}</option>
               @for (chart of compatibleCharts(layer.role); track chart.id) {
                 <option [value]="chart.id">{{ chart.label }} · {{ chart.kind }}</option>
               }
@@ -194,7 +194,7 @@
               type="button"
               [disabled]="!attachSelections[attachmentKey(item.id, layer.id)]"
               (click)="attach(item, layer.id)">
-              Attach
+              {{ 'Attach' | translate }}
             </button>
           </div>
         }
@@ -203,21 +203,21 @@
   </section>
 
   <details class="providers">
-    <summary>Source availability and legal acquisition</summary>
+    <summary>{{ 'Source availability and legal acquisition' | translate }}</summary>
     @for (source of sources(); track source.id) {
       <div>
         <strong>{{ source.name }}</strong>
-        <span>{{ source.region }} · {{ source.availability }} · {{ source.enabled ? 'configured' : 'pending configuration' }}</span>
+        <span>{{ source.region }} · {{ source.availability }} · {{ (source.enabled ? 'configured' : 'pending configuration') | translate }}</span>
       </div>
     }
   </details>
 
   @if (installation(); as diagnostic) {
     <details class="providers">
-      <summary>S-63 and conversion diagnostics</summary>
+      <summary>{{ 'S-63 and conversion diagnostics' | translate }}</summary>
       <div>
         <strong>S-63 {{ diagnostic.s63.mode }}</strong>
-        <span>{{ diagnostic.s63.ready ? 'Ready' : 'Pending requirements' }} · HW_ID {{ diagnostic.s63.hardwareId }}</span>
+        <span>{{ diagnostic.s63.ready ? ('Ready' | translate) : ('Pending requirements' | translate) }} · HW_ID {{ diagnostic.s63.hardwareId }}</span>
       </div>
       @for (blocker of diagnostic.s63.blockers; track blocker) {
         <p class="banner warning">{{ blocker }}</p>
@@ -225,7 +225,7 @@
       @for (tool of diagnostic.tools; track tool.id) {
         <div>
           <strong>{{ tool.id }}</strong>
-          <span>{{ tool.available ? 'Available' : 'Missing' }} · {{ tool.purpose }}</span>
+          <span>{{ tool.available ? ('Available' | translate) : ('Missing' | translate) }} · {{ tool.purpose }}</span>
         </div>
       }
     </details>

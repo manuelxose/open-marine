@@ -1,59 +1,49 @@
-<app-shared-panel-card [title]="vm.title | translate" [loading]="vm.isLoading" [error]="vm.error">
-  <omi-gb-bezel class="panel-bezel" [quality]="panelQuality">
-    <div class="engine-content">
-      <!-- RPM Hero Display -->
-      @if (vm.metrics[0]; as rpmMetric) {
-        <div class="rpm-hero">
-          <span class="rpm-label">{{ rpmMetric.label | translate }}</span>
-          <div class="rpm-value-group">
-            <span class="rpm-value">{{ displayValue(rpmMetric.value) }}</span>
-            @if (showUnit(rpmMetric.value)) {
-              <span class="rpm-unit">{{ rpmMetric.unit }}</span>
-            }
-          </div>
-          @if (vm.series && vm.series.length > 0) {
-            <div class="rpm-trend">
-              <app-shared-sparkline
-                [data]="vm.series"
-                [width]="200"
-                [height]="40"
-                stroke="var(--gb-data-warn)"
-                mode="scope"
-              ></app-shared-sparkline>
-            </div>
+<app-shared-panel-card
+  [title]="vm.title | translate"
+  [loading]="vm.isLoading"
+  [error]="vm.error"
+  [updatedAt]="vm.updatedAt ?? null"
+>
+  <div class="dp">
+    @if (vm.metrics[0]; as rpm) {
+      <div class="dp-hero">
+        <span class="dp-label">{{ rpm.label | translate }}</span>
+        <div class="dp-reading">
+          <span class="dp-figure" [class.is-empty]="!showUnit(rpm.value)">{{ displayValue(rpm.value) }}</span>
+          @if (showUnit(rpm.value)) {
+            <span class="dp-unit">{{ rpm.unit }}</span>
           }
         </div>
-      }
+      </div>
+    }
 
-      <!-- Fuel Level Bar -->
-      <div class="fuel-bar-container">
-        <span class="engine-metric-label">{{ 'dashboard.metrics.fuel_level' | translate }}</span>
-        <div class="fuel-bar-track">
-          <div
-            class="fuel-bar-fill"
-            [style.width.%]="fuelPercent"
-            [class.level-high]="fuelLevelClass === 'level-high'"
-            [class.level-mid]="fuelLevelClass === 'level-mid'"
-            [class.level-low]="fuelLevelClass === 'level-low'"
-          ></div>
+    @if (vm.series && vm.series.length > 1) {
+      <div class="dp-trend">
+        <app-shared-sparkline [data]="vm.series" [width]="320" [height]="48" [minRelativeSpan]="0.2" [area]="true" stroke="var(--gb-needle-secondary)" />
+      </div>
+    }
+
+    @if (vm.fuelLevel !== null && !isUnavailable) {
+      <div class="dp-bar">
+        <div class="dp-bar-head">
+          <span class="dp-row-label">{{ 'dashboard.metrics.fuel_level' | translate }}</span>
+          <span class="dp-row-value">{{ fuelPercent | number: '1.0-0' }}<span class="dp-row-unit">%</span></span>
         </div>
-        <span class="fuel-pct">{{ fuelPercent | number: '1.0-0' }}%</span>
+        <div class="dp-bar-track">
+          <div class="dp-bar-fill" [style.width.%]="fuelPercent" [class.is-warn]="fuelTone === 'warn'" [class.is-alert]="fuelTone === 'alert'"></div>
+        </div>
       </div>
+    }
 
-      <!-- Secondary Metrics -->
-      <div class="engine-metrics">
-        @for (m of vm.metrics | slice: 1; track trackByMetric($index, m)) {
-          <div class="engine-metric">
-            <span class="engine-metric-label">{{ m.label | translate }}</span>
-            <div class="engine-metric-reading">
-              <span class="engine-metric-value">{{ displayValue(m.value) }}</span>
-              @if (showUnit(m.value)) {
-                <span class="engine-metric-unit">{{ m.unit }}</span>
-              }
-            </div>
-          </div>
-        }
-      </div>
-    </div>
-  </omi-gb-bezel>
+    <ul class="dp-rows">
+      @for (m of vm.metrics | slice: 1; track trackByMetric($index, m)) {
+        <li class="dp-row">
+          <span class="dp-row-label">{{ m.label | translate }}</span>
+          <span class="dp-row-value" [class.is-empty]="!showUnit(m.value)"
+            >{{ displayValue(m.value) }}@if (showUnit(m.value)) {<span class="dp-row-unit" [class.dp-row-unit--deg]="m.unit === '°'">{{ m.unit }}</span>}</span
+          >
+        </li>
+      }
+    </ul>
+  </div>
 </app-shared-panel-card>

@@ -268,7 +268,7 @@ test('map popover, weather widget and rapid style changes remain stable', async 
   await page.getByRole('button', { name: 'Open quick weather forecast' }).click();
   const weather = page.getByRole('region', { name: /in GPS position|in Vigo/ });
   await expect(weather).toBeVisible();
-  await expect(weather.getByText(/cached · 2m old/)).toBeVisible();
+  await expect(weather.getByText(/cached · 2 min old/)).toBeVisible();
   await page.getByRole('button', { name: 'Close weather' }).click();
 
   const quickMapButton = page.getByRole('button', { name: 'Switch to next available base map' });
@@ -453,11 +453,11 @@ test('map popover, weather widget and rapid style changes remain stable', async 
   await page.mouse.click(wavePoint!.x, wavePoint!.y);
   const popup = page.locator('.environment-feature-popup');
   await expect(popup).toBeVisible();
-  await expect(popup.getByText('Oleaje', { exact: true })).toBeVisible();
+  await expect(popup.getByText('Waves', { exact: true })).toBeVisible();
   await expect(popup.getByText('0.8', { exact: true })).toBeVisible();
-  await expect(popup.locator('.environment-feature-popup__metric strong', { hasText: 'NO · 309°' })).toBeVisible();
+  await expect(popup.locator('.environment-feature-popup__metric strong', { hasText: 'NW · 309°' })).toBeVisible();
   await expect(popup.getByText('7.9 s', { exact: true })).toBeVisible();
-  await expect(popup.getByText('Interpolado · nodo a 2.3 km', { exact: true })).toBeVisible();
+  await expect(popup.getByText('Interpolated, node at 2.3 km', { exact: true })).toBeVisible();
   await page.screenshot({ path: `test-results/chart-wave-symbols-${testInfo.project.name}.png`, fullPage: true });
 });
 

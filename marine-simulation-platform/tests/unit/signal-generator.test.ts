@@ -94,7 +94,10 @@ test("full-sensor publishes every Signal K path of the UI instrument catalogue",
   );
   const resolvePath = (dotted: string): unknown =>
     dotted.split(".").reduce<unknown>((node, key) => (node as Record<string, unknown> | undefined)?.[key], PATHS);
-  const wanted = [...catalogue.matchAll(/path: PATHS\.([\w.]+)/g)].map(([, dotted = ""]) => resolvePath(dotted));
+  const wanted = [
+    ...[...catalogue.matchAll(/\bPATHS\.([\w.]+)/g)].map(([, dotted = ""]) => resolvePath(dotted)),
+    ...[...catalogue.matchAll(/'(tanks\.[\w.]+)'/g)].map(([, path]) => path),
+  ];
   assert.ok(wanted.length >= 40, "catalogue paths were found");
   assert.ok(wanted.every((path) => typeof path === "string"), "every catalogue reference resolves in PATHS");
 
@@ -112,7 +115,7 @@ test("full-sensor never scripts an engaged autopilot", () => {
   const scenario = getPresetScenario("full-sensor");
   assert.ok(scenario);
   const apChannels = scenario.channels.filter((channel) => channel.id.startsWith("ap.")).map((channel) => channel.id);
-  assert.deepEqual(apChannels, ["ap.targetHeading", "ap.rudderAngle", "ap.route.xte", "ap.route.bearing", "ap.route.distance"]);
+  assert.deepEqual(apChannels, ["ap.targetHeading", "ap.targetRudderAngle", "ap.rudderAngle", "ap.driveCurrent", "ap.route.xte", "ap.route.bearing", "ap.route.distance"]);
   const { samples } = new SignalGenerator(42, scenario).generate(60_000);
   assert.equal(valueFor<number>(samples, "ap.rudderAngle"), 0);
 });

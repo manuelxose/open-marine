@@ -1,0 +1,169 @@
+:host {
+  display: block;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 4px 22px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: 72px;
+  padding-right: var(--space-4);
+  background: var(--gb-surface);
+}
+
+.bar {
+  /* Both lines when the actions wrap under the text. */
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  background: var(--gb-text-muted);
+}
+
+.icon {
+  color: var(--gb-text-unit);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) 0;
+}
+
+.message {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--gb-text-value);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  font-size: 0.8125rem;
+  color: var(--gb-text-unit);
+}
+
+.severity {
+  font-weight: 600;
+}
+
+.time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--gb-text-muted);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.btn {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--gb-hairline);
+  border-radius: var(--radius-md, 8px);
+  background: transparent;
+  color: var(--gb-text-value);
+  font-family: var(--font-family);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.btn:hover {
+  border-color: var(--gb-text-unit);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--gb-needle-secondary);
+  outline-offset: 2px;
+}
+
+.btn--primary {
+  border-color: var(--gb-text-value);
+  background: var(--gb-text-value);
+  color: var(--gb-bg-canvas);
+}
+
+/* Tones: the bar and icon carry the severity colour; the row stays readable. */
+/* Tint layered over the opaque panel so the list's hairline background never shows through. */
+.row[data-tone='alarm'] {
+  background: linear-gradient(var(--gb-alarm-emergency-bg), var(--gb-alarm-emergency-bg)), var(--gb-surface);
+}
+
+.row[data-tone='alarm'] .severity,
+.row[data-tone='alarm'] .icon {
+  color: var(--gb-alarm-emergency-border);
+}
+
+.row[data-tone='alarm'] .bar {
+  background: var(--gb-alarm-emergency-border);
+}
+
+.row[data-tone='warning'] {
+  background: linear-gradient(var(--gb-alarm-warning-bg), var(--gb-alarm-warning-bg)), var(--gb-surface);
+}
+
+.row[data-tone='warning'] .severity,
+.row[data-tone='warning'] .icon {
+  color: var(--gb-data-warn);
+}
+
+.row[data-tone='warning'] .bar {
+  background: var(--gb-data-warn);
+}
+
+/* Unacknowledged alarms flash at 1 Hz until someone acknowledges them. */
+.row.is-unacked[data-tone='alarm'] .bar,
+.row.is-unacked[data-tone='alarm'] .icon {
+  animation: alarm-flash 1s steps(1, end) infinite;
+}
+
+@keyframes alarm-flash {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.row--compact {
+  min-height: 64px;
+  column-gap: var(--space-3);
+}
+
+.row--compact .message {
+  font-size: 0.9375rem;
+}
+
+/* The alert centre is narrow: actions drop under the text. */
+.row--compact {
+  grid-template-columns: 4px 18px minmax(0, 1fr);
+}
+
+.row--compact .actions {
+  grid-column: 3;
+  padding-bottom: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: 4px 22px minmax(0, 1fr);
+    padding-right: var(--space-3);
+  }
+
+  .actions {
+    grid-column: 3;
+    padding-bottom: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row.is-unacked[data-tone='alarm'] .bar,
+  .row.is-unacked[data-tone='alarm'] .icon {
+    animation: none;
+  }
+}

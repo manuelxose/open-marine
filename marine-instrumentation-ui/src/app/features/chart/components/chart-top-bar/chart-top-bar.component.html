@@ -1,4 +1,4 @@
-<nav class="chart-top-bar" role="navigation" aria-label="Navigation data">
+<nav class="chart-top-bar" role="navigation" [attr.aria-label]="'Navigation data' | translate">
   <div class="nav-cell" [class.nav-cell--stale]="isUnavailable(vm.sog.quality) || sog === null">
     <span class="nav-cell__label">SOG</span>
     <span class="nav-cell__value">
@@ -25,7 +25,7 @@
     class="nav-cell"
     [class.nav-cell--stale]="depth === null"
     [class.nav-cell--alarm]="isShallow"
-    [attr.aria-label]="isShallow ? 'Depth below the shallow alarm' : null"
+    [attr.aria-label]="isShallow ? ('Depth below the shallow alarm' | translate) : null"
   >
     <span class="nav-cell__label">DPT</span>
     <span class="nav-cell__value">
@@ -51,7 +51,7 @@
   </div>
 
   @if (vm.activeRoute; as route) {
-    <div class="nav-route" aria-label="Active route">
+    <div class="nav-route" [attr.aria-label]="'Active route' | translate">
       <span class="nav-route__name" [title]="route.nextWaypointName">{{ route.nextWaypointName }}</span>
       <div class="nav-route__data">
         <span class="nav-cell nav-cell--sm">
@@ -109,8 +109,8 @@
       [class.nav-status__link--degraded]="vm.signalKQuality === 'degraded'"
       [class.nav-status__link--offline]="vm.signalKQuality === 'offline'"
       role="status"
-      [title]="vm.signalKConnected ? 'Signal K connected' : 'Signal K offline'"
-      [attr.aria-label]="vm.signalKConnected ? 'Signal K connected' : 'Signal K offline'"
+      [title]="vm.signalKConnected ? ('Signal K connected' | translate) : ('Signal K offline' | translate)"
+      [attr.aria-label]="vm.signalKConnected ? ('Signal K connected' | translate) : ('Signal K offline' | translate)"
     >
       <span class="nav-status__dot" aria-hidden="true"></span>
       SK

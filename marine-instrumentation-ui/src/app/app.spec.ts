@@ -18,6 +18,6 @@ describe.skip('App', () => {
     const fixture = TestBed.createComponent(AppComponent);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.brand-title')?.textContent).toContain('Open Marine Instrumentation');
+    expect(compiled.querySelector('.brand-title')?.textContent).toContain('MAREA NAV');
   });
 });

@@ -1,8 +1,8 @@
 <div class="anchor-watch-card">
   <div class="card-header">
-    <h3>ANCHOR WATCH</h3>
+    <h3>{{ 'ANCHOR WATCH' | translate }}</h3>
     <div class="status-badge" [class.active]="isSet" [class.alert]="currentDistance > radius">
-      {{ isSet ? (currentDistance > radius ? 'ALARM' : 'ACTIVE') : 'OFF' }}
+      {{ isSet ? (currentDistance > radius ? ('ALARM' | translate) : ('ACTIVE' | translate)) : ('OFF' | translate) }}
     </div>
   </div>
 
@@ -24,11 +24,11 @@
 
   <div class="metrics">
     <div class="metric">
-      <label>DISTANCE</label>
+      <label>{{ 'DISTANCE' | translate }}</label>
       <div class="value">{{ currentDistance | number: '1.0-1' }} <small>m</small></div>
     </div>
     <div class="metric">
-      <label>RADIUS</label>
+      <label>{{ 'RADIUS' | translate }}</label>
       <div class="value">{{ radius }} <small>m</small></div>
     </div>
   </div>
@@ -50,13 +50,13 @@
     <div class="actions">
       @if (!isSet) {
         <app-button variant="primary" class="full-width" (click)="dropAnchor()">
-          DROP ANCHOR
+          {{ 'DROP ANCHOR' | translate }}
         </app-button>
       }
 
       @if (isSet) {
         <app-button variant="outline" class="full-width" (click)="raiseAnchor()">
-          RAISE ANCHOR
+          {{ 'RAISE ANCHOR' | translate }}
         </app-button>
       }
     </div>

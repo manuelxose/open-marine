@@ -6,6 +6,7 @@ import { ChartSettingsService } from '../../../state/chart/chart-settings.servic
 import { DatapointStoreService } from '../../../state/datapoints/datapoint-store.service';
 import { AlarmStoreService } from '../../../state/alarms/alarm-store.service';
 import { AlarmSeverity } from '../../../core/models/alarm.models';
+import { LanguageService } from '../../../core/services/language.service';
 
 export interface EncDepthAheadState {
   status: 'idle' | 'safe' | 'danger' | 'unavailable';
@@ -15,6 +16,7 @@ export interface EncDepthAheadState {
 
 @Injectable({ providedIn: 'root' })
 export class EncDepthAheadService {
+  private readonly language = inject(LanguageService);
   private readonly api = inject(ChartEngineApiService);
   private readonly settings = inject(ChartSettingsService);
   private readonly store = inject(DatapointStoreService);
@@ -66,7 +68,7 @@ export class EncDepthAheadService {
             response,
             message: response.minDepthM === null
               ? 'ENC hazard ahead'
-              : `ENC SHALLOW AHEAD ${response.minDepthM.toFixed(1)} m`,
+              : this.language.translate('Shallow water ahead on the chart, {depth} m', { depth: response.minDepthM.toFixed(1) }),
           };
         }
         return { status: 'safe', response, message: 'No indexed ENC hazard in look-ahead corridor' };

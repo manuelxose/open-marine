@@ -1,50 +1,32 @@
-import { Pipe, PipeTransform, inject, ChangeDetectorRef } from '@angular/core';
-import { LanguageService } from '../../core/services/language.service';
-import { Subscription } from 'rxjs';
+import { ChangeDetectorRef, Pipe, PipeTransform, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { LanguageService, type TranslateParams } from '../../core/services/language.service';
 
 @Pipe({
   name: 'translate',
   standalone: true,
-  pure: false // Impure to trigger on language change without passing lang as arg
+  pure: false, // Impure to trigger on language change without passing lang as arg
 })
 export class TranslatePipe implements PipeTransform {
-  private languageService = inject(LanguageService);
-  private ref = inject(ChangeDetectorRef);
-  
-  private lastKey: string = '';
-  private lastValue: string = '';
-  private sub?: Subscription;
+  private readonly languageService = inject(LanguageService);
+  private lastKey: string | null = null;
+  private lastValue = '';
 
-  transform(key: string): string {
-    // If key hasn't changed and we already have a subscription, return cached value
-    if (key === this.lastKey && this.lastValue) {
-      return this.lastValue;
-    }
-
-    this.lastKey = key;
-
-    // Dispose old subscription if key changed
-    if (this.sub) {
-      this.sub.unsubscribe();
-    }
-
-    // Subscribe to translation changes
-    this.sub = this.languageService.translations$.subscribe(() => {
-      const newValue = this.languageService.translate(key);
-      if (newValue !== this.lastValue) {
-        this.lastValue = newValue;
-        this.ref.markForCheck();
-      }
+  constructor() {
+    const ref = inject(ChangeDetectorRef);
+    this.languageService.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.lastKey = null;
+      ref.markForCheck();
     });
-    
-    // Return current value immediately
-    this.lastValue = this.languageService.translate(key);
-    return this.lastValue;
   }
 
-  ngOnDestroy() {
-    if (this.sub) {
-      this.sub.unsubscribe();
+  transform(key: string | null | undefined, params?: TranslateParams): string {
+    if (!key) return '';
+    if (params) return this.languageService.translate(key, params);
+    if (key !== this.lastKey) {
+      this.lastValue = this.languageService.translate(key);
+      this.lastKey = key;
     }
+    return this.lastValue;
   }
 }

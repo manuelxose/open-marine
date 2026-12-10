@@ -1,44 +1,37 @@
-<app-shared-panel-card [title]="vm.title | translate" [loading]="vm.isLoading" [error]="vm.error">
-  <omi-gb-bezel class="panel-bezel" [quality]="panelQuality">
-    <div class="env-content">
-      <!-- Water Temperature Hero -->
-      @if (vm.metrics[0]; as waterTempMetric) {
-        <div class="env-hero">
-          <span class="env-hero-label">{{ waterTempMetric.label | translate }}</span>
-          <div class="env-hero-value-group">
-            <span class="env-hero-value">{{ displayValue(waterTempMetric.value) }}</span>
-            @if (showUnit(waterTempMetric.value)) {
-              <span class="env-hero-unit">{{ waterTempMetric.unit }}</span>
-            }
-          </div>
-          @if (vm.series && vm.series.length > 0) {
-            <div class="env-hero-trend">
-              <app-shared-sparkline
-                [data]="vm.series"
-                [width]="200"
-                [height]="40"
-                stroke="var(--gb-needle-secondary)"
-                mode="scope"
-              ></app-shared-sparkline>
-            </div>
+<app-shared-panel-card
+  [title]="vm.title | translate"
+  [loading]="vm.isLoading"
+  [error]="vm.error"
+  [updatedAt]="vm.updatedAt ?? null"
+>
+  <div class="dp">
+    @if (vm.metrics[0]; as water) {
+      <div class="dp-hero">
+        <span class="dp-label">{{ water.label | translate }}</span>
+        <div class="dp-reading">
+          <span class="dp-figure" [class.is-empty]="!showUnit(water.value)">{{ displayValue(water.value) }}</span>
+          @if (showUnit(water.value)) {
+            <span class="dp-unit">{{ water.unit }}</span>
           }
         </div>
-      }
-
-      <!-- Secondary Metrics Grid -->
-      <div class="env-metrics">
-        @for (m of vm.metrics | slice: 1; track trackByMetric($index, m)) {
-          <div class="env-metric">
-            <span class="env-metric-label">{{ m.label | translate }}</span>
-            <div class="env-metric-reading">
-              <span class="env-metric-value">{{ displayValue(m.value) }}</span>
-              @if (showUnit(m.value)) {
-                <span class="env-metric-unit">{{ m.unit }}</span>
-              }
-            </div>
-          </div>
-        }
       </div>
-    </div>
-  </omi-gb-bezel>
+    }
+
+    @if (vm.series && vm.series.length > 1) {
+      <div class="dp-trend">
+        <app-shared-sparkline [data]="vm.series" [width]="320" [height]="48" [minRelativeSpan]="0.1" [area]="true" stroke="var(--gb-needle-secondary)" />
+      </div>
+    }
+
+    <ul class="dp-rows">
+      @for (m of vm.metrics | slice: 1; track trackByMetric($index, m)) {
+        <li class="dp-row">
+          <span class="dp-row-label">{{ m.label | translate }}</span>
+          <span class="dp-row-value" [class.is-empty]="!showUnit(m.value)"
+            >{{ displayValue(m.value) }}@if (showUnit(m.value)) {<span class="dp-row-unit" [class.dp-row-unit--deg]="m.unit === '°'">{{ m.unit }}</span>}</span
+          >
+        </li>
+      }
+    </ul>
+  </div>
 </app-shared-panel-card>

@@ -1,6 +1,6 @@
-# Open Marine Instrumentation
+# MAREA NAV
 
-Open Marine Instrumentation is a local/LAN marine navigation stack for a Raspberry Pi or development workstation. The Raspberry runs the runtime services; tablets and laptops on board open the Angular UI in a browser.
+MAREA NAV (repository and internal packages: `open-marine`, `@omi/*`) is a local/LAN marine navigation stack for a Raspberry Pi or development workstation. The Raspberry runs the runtime services; tablets and laptops on board open the Angular UI in a browser.
 
 ## Runtime Services
 
@@ -67,7 +67,7 @@ Tests need the native `better-sqlite3` binding. If `npm test` reports `Could not
 | `npm run logs:signalk` | Follows the Signal K container logs | NA here (needs Docker) |
 | `npm run start:charts` | Chart engine server on 8088 (`npm run build` + `node --watch`) | PASS when started (long-running) |
 | `npm run start:simulation-bench` | Simulation test bench on 4100 | PASS when started (long-running) |
-| `npm run bench` | Test bench: Signal K (Docker), sim autopilot, simulation bench and UI, waits until each answers; `-- --scenario <id>` starts a scenario (`full-sensor` lights every instrument), `-- --no-ui` | Needs Docker |
+| `npm run bench` | Test bench: Signal K (Docker), sim autopilot, simulation bench, chart engine and UI, waits until each answers; `-- --scenario <id>` starts a scenario (`full-sensor` lights every instrument), `-- --no-ui` | Needs Docker |
 | `npm run bench:stop` | Stops what `npm run bench` started (Signal K keeps running) | — |
 | `npm run status` | Prints configured services and their reachability | PASS, exit 0 |
 

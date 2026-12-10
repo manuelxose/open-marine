@@ -2,27 +2,35 @@
   <!-- ── Toolbar ── -->
   <header class="dashboard-toolbar">
     <div class="toolbar-start">
-      <h1 class="toolbar-title">Dashboard</h1>
+      <h1 class="toolbar-title">{{ 'Dashboard' | translate }}</h1>
       @if (editMode()) {
-        <span class="toolbar-badge">Editing</span>
+        <span class="toolbar-hint">{{ 'Drag tiles to reorder' | translate }}</span>
+      } @else if (statusVm(); as status) {
+        @if (status.isVisible) {
+          <p class="feed" role="status" [attr.data-tone]="status.tone">
+            <span class="feed__dot"></span>
+            <span class="feed__label">{{ status.label | translate }}</span>
+            <span class="feed__detail">{{ status.detail | translate }}</span>
+          </p>
+        }
       }
     </div>
     <div class="toolbar-end">
       @if (editMode()) {
         <button class="tb-btn" type="button" (click)="togglePalette()"
-          [class.tb-btn--active]="showPalette()" aria-label="Widget library" [attr.aria-pressed]="showPalette()">
-          <app-icon name="plus" [size]="14" />
-          <span class="tb-label">Library</span>
+          [class.tb-btn--active]="showPalette()" [attr.aria-label]="'Widget library' | translate" [attr.aria-pressed]="showPalette()">
+          <app-icon name="plus" [size]="16" />
+          <span class="tb-label">{{ 'Library' | translate }}</span>
         </button>
-        <button class="tb-btn tb-btn--danger" type="button" (click)="resetLayout()" aria-label="Reset layout">
-          <app-icon name="trash" [size]="14" />
-          <span class="tb-label">Reset</span>
+        <button class="tb-btn tb-btn--danger" type="button" (click)="resetLayout()" [attr.aria-label]="'Reset layout' | translate">
+          <app-icon name="trash" [size]="16" />
+          <span class="tb-label">{{ 'Reset' | translate }}</span>
         </button>
       }
-      <button class="tb-btn tb-btn--primary" type="button" (click)="toggleEditMode()"
-        [attr.aria-label]="editMode() ? 'Done editing layout' : 'Edit layout'">
-        <app-icon [name]="editMode() ? 'check' : 'edit'" [size]="14" />
-        <span class="tb-label">{{ editMode() ? 'Done' : 'Edit' }}</span>
+      <button class="tb-btn" [class.tb-btn--primary]="editMode()" type="button" (click)="toggleEditMode()"
+        [attr.aria-label]="editMode() ? ('Done editing layout' | translate) : ('Edit layout' | translate)">
+        <app-icon [name]="editMode() ? 'check' : 'edit'" [size]="16" />
+        <span class="tb-label">{{ editMode() ? ('Done' | translate) : ('Edit layout' | translate) }}</span>
       </button>
     </div>
   </header>
@@ -36,22 +44,8 @@
   @if (errorMessage(); as error) {
     <div class="banner banner--error">
       <span>{{ error }}</span>
-      <button type="button" class="banner__dismiss" (click)="dismissError()">Dismiss</button>
+      <button type="button" class="banner__dismiss" (click)="dismissError()">{{ 'Dismiss' | translate }}</button>
     </div>
-  }
-
-  <!-- ── Status Banner ── -->
-  @if (statusVm(); as status) {
-    @if (status.isVisible) {
-      <div class="banner"
-        [class.banner--ok]="status.tone === 'ok'"
-        [class.banner--warn]="status.tone === 'warn'"
-        [class.banner--alert]="status.tone === 'alert'">
-        <span class="banner__dot"></span>
-        <span class="banner__label">{{ status.label }}</span>
-        <span class="banner__detail">{{ status.detail }}</span>
-      </div>
-    }
   }
 
   <!-- ── Body: Grid + Palette ── -->
@@ -74,12 +68,12 @@
             <!-- Edit overlay -->
             @if (editMode()) {
               <div class="tile__edit-bar">
-                <app-icon name="more-vertical" [size]="14" />
-                <span class="tile__edit-label">{{ cardTitle(card) }}</span>
+                <app-icon name="more-vertical" [size]="16" />
+                <span class="tile__edit-label">{{ cardTitle(card) | translate }}</span>
                 <button type="button" class="tile__remove"
-                  title="Remove widget"
+                  [title]="'Remove widget' | translate"
                   (click)="removeCard(card)">
-                  <app-icon name="x" [size]="12" />
+                  <app-icon name="x" [size]="16" />
                 </button>
               </div>
             }
@@ -87,14 +81,14 @@
             <!-- Widget content -->
             @if (card.config.kind === 'instrument') {
               @if (card.instrument; as inst) {
-                <app-dashboard-instrument-tile class="panel-host" [instrument]="inst" />
+                <app-instrument-tile class="panel-host" [instrument]="inst" />
               } @else {
                 <section class="simple-widget simple-widget--placeholder">
                   <div class="simple-widget__head">
                     <app-icon name="settings" [size]="16" />
-                    <span>{{ cardTitle(card) }}</span>
+                    <span>{{ cardTitle(card) | translate }}</span>
                   </div>
-                  <p class="simple-widget__placeholder">Instrument unavailable.</p>
+                  <p class="simple-widget__placeholder">{{ 'Instrument unavailable' | translate }}</p>
                 </section>
               }
             } @else {
@@ -135,7 +129,10 @@
                 }
               }
               @case ('weather-card') {
-                <app-meteo-widget class="panel-host" />
+                <!-- Inside the panel card the gauge bezel steps aside: one frame, one title, like the other panels. -->
+                <app-shared-panel-card class="panel-host" [title]="'Weather' | translate">
+                  <app-meteo-widget class="panel-host" />
+                </app-shared-panel-card>
               }
               @case ('sog-simple') {
                 <section class="simple-widget">
@@ -151,7 +148,7 @@
                 <section class="simple-widget">
                   <div class="simple-widget__head">
                     <app-icon name="compass" [size]="16" />
-                    <span>Heading</span>
+                    <span>{{ 'Heading' | translate }}</span>
                   </div>
                   <p class="simple-widget__value">{{ metricValue(navigationVm()?.metrics, 'dashboard.metrics.hdg') }}</p>
                   <p class="simple-widget__unit">{{ metricUnit(navigationVm()?.metrics, 'dashboard.metrics.hdg', degreeUnit) }}</p>
@@ -161,24 +158,24 @@
                 <section class="simple-widget">
                   <div class="simple-widget__head">
                     <app-icon name="depth" [size]="16" />
-                    <span>Depth</span>
+                    <span>{{ 'Depth' | translate }}</span>
                   </div>
                   <p class="simple-widget__value">{{ metricValue(depthVm()?.metrics, 'dashboard.metrics.depth') }}</p>
                   <p class="simple-widget__unit">{{ metricUnit(depthVm()?.metrics, 'dashboard.metrics.depth', 'm') }}</p>
                 </section>
               }
               @case ('autopilot-compass') {
-                <section class="panel-host ap-compass-host">
+                <app-shared-panel-card class="panel-host" [title]="'Autopilot' | translate">
                   <app-autopilot-compass />
-                </section>
+                </app-shared-panel-card>
               }
               @default {
                 <section class="simple-widget simple-widget--placeholder">
                   <div class="simple-widget__head">
                     <app-icon name="settings" [size]="16" />
-                    <span>{{ cardTitle(card) }}</span>
+                    <span>{{ cardTitle(card) | translate }}</span>
                   </div>
-                  <p class="simple-widget__placeholder">Widget available, implementation pending.</p>
+                  <p class="simple-widget__placeholder">{{ 'Not available yet' | translate }}</p>
                 </section>
               }
             }
@@ -186,11 +183,11 @@
           </article>
         } @empty {
           <div class="grid-empty">
-            <app-icon name="layers" [size]="36" />
-            <p class="grid-empty__text">No widgets visible</p>
-            <p class="grid-empty__hint">Open the widget library to add instruments, or reset to defaults.</p>
+            <app-icon name="layers" [size]="24" />
+            <p class="grid-empty__text">{{ 'No widgets visible' | translate }}</p>
+            <p class="grid-empty__hint">{{ 'Open the widget library to add instruments, or reset to the default layout' | translate }}</p>
             <button class="tb-btn tb-btn--primary" type="button" (click)="resetLayout()">
-              Reset Layout
+              {{ 'Reset layout' | translate }}
             </button>
           </div>
         }

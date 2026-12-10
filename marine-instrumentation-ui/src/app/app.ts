@@ -18,6 +18,7 @@ import { EnvironmentStateService } from './core/services/environment-state.servi
 import { buildEnvironment } from './core/config/app-environment.token';
 
 import { PreferencesService } from './core/preferences/preferences.service';
+import { LanguageService } from './core/services/language.service';
 
 @Component({
   selector: 'app-root',
@@ -56,6 +57,7 @@ import { PreferencesService } from './core/preferences/preferences.service';
   `,
 })
 export class AppComponent implements OnInit {
+  private readonly language = inject(LanguageService);
   private readonly platformId = inject(PLATFORM_ID);
 
   private readonly splash = inject(SplashService);
@@ -94,7 +96,7 @@ export class AppComponent implements OnInit {
 
     const env = buildEnvironment(signalKHost);
     this.envState.updateEnv(env);
-    this.splash.updateStatus(`Connecting to ${signalKHost}...`);
+    this.splash.updateStatus(this.language.translate('Connecting to {host}...', { host: signalKHost }));
 
     // ── Phase 2: Connect to detected host ───────────────────────────────
     this.signalK.connect(env.signalKWsUrl);

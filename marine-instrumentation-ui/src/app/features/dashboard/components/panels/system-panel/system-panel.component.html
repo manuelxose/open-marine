@@ -5,32 +5,18 @@
   [loading]="vm.isLoading"
   [error]="vm.error"
 >
-  <omi-gb-bezel class="panel-bezel" [quality]="panelQuality">
-    <div class="system-content">
-      <div class="connection-status">
-        <span
-          class="status-led"
-          [class.online]="vm.statusTone !== 'alert'"
-          [class.offline]="vm.statusTone === 'alert'"
-        ></span>
-        <div class="status-text">
-          <span class="status-label">{{ vm.status | translate }}</span>
-          <span class="status-detail">Signal K telemetry channel</span>
-        </div>
-      </div>
-
-      <div class="system-log">
-        @for (line of vm.lines; track trackByLine($index, line)) {
-          <div
-            class="log-entry"
-            [class.log-ok]="vm.statusTone === 'ok'"
-            [class.log-warn]="vm.statusTone === 'warn' || vm.statusTone === 'neutral'"
-            [class.log-error]="vm.statusTone === 'alert'"
-          >
-            {{ line.labelKey | translate }}: {{ line.value }}
-          </div>
-        }
-      </div>
-    </div>
-  </omi-gb-bezel>
+  <div class="dp">
+    <ul class="dp-rows dp-rows--list">
+      <li class="dp-row">
+        <span class="dp-row-label">{{ 'Telemetry channel' | translate }}</span>
+        <span class="dp-row-value">Signal K</span>
+      </li>
+      @for (line of vm.lines; track trackByLine($index, line)) {
+        <li class="dp-row">
+          <span class="dp-row-label">{{ line.labelKey | translate }}</span>
+          <span class="dp-row-value">{{ line.value }}</span>
+        </li>
+      }
+    </ul>
+  </div>
 </app-shared-panel-card>

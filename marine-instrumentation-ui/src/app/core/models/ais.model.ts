@@ -1,3 +1,4 @@
+import { KNOTS_PER_MPS } from '../calculations/navigation';
 import type { VesselInfo } from './vessel-enrichment.models';
 
 export enum AisNavStatus {
@@ -107,4 +108,33 @@ export interface AisTrackPoint {
   timestamp: number; // ms since epoch
   sog?: number; // m/s
   cog?: number; // radians
+}
+
+const NAV_STATUS_LABELS: Partial<Record<AisNavStatus, string>> = {
+  [AisNavStatus.UnderWayUsingEngine]: 'Under way, engine',
+  [AisNavStatus.AtAnchor]: 'At anchor',
+  [AisNavStatus.NotUnderCommand]: 'Not under command',
+  [AisNavStatus.RestrictedManeuverability]: 'Restricted manoeuvrability',
+  [AisNavStatus.ConstrainedByDraft]: 'Constrained by draught',
+  [AisNavStatus.Moored]: 'Moored',
+  [AisNavStatus.Aground]: 'Aground',
+  [AisNavStatus.EngagedInFishing]: 'Fishing',
+  [AisNavStatus.UnderWaySailing]: 'Under way, sailing',
+  [AisNavStatus.AISSART]: 'AIS SART',
+};
+
+export function aisNavStatusLabel(state: AisNavStatus | undefined): string {
+  return (state !== undefined && NAV_STATUS_LABELS[state]) || 'Status unknown';
+}
+
+/** Target speeds arrive in m/s. */
+export function formatAisSpeed(sogMps: number | undefined): string {
+  return typeof sogMps === 'number' && Number.isFinite(sogMps) ? `${(sogMps * KNOTS_PER_MPS).toFixed(1)} kn` : '--';
+}
+
+/** Time to the closest point of approach, from seconds; negative once the target has passed it. */
+export function formatTcpa(seconds: number | undefined): string {
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds)) return '--';
+  if (seconds < 0) return 'passed';
+  return seconds < 60 ? `${Math.round(seconds)} s` : `${Math.round(seconds / 60)} min`;
 }

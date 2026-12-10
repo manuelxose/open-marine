@@ -16,6 +16,7 @@ import {
   type LibraryGroupId,
   type LibraryItem,
 } from '../../data/widget-library';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 
 /**
  * Enterprise widget library selector. Browses composite panels and the full
@@ -25,7 +26,7 @@ import {
 @Component({
   selector: 'app-dashboard-widget-library',
   standalone: true,
-  imports: [AppIconComponent, SearchInputComponent],
+  imports: [AppIconComponent, SearchInputComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './widget-library.component.html',
   styleUrls: ['./widget-library.component.css'],

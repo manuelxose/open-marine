@@ -115,7 +115,7 @@ const EXPECTATIONS: Record<string, SimulationScenarioExpectation> = {
 };
 
 // Sensor stand-ins only: rudder feedback, a target heading and the route geometry, never pilot state.
-const FULL_SENSOR_AP_CHANNELS = new Set(["ap.targetHeading", "ap.rudderAngle", "ap.route.xte", "ap.route.bearing", "ap.route.distance"]);
+const FULL_SENSOR_AP_CHANNELS = new Set(["ap.targetHeading", "ap.targetRudderAngle", "ap.rudderAngle", "ap.driveCurrent", "ap.route.xte", "ap.route.bearing", "ap.route.distance"]);
 
 const makePreset = (
   id: string,
@@ -156,7 +156,7 @@ const environmentChannels = [...NAV_CHANNELS, ...WIND_CHANNELS, ...ELECTRICAL_CH
 export const SCENARIO_PRESETS: SimulationScenarioDocument[] = [
   makePreset(
     "env-speed",
-    "Velocidad",
+    "Speed",
     "Boat speed and course over calm ambient wind: adjustable speed, course and battery. No engine or autopilot channels — speed is the only real, GPS/AIS-derived quantity.",
     "navigation",
     environmentChannels,
@@ -169,7 +169,7 @@ export const SCENARIO_PRESETS: SimulationScenarioDocument[] = [
   ),
   makePreset(
     "env-wind",
-    "Viento",
+    "Wind",
     "True/apparent wind with tunable speed, direction and gusts, over a moving vessel: use for wind-mode manual testing. No engine or autopilot channels.",
     "wind",
     environmentChannels,
@@ -182,7 +182,7 @@ export const SCENARIO_PRESETS: SimulationScenarioDocument[] = [
   ),
   makePreset(
     "env-current",
-    "Marea / Corriente",
+    "Tide and current",
     "Lateral current/tide set and drift over a moving vessel: COG diverges from heading. No engine or autopilot channels.",
     "navigation",
     environmentChannels,
@@ -195,7 +195,7 @@ export const SCENARIO_PRESETS: SimulationScenarioDocument[] = [
   ),
   makePreset(
     "env-wind-shift",
-    "Rolada de viento",
+    "Wind shift",
     "True wind backs and veers by tens of degrees while gusting, over a moving vessel: use to test WIND mode following a shift. No engine or autopilot channels.",
     "wind",
     environmentChannels,
@@ -208,7 +208,7 @@ export const SCENARIO_PRESETS: SimulationScenarioDocument[] = [
   ),
   makePreset(
     "full-sensor",
-    "Todos los sensores",
+    "All sensors",
     "Publishes every Signal K path the UI instrument catalogue uses (navigation, wind, depth, environment, electrical, engine, performance, rudder and autopilot target) so every Instruments tile shows a live value. Data only: no autopilot engine needed; the autopilot target and rudder are sensor stand-ins, never an engaged pilot.",
     "sensors",
     [
@@ -233,7 +233,7 @@ export const SCENARIO_PRESETS: SimulationScenarioDocument[] = [
   ),
   makePreset(
     "motor-cruise",
-    "Crucero a motor",
+    "Motor cruise",
     "Motoring on a set course: engine RPM, coolant, oil pressure, fuel level and rate, alternator and battery, and depth. Data only: no autopilot engine needed.",
     "motor",
     [...NAV_CHANNELS, DEPTH_CHANNEL, ...ELECTRICAL_CHANNELS, ...ENGINE_CHANNELS, ...ENGINE_EXTRA_CHANNELS, ...TANK_CHANNELS, ...CHARGING_CHANNELS.filter((channel) => channel.id === "elec.alternatorCurrent")],
@@ -248,7 +248,7 @@ export const SCENARIO_PRESETS: SimulationScenarioDocument[] = [
   ),
   makePreset(
     "low-battery",
-    "Batería baja",
+    "Low battery",
     "House battery sags from 12.6 V through the low (11.5 V) and critical (10.8 V) alarm bands over two minutes. Data only: no autopilot engine needed.",
     "electricity",
     [...NAV_CHANNELS, ...ELECTRICAL_CHANNELS],

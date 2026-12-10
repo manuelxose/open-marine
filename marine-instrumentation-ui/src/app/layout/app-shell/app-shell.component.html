@@ -4,11 +4,11 @@
     class="sidenav"
     [class.sidenav--chart-hidden]="(isChartRoute$ | async) && navCollapsed"
     role="navigation"
-    aria-label="Main navigation"
+    [attr.aria-label]="'Main navigation' | translate"
     (click)="navCollapsed = true"
   >
     <div class="nav-main">
-      <a routerLink="/chart" routerLinkActive="active" class="nav-item" title="Chart">
+      <a routerLink="/chart" routerLinkActive="active" class="nav-item" [title]="'Chart' | translate">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="22"
@@ -26,7 +26,7 @@
         </svg>
       </a>
 
-      <a routerLink="/dashboard" routerLinkActive="active" class="nav-item" title="Dashboard">
+      <a routerLink="/dashboard" routerLinkActive="active" class="nav-item" [title]="'Dashboard' | translate">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="22"
@@ -44,7 +44,7 @@
         </svg>
       </a>
 
-      <a routerLink="/instruments" routerLinkActive="active" class="nav-item" title="Instruments">
+      <a routerLink="/instruments" routerLinkActive="active" class="nav-item" [title]="'Instruments' | translate">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="22"
@@ -61,7 +61,7 @@
         </svg>
       </a>
 
-      <a routerLink="/vessels" routerLinkActive="active" class="nav-item" title="Vessels">
+      <a routerLink="/vessels" routerLinkActive="active" class="nav-item" [title]="'Vessels' | translate">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="22"
@@ -80,7 +80,7 @@
         </svg>
       </a>
 
-      <a routerLink="/autopilot" routerLinkActive="active" class="nav-item" title="Autopilot">
+      <a routerLink="/autopilot" routerLinkActive="active" class="nav-item" [title]="'Autopilot' | translate">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="22"
@@ -96,7 +96,7 @@
         </svg>
       </a>
 
-      <a routerLink="/resources" routerLinkActive="active" class="nav-item" title="Resources">
+      <a routerLink="/resources" routerLinkActive="active" class="nav-item" [title]="'Resources' | translate">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="22"
@@ -115,7 +115,7 @@
 
       <div class="nav-separator"></div>
 
-      <a routerLink="/alarms" routerLinkActive="active" class="nav-item" title="Alarms">
+      <a routerLink="/alarms" routerLinkActive="active" class="nav-item" [title]="'Alarms' | translate">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="22"
@@ -138,7 +138,7 @@
         }
       </a>
 
-      <a routerLink="/performance" routerLinkActive="active" class="nav-item" title="Performance">
+      <a routerLink="/performance" routerLinkActive="active" class="nav-item" [title]="'Performance' | translate">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="22"
@@ -158,7 +158,7 @@
         routerLink="/diagnostics"
         routerLinkActive="active"
         class="nav-item"
-        title="Banco de pruebas"
+        [title]="'Simulation lab' | translate"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -181,7 +181,7 @@
     <div class="nav-footer">
       <div class="nav-separator"></div>
 
-      <a routerLink="/settings" routerLinkActive="active" class="nav-item" title="Settings">
+      <a routerLink="/settings" routerLinkActive="active" class="nav-item" [title]="'Settings' | translate">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="22"
@@ -200,7 +200,7 @@
         </svg>
       </a>
 
-      <a routerLink="/legend" routerLinkActive="active" class="nav-item" title="Chart Legend">
+      <a routerLink="/legend" routerLinkActive="active" class="nav-item" [title]="'Chart legend' | translate">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="22"
@@ -242,7 +242,7 @@
 
     <!-- Floating hamburger for chart mode -->
     @if ((isChartRoute$ | async) && navCollapsed) {
-      <button class="chart-nav-hamburger" (click)="toggleNav()" aria-label="Toggle navigation">
+      <button class="chart-nav-hamburger" (click)="toggleNav()" [attr.aria-label]="'Toggle navigation' | translate">
         <svg
           width="20"
           height="20"
@@ -272,5 +272,10 @@
         <router-outlet></router-outlet>
       </div>
     </main>
+
+    <!-- On the chart the top edge belongs to its own bar and controls, so the alarm bar sits below the map. -->
+    @if (isChartRoute$ | async) {
+      <app-alarm-banner></app-alarm-banner>
+    }
   </div>
 </div>

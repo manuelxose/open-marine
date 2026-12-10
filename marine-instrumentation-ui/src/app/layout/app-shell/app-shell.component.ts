@@ -9,11 +9,12 @@ import { ThemeService } from '../../core/theme/theme.service';
 import { SignalKClientService } from '../../data-access/signalk/signalk-client.service';
 import { AlarmsFacadeService } from '../../features/alarms/services/alarms-facade.service';
 import { AlarmSeverity, AlarmState } from '../../core/models/alarm.models';
+import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-app-shell',
   standalone: true,
-  imports: [CommonModule, RouterModule, TopBarComponent, AlarmBannerComponent, SimulationRunBannerComponent],
+  imports: [CommonModule, RouterModule, TopBarComponent, AlarmBannerComponent, SimulationRunBannerComponent, TranslatePipe],
   templateUrl: './app-shell.component.html',
   styleUrls: ['./app-shell.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

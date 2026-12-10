@@ -6,7 +6,6 @@ import {
   WaypointFormValue,
 } from './components/waypoint-form/waypoint-form.component';
 import { GpxImportComponent } from './components/gpx-import/gpx-import.component';
-import { AppButtonComponent } from '../../shared/components/app-button/app-button.component';
 import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { Waypoint } from '../../state/resources/waypoint-store.service';
@@ -24,7 +23,6 @@ type Tab = 'waypoints' | 'routes' | 'tracks';
     CommonModule,
     WaypointFormComponent,
     GpxImportComponent,
-    AppButtonComponent,
     AppIconComponent,
     TranslatePipe,
   ],
@@ -33,6 +31,16 @@ type Tab = 'waypoints' | 'routes' | 'tracks';
 })
 export class ResourcesPage {
   facade = inject(ResourcesFacadeService);
+
+  readonly tabs: Tab[] = ['waypoints', 'routes', 'tracks'];
+  readonly guideTopics = ['waypoint', 'route', 'track', 'navigate'];
+  readonly formTitles: Record<Exclude<ViewMode, 'list'>, string> = {
+    'create-waypoint': 'resources.new_waypoint',
+    'edit-waypoint': 'resources.edit_waypoint',
+    'create-route': 'resources.new_route',
+    'edit-route': 'resources.edit_route',
+    import: 'resources.import_gpx',
+  };
 
   activeTab: Tab = 'waypoints';
   viewMode: ViewMode = 'list';
@@ -161,10 +169,6 @@ export class ResourcesPage {
     return coords.length;
   }
 
-  trackByRouteId(_index: number, route: Route): string {
-    return route.id;
-  }
-
   formatPosition(wp: Waypoint): string {
     const pos = this.getWaypointPosition(wp);
     if (!pos) return '';
@@ -185,10 +189,6 @@ export class ResourcesPage {
   onTrackNameInput(event: Event) {
     const value = (event.target as HTMLInputElement | null)?.value ?? '';
     this.trackName = value;
-  }
-
-  trackByTrackId(_index: number, track: Track): string {
-    return track.id;
   }
 
   trackPointCount(track: Track): number {

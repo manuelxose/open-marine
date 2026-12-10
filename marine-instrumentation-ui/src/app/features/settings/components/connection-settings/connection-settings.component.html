@@ -1,98 +1,63 @@
 <div class="settings-section">
-  <h2>Signal K Connection</h2>
-
   <div class="setting-item">
     <div class="setting-info">
-      <span class="setting-label">Server URL</span>
+      <span class="setting-label">{{ 'Signal K server' | translate }}</span>
+      <span class="setting-description"><code>{{ activeUrl }}</code></span>
+    </div>
+    <p class="mfd-status" role="status" [attr.data-tone]="(connected$ | async) ? 'ok' : (online$ | async) ? 'warn' : 'alert'">
+      {{ (connected$ | async) ? ('Connected' | translate) : (online$ | async) ? ('Disconnected' | translate) : ('No network' | translate) }}
+    </p>
+  </div>
+
+  <div class="setting-item setting-item--wide">
+    <div class="setting-info">
+      <label class="setting-label" for="test-url">{{ 'Test another server' | translate }}</label>
       <span class="setting-description">
-        Detected: <code>{{ activeUrl }}</code
-        ><br />
-        Host is resolved from the browser origin. Use
-        <code>?signalKHost=&lt;host&gt;</code> for Signal K or
-        <code>?testBenchHost=&lt;host&gt;</code> for the simulator API.
+        {{ 'To use it, open this app with' | translate }} <code>?signalKHost=&lt;host&gt;</code>{{ '. The simulator has its own' | translate }}
+        <code>?testBenchHost=&lt;host&gt;</code>.
       </span>
     </div>
-    <div class="input-action-group">
-      <input
-        type="url"
-        class="setting-input setting-input--wide"
-        [(ngModel)]="testUrl"
-        placeholder="ws://localhost:3000"
-        autocomplete="off"
-        spellcheck="false"
-      />
-      <button
-        type="button"
-        class="action-btn"
-        (click)="testConnection()"
-        [disabled]="(testStatus$ | async) === 'testing'"
-      >
-        {{ (testStatus$ | async) === 'testing' ? 'Testing…' : 'Test' }}
+    <div class="setting-control">
+      <input id="test-url" type="url" class="mfd-field setting-field" [(ngModel)]="testUrl" placeholder="ws://localhost:3000" autocomplete="off" spellcheck="false" />
+      <button type="button" class="mfd-btn" (click)="testConnection()" [disabled]="(testStatus$ | async) === 'testing'">
+        {{ (testStatus$ | async) === 'testing' ? ('Testing' | translate) : ('Test' | translate) }}
       </button>
     </div>
   </div>
 
-  <!-- Connection status -->
-  <div
-    class="connection-status"
-    [attr.data-status]="
-      (connected$ | async) ? 'connected' : (online$ | async) ? 'disconnected' : 'offline'
-    "
-  >
-    <span class="status-dot"></span>
-    @if (connected$ | async) {
-      <span class="status-text">Connected to {{ activeHost }}</span>
-    }
-    @if ((connected$ | async) !== true && (online$ | async)) {
-      <span class="status-text">Disconnected from {{ activeHost }}</span>
-    }
-    @if ((online$ | async) !== true) {
-      <span class="status-text">Offline</span>
-    }
-  </div>
-
-  <!-- Test result -->
   @if ((testStatus$ | async) !== 'idle') {
-    <div class="test-result" [attr.data-status]="testStatus$ | async">
-      <span class="test-dot"></span>
-      <span>{{ testMessage$ | async }}</span>
+    <div class="setting-item">
+      <p class="mfd-status" role="status" [attr.data-tone]="(testStatus$ | async) === 'success' ? 'ok' : (testStatus$ | async) === 'error' ? 'alert' : 'warn'">
+        {{ testMessage$ | async }}
+      </p>
     </div>
   }
 
-  <div class="setting-item">
+  <div class="setting-item setting-item--wide">
     <div class="setting-info">
       <label class="setting-label" for="autopilot-token">{{ 'settings.autopilot_token.label' | translate }}</label>
       <span class="setting-description" id="autopilot-token-desc">
         {{ 'settings.autopilot_token.description' | translate }}
       </span>
     </div>
-    <form class="input-action-group" (ngSubmit)="saveAutopilotToken()">
+    <form class="setting-control" (ngSubmit)="saveAutopilotToken()">
       <input
         id="autopilot-token"
         name="autopilotToken"
         type="password"
-        class="setting-input setting-input--wide"
+        class="mfd-field setting-field"
         [(ngModel)]="autopilotToken"
         [placeholder]="'settings.autopilot_token.placeholder' | translate"
         aria-describedby="autopilot-token-desc"
         autocomplete="off"
         spellcheck="false"
       />
-      <button type="submit" class="action-btn">{{ 'settings.autopilot_token.save' | translate }}</button>
+      <button type="submit" class="mfd-btn">{{ 'settings.autopilot_token.save' | translate }}</button>
     </form>
   </div>
   @if (tokenStatusKey()) {
-    <div class="test-result" data-status="success" role="status">
-      <span class="test-dot"></span>
-      <span>{{ tokenStatusKey() | translate }}</span>
+    <div class="setting-item">
+      <p class="mfd-status" data-tone="ok" role="status">{{ tokenStatusKey() | translate }}</p>
     </div>
   }
-
-  <div class="setting-item">
-    <div class="setting-info">
-      <span class="setting-label">Auto Reconnect</span>
-      <span class="setting-description">Automatically reconnect if connection drops.</span>
-    </div>
-    <span class="status-badge status-badge--on">Enabled</span>
-  </div>
 </div>

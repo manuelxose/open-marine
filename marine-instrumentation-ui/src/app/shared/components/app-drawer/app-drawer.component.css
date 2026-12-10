@@ -11,49 +11,48 @@
 
 .drawer {
   position: fixed;
-  background-color: var(--gb-bg-panel);
+  background: var(--gb-surface);
   box-shadow: var(--shadow-lg);
   z-index: 4001;
   display: flex;
   flex-direction: column;
   color: var(--gb-text-value);
-  border: 1px solid var(--gb-border-panel);
+  border: 1px solid var(--gb-hairline);
 }
 
 .drawer-right {
   top: 0;
   right: 0;
-  border-left: 1px solid var(--gb-border-panel);
+  border-left: 1px solid var(--gb-hairline);
 }
 
 .drawer-left {
   top: 0;
   left: 0;
-  border-right: 1px solid var(--gb-border-panel);
+  border-right: 1px solid var(--gb-hairline);
 }
 
 .drawer-bottom {
   bottom: 0;
   left: 0;
-  border-top: 1px solid var(--gb-border-panel);
+  border-top: 1px solid var(--gb-hairline);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 .drawer-header {
-  padding: 1rem;
-  border-bottom: 1px solid var(--border-subtle);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--gb-hairline);
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-shrink: 0;
-  background-color: var(--gb-bg-glass-active);
 }
 
 .drawer-header h2 {
   margin: 0;
   font-size: 1.125rem;
-  font-weight: 600;
-  font-family: var(--font-heading);
+  font-weight: 500;
+  font-family: var(--font-family);
 }
 
 .close-btn {

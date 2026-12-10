@@ -1,3 +1,4 @@
+import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -23,7 +24,7 @@ import { AUTOPILOT_MANUAL, ManualBlock, ManualSection } from './autopilot-manual
 @Component({
   selector: 'app-autopilot-manual',
   standalone: true,
-  imports: [AppModalComponent],
+  imports: [AppModalComponent, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './autopilot-manual.component.html',
   styleUrl: './autopilot-manual.component.scss',

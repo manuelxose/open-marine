@@ -9,10 +9,9 @@ import {
   signal,
 } from '@angular/core';
 
-import { FormsModule } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 
-import { AppIconComponent } from '../../shared/components/app-icon/app-icon.component';
 import { AppModalComponent } from '../../shared/components/app-modal/app-modal.component';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { LegendSymbolComponent } from './components/legend-symbol/legend-symbol.component';
@@ -25,13 +24,15 @@ import { PreferencesService } from '../../core/preferences/preferences.service';
 @Component({
   selector: 'app-chart-legend',
   standalone: true,
-  imports: [FormsModule, AppIconComponent, AppModalComponent, LegendSymbolComponent, TranslatePipe],
+  imports: [NgTemplateOutlet, AppModalComponent, LegendSymbolComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chart-legend.component.html',
   styleUrl: './chart-legend.component.scss',
 })
 export class ChartLegendComponent {
   @Input() isOpen = false;
+  /** Fills the page instead of opening over the chart. */
+  @Input() embedded = false;
   @Output() close = new EventEmitter<void>();
 
   private readonly chartSettingsService = inject(ChartSettingsService);
@@ -81,10 +82,6 @@ export class ChartLegendComponent {
 
   selectCategory(id: LegendCategoryId): void {
     this.selectedCategoryId.set(id);
-    this.searchTerm.set('');
-  }
-
-  clearSearch(): void {
     this.searchTerm.set('');
   }
 

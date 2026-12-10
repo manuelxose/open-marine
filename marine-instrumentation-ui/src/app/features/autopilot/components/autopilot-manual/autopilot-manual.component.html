@@ -2,20 +2,19 @@
   <div class="man__box">
     <header class="man__hd">
       <div class="man__title">
-        <span class="man__mark">📖</span>
         <div>
           <h2>{{ doc().title }}</h2>
           <span class="man__subtitle">{{ doc().subtitle }}</span>
         </div>
       </div>
-      <button class="man__close" (click)="close.emit()" [attr.aria-label]="doc().ui.close">
-        ✕
+      <button class="mfd-btn mfd-btn--icon mfd-btn--quiet" (click)="close.emit()" [attr.aria-label]="doc().ui.close">
+        <app-icon name="x" [size]="20" />
       </button>
     </header>
 
     <div class="man__search">
-      <span class="man__search-icon">🔎</span>
       <input
+        class="mfd-field"
         type="search"
         [placeholder]="doc().ui.search"
         [value]="query()"
@@ -29,8 +28,7 @@
         <span class="man__toc-hd">{{ doc().ui.contents }}</span>
         @for (s of sections(); track s) {
           <button class="man__toc-item" (click)="scrollTo(s.id)">
-            <span class="man__toc-icon">{{ s.icon }}</span
-            >{{ s.title }}
+            {{ s.title }}
           </button>
         }
       </nav>
@@ -44,8 +42,7 @@
         @for (s of sections(); track s) {
           <section class="man__sec" [attr.id]="'man-' + s.id">
             <h3 class="man__sec-hd">
-              <span class="man__sec-icon">{{ s.icon }}</span
-              >{{ s.title }}
+              {{ s.title }}
             </h3>
             @for (b of s.blocks; track b) {
               @switch (b.k) {
@@ -68,12 +65,12 @@
                 }
                 @case ('note') {
                   <div class="man__note">
-                    <span class="man__note-icon">ℹ️</span><span>{{ textOf(b) }}</span>
+                    <span>{{ textOf(b) }}</span>
                   </div>
                 }
                 @case ('warn') {
                   <div class="man__warn">
-                    <span class="man__note-icon">⚠️</span><span>{{ textOf(b) }}</span>
+                    <span>{{ textOf(b) }}</span>
                   </div>
                 }
                 @case ('spec') {

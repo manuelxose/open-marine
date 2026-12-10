@@ -11,6 +11,8 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
       <div class="toggle-switch" [class.checked]="checked()">
         <input
           type="checkbox"
+          role="switch"
+          [attr.aria-label]="label ? null : ariaLabel"
           [checked]="checked()"
           [disabled]="disabled"
           (change)="onChange($event)"
@@ -33,6 +35,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 })
 export class AppToggleComponent implements ControlValueAccessor {
   @Input() label?: string;
+  @Input() ariaLabel?: string;
   @Input() disabled = false;
 
   readonly checked = signal(false);

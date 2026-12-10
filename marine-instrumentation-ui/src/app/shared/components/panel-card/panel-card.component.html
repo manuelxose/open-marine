@@ -1,45 +1,37 @@
-<div
-  class="card"
-  [class.is-loading]="loading"
-  [class.has-error]="!!error"
-  [class.quality-stale]="quality === 'stale'"
-  [class.quality-warn]="quality === 'warn'"
->
-  <div class="card-header">
-    <div class="title-group">
-      <h3 class="title">{{ title }}</h3>
-      @if (subtitle) {
-        <span class="subtitle">{{ subtitle }}</span>
-      }
-    </div>
+<section class="card" [class.is-loading]="loading" [class.has-error]="!!error">
+  <header class="card-header">
+    <h3 class="title">{{ title }}</h3>
+    @if (subtitle) {
+      <span class="subtitle">{{ subtitle }}</span>
+    }
     <div class="header-right">
-      @if (quality) {
-        <span class="quality-dot" [attr.data-quality]="quality"></span>
-      }
       @if (statusLabel) {
-        <div
-          class="status-chip"
-          [class.status-ok]="statusTone === 'ok'"
+        <span
+          class="status"
           [class.status-warn]="statusTone === 'warn'"
           [class.status-alert]="statusTone === 'alert'"
+          >{{ statusLabel }}</span
         >
-          {{ statusLabel }}
-        </div>
+      }
+      @if (hasStamp) {
+        <span class="stamp" [attr.data-quality]="quality()" [attr.title]="'Data age' | translate">
+          <span class="stamp-dot" aria-hidden="true"></span>{{ age() | translate }}
+        </span>
       }
     </div>
-  </div>
+  </header>
 
   <div class="card-content">
     @if (!error) {
       <ng-content></ng-content>
     } @else {
-      <div class="error-message">{{ error || '' | translate }}</div>
+      <p class="error-message">{{ error || '' | translate }}</p>
     }
   </div>
 
   @if (loading && !error) {
-    <div class="card-overlay">
+    <div class="card-overlay" aria-hidden="true">
       <div class="loading-spinner"></div>
     </div>
   }
-</div>
+</section>

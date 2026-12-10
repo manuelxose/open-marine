@@ -41,10 +41,17 @@ export class SparklineComponent implements OnChanges, OnInit, OnDestroy {
   @Input() threshold: number | null = null;
   /** Render mode: 'svg' (simple) or 'scope' (oscilloscope canvas). */
   @Input() mode: 'svg' | 'scope' = 'svg';
+  /** SVG mode: the vertical scale spans at least this fraction of the mean, so sensor jitter stays a ripple. */
+  @Input() minRelativeSpan = 0;
+  /** SVG mode: larger values are drawn lower (a sounder profile). */
+  @Input() invert = false;
+  /** SVG mode: fill the area below the line (the seabed, when inverted). */
+  @Input() area = false;
 
   // SVG mode
   viewBox = `0 0 ${this.width} ${this.height}`;
   points = '';
+  areaPoints = '';
   thresholdY: number | null = null;
   hasPoints = false;
 
@@ -58,7 +65,7 @@ export class SparklineComponent implements OnChanges, OnInit, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['data'] || changes['width'] || changes['height'] || changes['threshold']) {
+    if (changes['data'] || changes['width'] || changes['height'] || changes['threshold'] || changes['minRelativeSpan']) {
       if (this.mode === 'scope') {
         this.viewBox = '';
         this.points = '';
@@ -83,36 +90,36 @@ export class SparklineComponent implements OnChanges, OnInit, OnDestroy {
   private updatePath(): void {
     if (!this.data || this.data.length < 2) {
       this.points = '';
+      this.areaPoints = '';
       this.thresholdY = null;
       this.hasPoints = false;
       return;
     }
 
     const values = this.data.map((point) => point.value);
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    const range = max - min || 1;
+    let min = Math.min(...values);
+    let max = Math.max(...values);
+    const mid = (min + max) / 2;
+    const span = Math.max(max - min, Math.abs(mid) * this.minRelativeSpan) || 1;
+    min = mid - span / 2;
+    max = mid + span / 2;
     const stepX = this.width / (this.data.length - 1);
+    // 2px inset keeps the stroke inside the box at the extremes.
+    const toY = (value: number) => {
+      const normalized = (value - min) / span;
+      const inset = 2 + (1 - normalized) * (this.height - 4);
+      return this.invert ? this.height - inset : inset;
+    };
 
-    this.points = this.data
-      .map((point, index) => {
-        const x = index * stepX;
-        const normalized = (point.value - min) / range;
-        const y = this.height - normalized * this.height;
-        return `${x},${y}`;
-      })
-      .join(' ');
-
+    this.points = this.data.map((point, index) => `${index * stepX},${toY(point.value)}`).join(' ');
+    this.areaPoints = this.area ? `0,${this.height} ${this.points} ${this.width},${this.height}` : '';
     this.hasPoints = this.points.length > 0;
 
-    if (this.threshold === null || !Number.isFinite(this.threshold)) {
-      this.thresholdY = null;
-      return;
-    }
-
-    const thresholdNormalized = (this.threshold - min) / range;
-    const clamped = Math.max(0, Math.min(1, thresholdNormalized));
-    this.thresholdY = this.height - clamped * this.height;
+    // A threshold outside the visible scale is not drawn: pinning it to the edge would misplace it.
+    this.thresholdY =
+      this.threshold !== null && Number.isFinite(this.threshold) && this.threshold >= min && this.threshold <= max
+        ? toY(this.threshold)
+        : null;
   }
 
   // ── Scope Canvas rendering ──

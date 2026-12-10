@@ -6,9 +6,11 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  inject,
 } from '@angular/core';
 
 import uPlot from 'uplot';
+import { LanguageService } from '../../../core/services/language.service';
 
 export interface UplotSeriesConfig {
   id: string;
@@ -68,6 +70,7 @@ interface LimitLine {
   ],
 })
 export class UplotChartComponent implements OnInit, OnDestroy {
+  private readonly language = inject(LanguageService);
   @ViewChild('container', { static: true }) containerRef!: ElementRef<HTMLDivElement>;
 
   private _data: number[][] = [];
@@ -174,10 +177,10 @@ export class UplotChartComponent implements OnInit, OnDestroy {
 
     const scales: Record<
       string,
-      { auto?: boolean | undefined; range?: { min: number; max: number } | undefined }
+      { auto?: boolean | undefined; range?: [number, number] | undefined }
     > = {};
     const axes: uPlot.Axis[] = [];
-    const series: uPlot.Series[] = [{ label: this._config.xLabel ?? 'Time (s)' }];
+    const series: uPlot.Series[] = [{ label: this.language.translate(this._config.xLabel ?? 'Time (s)') }];
     const limitLines: LimitLine[] = [];
     const axisColor = this.cssVar(this._config.mode === 'scope' ? '--gb-data-good' : '--gb-text-muted');
     const gridColor = this.cssVar(this._config.mode === 'scope' ? '--gb-tick-minor' : '--gb-border-panel');
@@ -203,7 +206,7 @@ export class UplotChartComponent implements OnInit, OnDestroy {
       scales[scale] = {
         auto: representative.range === undefined,
         range: representative.range
-          ? { min: representative.range.min, max: representative.range.max }
+          ? [representative.range.min, representative.range.max]
           : undefined,
       };
       axes.push({
@@ -219,13 +222,13 @@ export class UplotChartComponent implements OnInit, OnDestroy {
       if (representative.limits) {
         const { low, high, criticalLow, criticalHigh } = representative.limits;
         if (low !== undefined)
-          limitLines.push({ value: low, color: warnColor, label: 'Low', scale });
+          limitLines.push({ value: low, color: warnColor, label: this.language.translate('Low'), scale });
         if (high !== undefined)
-          limitLines.push({ value: high, color: warnColor, label: 'High', scale });
+          limitLines.push({ value: high, color: warnColor, label: this.language.translate('High'), scale });
         if (criticalLow !== undefined)
-          limitLines.push({ value: criticalLow, color: dangerColor, label: 'Critical', scale });
+          limitLines.push({ value: criticalLow, color: dangerColor, label: this.language.translate('Critical'), scale });
         if (criticalHigh !== undefined)
-          limitLines.push({ value: criticalHigh, color: dangerColor, label: 'Critical', scale });
+          limitLines.push({ value: criticalHigh, color: dangerColor, label: this.language.translate('Critical'), scale });
       }
     }
 
@@ -233,7 +236,7 @@ export class UplotChartComponent implements OnInit, OnDestroy {
       const scale = s.scale ?? s.unit;
       const resolvedStroke = this.resolveColor(s.color);
       const seriesEntry: uPlot.Series = {
-        label: `${s.label} (${s.unit})`,
+        label: `${this.language.translate(s.label)} (${s.unit})`,
         scale,
         stroke: resolvedStroke,
         width: this._config.mode === 'scope' ? 2.2 : 2,
@@ -261,7 +264,7 @@ export class UplotChartComponent implements OnInit, OnDestroy {
       series,
       axes: [
         {
-          label: this._config.xLabel ?? 'Time (s)',
+          label: this.language.translate(this._config.xLabel ?? 'Time (s)'),
           stroke: axisColor,
           grid: { stroke: gridColor, width: 1 },
           ticks: { stroke: gridColor, width: 1 },

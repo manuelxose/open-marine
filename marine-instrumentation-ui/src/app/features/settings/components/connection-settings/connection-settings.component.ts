@@ -26,7 +26,7 @@ import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
   imports: [CommonModule, FormsModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './connection-settings.component.html',
-  styleUrl: './connection-settings.component.scss',
+  styleUrl: '../../settings-panel.scss',
 })
 export class ConnectionSettingsComponent {
   private readonly signalK = inject(SignalKClientService);

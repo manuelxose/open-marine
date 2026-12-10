@@ -46,6 +46,7 @@ import { PATHS } from '@omi/marine-data-contract';
 import type { DataPoint } from '../../core/models/datapoint.models';
 import {
   formatAngleDegrees,
+  formatBowAngle,
   formatCoordinate,
   formatCurrent,
   formatDepth,
@@ -72,6 +73,7 @@ import type {
   SystemPanelVm,
   WindPanelVm,
 } from './types/dashboard-vm';
+import { LanguageService } from '../../core/services/language.service';
 
 const STALE_THRESHOLD_MS = 5000;
 
@@ -84,6 +86,9 @@ const metric = (label: string, formatted: { value: string; unit: string }): Dash
   value: formatted.value,
   unit: formatted.unit,
 });
+
+const toDegrees = (radians: number | null): number | null =>
+  radians === null ? null : (radians * 180) / Math.PI;
 
 const stripItem = (
   label: string,
@@ -100,6 +105,7 @@ const stripItem = (
   providedIn: 'root',
 })
 export class DashboardFacadeService {
+  private readonly language = inject(LanguageService);
   private readonly store = inject(DatapointStoreService);
   private readonly preferences = inject(PreferencesService);
   private readonly signalK = inject(SignalKClientService);
@@ -200,22 +206,18 @@ export class DashboardFacadeService {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
+  // SOG, COG, HDG and position live in the global top bar; the strip shows what it does not.
   readonly criticalStripVm$ = combineLatest({
-    sog: this.sog$,
-    cog: this.cog$,
-    heading: this.heading$,
     depth: this.depth$,
     aws: this.aws$,
     awa: this.awa$,
+    tws: this.tws$,
     voltage: this.voltage$,
     rpm: this.rpm$,
     prefs: this.prefs$,
     isLoading: this.isLoading$,
   }).pipe(
-    map(({ sog, cog, heading, depth, aws, awa, voltage, rpm, prefs, isLoading }) => {
-      const sogMetric = formatSpeed(coerceNumber(sog?.value), prefs.units.speed);
-      const cogMetric = formatAngleDegrees(coerceNumber(cog?.value));
-      const headingMetric = formatAngleDegrees(coerceNumber(heading?.value));
+    map(({ depth, aws, awa, tws, voltage, rpm, prefs, isLoading }) => {
       const depthMetric = formatDepth(coerceNumber(depth?.value), prefs.units.depth);
       const awsMetric = formatSpeed(coerceNumber(aws?.value), prefs.units.speed);
       const voltageMetric = formatVoltage(coerceNumber(voltage?.value));
@@ -234,12 +236,10 @@ export class DashboardFacadeService {
 
       return {
         items: [
-          stripItem('dashboard.metrics.sog', sogMetric, 'neutral'),
-          stripItem('dashboard.metrics.cog', cogMetric, 'neutral'),
-          stripItem('dashboard.metrics.hdg', headingMetric, 'neutral'),
           stripItem('dashboard.metrics.depth', depthMetric, depthTone),
           stripItem('dashboard.metrics.aws', awsMetric, 'neutral'),
-          stripItem('dashboard.metrics.awa', { value: formatAngleDegrees(coerceNumber(awa?.value)).value, unit: '\u00B0' }, 'neutral'),
+          stripItem('dashboard.metrics.awa', formatBowAngle(coerceNumber(awa?.value)), 'neutral'),
+          stripItem('dashboard.metrics.tws', formatSpeed(coerceNumber(tws?.value), prefs.units.speed), 'neutral'),
           stripItem('dashboard.metrics.rpm', rpmMetric, 'neutral'),
           stripItem('dashboard.metrics.batt', voltageMetric, voltageTone),
         ],
@@ -281,6 +281,7 @@ export class DashboardFacadeService {
           metric('dashboard.metrics.cog', cogMetric),
           metric('dashboard.metrics.hdg', headingMetric),
         ],
+        updatedAt: Math.max(sog?.timestamp ?? 0, cog?.timestamp ?? 0, heading?.timestamp ?? 0) || null,
         isLoading,
       } satisfies NavigationPanelVm;
     }),
@@ -320,12 +321,14 @@ export class DashboardFacadeService {
       title: 'dashboard.panels.wind',
       metrics: [
         { ...metric('dashboard.metrics.aws', formatSpeed(coerceNumber(aws?.value), prefs.units.speed)), series },
-        metric('dashboard.metrics.awa', formatAngleDegrees(coerceNumber(awa?.value))),
+        metric('dashboard.metrics.awa', formatBowAngle(coerceNumber(awa?.value))),
         metric('dashboard.metrics.tws', formatSpeed(coerceNumber(tws?.value), prefs.units.speed)),
         metric('dashboard.metrics.twd', formatAngleDegrees(coerceNumber(twd?.value))),
-        metric('dashboard.metrics.twa', formatAngleDegrees(coerceNumber(twa?.value))),
+        metric('dashboard.metrics.twa', formatBowAngle(coerceNumber(twa?.value))),
       ],
       primarySeries: series,
+      awaDeg: toDegrees(coerceNumber(awa?.value)),
+      twaDeg: toDegrees(coerceNumber(twa?.value)),
       updatedAt: Math.max(
         aws?.timestamp ?? 0,
         awa?.timestamp ?? 0,
@@ -358,6 +361,7 @@ export class DashboardFacadeService {
         },
       ],
       series,
+      shallowThreshold: prefs.shallowThreshold,
       updatedAt: depth?.timestamp ?? null,
       isLoading,
     }) satisfies DepthPanelVm),
@@ -549,7 +553,7 @@ export class DashboardFacadeService {
       const isLive = online && connected && hasData && !isStale;
 
       let label = 'LIVE';
-      let detail = `Last update ${ageLabel} ago`;
+      let detail = this.language.translate('Last update {age} ago', { age: ageLabel });
       let tone: StatusTone = 'ok';
 
       if (isOffline) {
@@ -566,7 +570,7 @@ export class DashboardFacadeService {
         tone = 'neutral';
       } else if (isStale) {
         label = 'STALE';
-        detail = `Last update ${ageLabel} ago`;
+        detail = this.language.translate('Last update {age} ago', { age: ageLabel });
         tone = 'warn';
       }
 
@@ -623,7 +627,7 @@ export class DashboardFacadeService {
       source.pipe(
         catchError((error) => {
           this.reportError(context, error);
-          return of({ ...fallback, error: `Unable to load ${context}.` } as T);
+          return of({ ...fallback, error: 'This panel could not be loaded.' } as T);
         }),
       );
   }

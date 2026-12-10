@@ -11,6 +11,10 @@
   opacity: 0.9;
 }
 
+.sparkline-area {
+  opacity: 0.12;
+}
+
 .sparkline-threshold {
   stroke: var(--gb-data-stale);
   stroke-width: 1;

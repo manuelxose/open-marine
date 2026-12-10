@@ -23,7 +23,7 @@
           class="clear-btn" 
           (click)="onClear()" 
           [disabled]="disabled"
-          aria-label="Clear search">
+          [attr.aria-label]="'Clear search' | translate">
           <app-icon name="close" size="sm"></app-icon>
         </button>
       }

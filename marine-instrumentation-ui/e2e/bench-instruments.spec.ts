@@ -23,21 +23,23 @@ test.beforeEach(async ({ page, request }, testInfo) => {
 
 test('every instrument tile shows a live value under full-sensor', async ({ page }) => {
   await page.goto('/instruments');
-  const tiles = page.locator('app-instrument-container');
+  const tiles = page.locator('app-instrument-tile');
   await expect(tiles.first()).toBeVisible({ timeout: 30_000 });
 
-  // A tile without data renders "--"/"---" or carries a *--stale class.
+  // A tile without data renders "--"/"---" or has a stale or missing data-quality.
   const emptyTiles = () =>
     tiles.evaluateAll((elements) =>
       elements
         .filter(
           (element) =>
-            element.querySelector('[class*="--stale"], .stale') !== null ||
+            element.querySelector('[data-quality="stale"], [data-quality="missing"]') !== null ||
             /(^|\s)-{2,3}(\s|$)/.test((element as HTMLElement).innerText),
         )
         .map((element) => (element as HTMLElement).innerText.split('\n')[0].trim()),
     );
 
   await expect.poll(emptyTiles, { timeout: 30_000, intervals: [1_000] }).toEqual([]);
-  expect(await tiles.count()).toBeGreaterThan(30);
+  // The page names instruments without a sensor instead of drawing them: none may be left under full-sensor.
+  await expect(page.getByText('No sensor:')).toHaveCount(0, { timeout: 10_000 });
+  expect(await tiles.count()).toBeGreaterThan(50);
 });

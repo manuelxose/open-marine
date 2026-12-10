@@ -1,4 +1,4 @@
-<div class="playback-bar" [class.playback--active]="state.status !== 'idle'">
+<div class="playback-bar">
   <div class="playback-timeline" [class.timeline--disabled]="!isInteractive">
     <div class="timeline-track" (click)="onTimelineClick($event)">
       <div class="timeline-progress" [style.width.%]="progressPercent"></div>
@@ -26,7 +26,7 @@
       class="control-btn"
       (click)="skipBackward.emit()"
       [disabled]="!isInteractive"
-      aria-label="Skip backward"
+      [attr.aria-label]="'Skip backward' | translate"
     >
       <app-icon name="backward" />
     </button>
@@ -36,9 +36,9 @@
       class="control-btn play-btn"
       (click)="togglePlay.emit()"
       [disabled]="!isInteractive"
-      [attr.aria-label]="state.status === 'playing' ? 'Pause' : 'Play'"
+      [attr.aria-label]="state.status === 'playing' ? ('Pause' | translate) : ('Play' | translate)"
     >
-      <app-icon [name]="state.status === 'playing' ? 'pause' : 'play'" size="32" />
+      <app-icon [name]="state.status === 'playing' ? 'pause' : 'play'" [size]="24" />
     </button>
 
     <button
@@ -46,7 +46,7 @@
       class="control-btn"
       (click)="skipForward.emit()"
       [disabled]="!isInteractive"
-      aria-label="Skip forward"
+      [attr.aria-label]="'Skip forward' | translate"
     >
       <app-icon name="forward" />
     </button>
@@ -69,7 +69,7 @@
       class="control-btn"
       (click)="stop.emit()"
       [disabled]="!isInteractive"
-      aria-label="Stop playback"
+      [attr.aria-label]="'Stop playback' | translate"
     >
       <app-icon name="stop" />
     </button>

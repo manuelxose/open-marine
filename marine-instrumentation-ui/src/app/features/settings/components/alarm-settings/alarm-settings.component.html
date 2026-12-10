@@ -1,84 +1,89 @@
 @if (alarmSettings.settings$ | async; as s) {
   <div class="settings-section">
-    <h2>Alarms &amp; Safety</h2>
-    <h3 class="setting-subtitle">Operational Presets</h3>
+    <h3 class="setting-subtitle">{{ 'Presets' | translate }}</h3>
     <div class="preset-list">
       @for (preset of presetOptions; track preset) {
-        <button type="button" class="preset-card" (click)="applyPreset(preset.id)">
-          <span class="preset-card__title">{{ preset.label }}</span>
-          <span class="preset-card__description">{{ preset.description }}</span>
+        <button type="button" class="mfd-btn preset" (click)="applyPreset(preset.id)">
+          {{ preset.label | translate }}
+          <small>{{ preset.description | translate }}</small>
         </button>
       }
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">Shallow Water Alarm</span>
+        <span class="setting-label">{{ 'Shallow water alarm' | translate }}</span>
         <span class="setting-description"
-          >Show and trigger alarms when depth is below threshold.</span
+          >{{ 'Show and trigger alarms when depth is below threshold.' | translate }}</span
         >
       </div>
       <app-toggle
+        [ariaLabel]="'Shallow water alarm' | translate"
         [ngModel]="s.showShallowWaterAlarm"
         (ngModelChange)="alarmSettings.update({ showShallowWaterAlarm: $event })"
       ></app-toggle>
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">Battery Low Alarm</span>
+        <span class="setting-label">{{ 'Battery low alarm' | translate }}</span>
         <span class="setting-description"
-          >Show and trigger alarms when battery voltage is low.</span
+          >{{ 'Show and trigger alarms when battery voltage is low.' | translate }}</span
         >
       </div>
       <app-toggle
+        [ariaLabel]="'Battery low alarm' | translate"
         [ngModel]="s.showBatteryLowAlarm"
         (ngModelChange)="alarmSettings.update({ showBatteryLowAlarm: $event })"
       ></app-toggle>
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">CPA Collision Alarm</span>
+        <span class="setting-label">{{ 'CPA collision alarm' | translate }}</span>
         <span class="setting-description"
-          >Show and trigger collision warnings based on CPA/TCPA.</span
+          >{{ 'Show and trigger collision warnings based on CPA/TCPA.' | translate }}</span
         >
       </div>
       <app-toggle
+        [ariaLabel]="'CPA collision alarm' | translate"
         [ngModel]="s.showCpaWarningAlarm"
         (ngModelChange)="alarmSettings.update({ showCpaWarningAlarm: $event })"
       ></app-toggle>
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">GPS Lost Alarm</span>
-        <span class="setting-description">Show and trigger alarms when GPS data is stale.</span>
+        <span class="setting-label">{{ 'GPS lost alarm' | translate }}</span>
+        <span class="setting-description">{{ 'Show and trigger alarms when GPS data is stale.' | translate }}</span>
       </div>
       <app-toggle
+        [ariaLabel]="'GPS lost alarm' | translate"
         [ngModel]="s.showGpsLostAlarm"
         (ngModelChange)="alarmSettings.update({ showGpsLostAlarm: $event })"
       ></app-toggle>
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">Anchor Watch Alarm</span>
+        <span class="setting-label">{{ 'Anchor watch alarm' | translate }}</span>
         <span class="setting-description"
-          >Show and trigger anchor drag alerts while anchor watch is active.</span
+          >{{ 'Show and trigger anchor drag alerts while anchor watch is active.' | translate }}</span
         >
       </div>
       <app-toggle
+        [ariaLabel]="'Anchor watch alarm' | translate"
         [ngModel]="s.showAnchorWatchAlarm"
         (ngModelChange)="alarmSettings.update({ showAnchorWatchAlarm: $event })"
       ></app-toggle>
     </div>
-    <h3 class="setting-subtitle">Navigation Safety Filters</h3>
+    <h3 class="setting-subtitle">{{ 'Limits and filters' | translate }}</h3>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">CPA Own-Ship Min Speed</span>
+        <span class="setting-label">{{ 'CPA own-ship min speed' | translate }}</span>
         <span class="setting-description"
-          >Minimum own-ship speed for CPA risk eligibility (m/s).</span
+          >{{ 'Minimum own-ship speed for CPA risk eligibility (m/s).' | translate }}</span
         >
       </div>
       <input
+        [attr.aria-label]="'CPA own-ship min speed' | translate"
         type="number"
-        class="setting-input"
+        class="mfd-field setting-number"
         [ngModel]="s.cpaRiskOwnShipMinSpeedMps"
         (ngModelChange)="updateNumericSetting('cpaRiskOwnShipMinSpeedMps', $event, 0, 10, 2)"
         min="0"
@@ -87,14 +92,15 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">CPA Target Min Speed</span>
+        <span class="setting-label">{{ 'CPA target min speed' | translate }}</span>
         <span class="setting-description"
-          >Minimum target speed for CPA risk eligibility (m/s).</span
+          >{{ 'Minimum target speed for CPA risk eligibility (m/s).' | translate }}</span
         >
       </div>
       <input
+        [attr.aria-label]="'CPA target min speed' | translate"
         type="number"
-        class="setting-input"
+        class="mfd-field setting-number"
         [ngModel]="s.cpaRiskTargetMinSpeedMps"
         (ngModelChange)="updateNumericSetting('cpaRiskTargetMinSpeedMps', $event, 0, 10, 2)"
         min="0"
@@ -103,14 +109,15 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">XTE Min Speed</span>
+        <span class="setting-label">{{ 'XTE min speed' | translate }}</span>
         <span class="setting-description"
-          >Below this speed, route deviation is forced to 0 (kn).</span
+          >{{ 'Below this speed, route deviation is forced to 0 (kn).' | translate }}</span
         >
       </div>
       <input
+        [attr.aria-label]="'XTE min speed' | translate"
         type="number"
-        class="setting-input"
+        class="mfd-field setting-number"
         [ngModel]="s.xteMinSpeedKnots"
         (ngModelChange)="updateNumericSetting('xteMinSpeedKnots', $event, 0, 20, 2)"
         min="0"
@@ -119,14 +126,15 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">GPS Jump Max Speed</span>
+        <span class="setting-label">{{ 'GPS jump max speed' | translate }}</span>
         <span class="setting-description"
-          >Reject position jumps with implied speed above this value (m/s).</span
+          >{{ 'Reject position jumps with implied speed above this value (m/s).' | translate }}</span
         >
       </div>
       <input
+        [attr.aria-label]="'GPS jump max speed' | translate"
         type="number"
-        class="setting-input"
+        class="mfd-field setting-number"
         [ngModel]="s.gpsOutlierMaxSpeedMps"
         (ngModelChange)="updateNumericSetting('gpsOutlierMaxSpeedMps', $event, 1, 100, 1)"
         min="1"
@@ -135,14 +143,15 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">GPS Jump Min Distance</span>
+        <span class="setting-label">{{ 'GPS jump min distance' | translate }}</span>
         <span class="setting-description"
-          >Only jumps above this distance are filtered by speed (m).</span
+          >{{ 'Only jumps above this distance are filtered by speed (m).' | translate }}</span
         >
       </div>
       <input
+        [attr.aria-label]="'GPS jump min distance' | translate"
         type="number"
-        class="setting-input"
+        class="mfd-field setting-number"
         [ngModel]="s.gpsOutlierMinJumpDistanceMeters"
         (ngModelChange)="
           updateNumericSetting('gpsOutlierMinJumpDistanceMeters', $event, 1, 5000, 0)
@@ -153,14 +162,15 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">GPS Stationary SOG Limit</span>
+        <span class="setting-label">{{ 'GPS stationary SOG limit' | translate }}</span>
         <span class="setting-description"
-          >Speed threshold considered stationary for GPS drift filtering (m/s).</span
+          >{{ 'Speed threshold considered stationary for GPS drift filtering (m/s).' | translate }}</span
         >
       </div>
       <input
+        [attr.aria-label]="'GPS stationary SOG limit' | translate"
         type="number"
-        class="setting-input"
+        class="mfd-field setting-number"
         [ngModel]="s.gpsOutlierStationarySogMps"
         (ngModelChange)="updateNumericSetting('gpsOutlierStationarySogMps', $event, 0, 5, 2)"
         min="0"
@@ -169,14 +179,15 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">GPS Stationary Max Drift</span>
+        <span class="setting-label">{{ 'GPS stationary max drift' | translate }}</span>
         <span class="setting-description"
-          >Maximum accepted drift while stationary in the window below (m).</span
+          >{{ 'Maximum accepted drift while stationary in the window below (m).' | translate }}</span
         >
       </div>
       <input
+        [attr.aria-label]="'GPS stationary max drift' | translate"
         type="number"
-        class="setting-input"
+        class="mfd-field setting-number"
         [ngModel]="s.gpsOutlierMaxDriftMeters"
         (ngModelChange)="updateNumericSetting('gpsOutlierMaxDriftMeters', $event, 1, 5000, 0)"
         min="1"
@@ -185,14 +196,15 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">GPS Stationary Window</span>
+        <span class="setting-label">{{ 'GPS stationary window' | translate }}</span>
         <span class="setting-description"
-          >Time window used for stationary drift filter (seconds).</span
+          >{{ 'Time window used for stationary drift filter (seconds).' | translate }}</span
         >
       </div>
       <input
+        [attr.aria-label]="'GPS stationary window' | translate"
         type="number"
-        class="setting-input"
+        class="mfd-field setting-number"
         [ngModel]="s.gpsOutlierStationaryWindowSeconds"
         (ngModelChange)="
           updateNumericSetting('gpsOutlierStationaryWindowSeconds', $event, 1, 300, 0)
@@ -203,14 +215,15 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">Shallow Depth Threshold</span>
+        <span class="setting-label">{{ 'Shallow depth threshold' | translate }}</span>
         <span class="setting-description"
-          >Alarm when depth below transducer is less than this value (meters).</span
+          >{{ 'Alarm when depth below transducer is less than this value (meters).' | translate }}</span
         >
       </div>
       <input
+        [attr.aria-label]="'Shallow depth threshold' | translate"
         type="number"
-        class="setting-input"
+        class="mfd-field setting-number"
         [ngModel]="s.shallowDepthThreshold"
         (ngModelChange)="alarmSettings.update({ shallowDepthThreshold: +$event })"
         min="0"
@@ -219,12 +232,13 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">Shallow Depth Hysteresis</span>
-        <span class="setting-description">Deadband to prevent alarm flapping (meters).</span>
+        <span class="setting-label">{{ 'Shallow depth hysteresis' | translate }}</span>
+        <span class="setting-description">{{ 'Deadband to prevent alarm flapping (meters).' | translate }}</span>
       </div>
       <input
+        [attr.aria-label]="'Shallow depth hysteresis' | translate"
         type="number"
-        class="setting-input"
+        class="mfd-field setting-number"
         [ngModel]="s.shallowDepthHysteresis"
         (ngModelChange)="alarmSettings.update({ shallowDepthHysteresis: +$event })"
         min="0"
@@ -233,14 +247,15 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">CPA Warning Threshold</span>
+        <span class="setting-label">{{ 'CPA warning threshold' | translate }}</span>
         <span class="setting-description"
-          >Closest point of approach distance for AIS collision warning (NM).</span
+          >{{ 'Closest point of approach distance for AIS collision warning (NM).' | translate }}</span
         >
       </div>
       <input
+        [attr.aria-label]="'CPA warning threshold' | translate"
         type="number"
-        class="setting-input"
+        class="mfd-field setting-number"
         [ngModel]="s.cpaThresholdNm"
         (ngModelChange)="alarmSettings.update({ cpaThresholdNm: +$event })"
         min="0"
@@ -249,14 +264,15 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">TCPA Warning Threshold</span>
+        <span class="setting-label">{{ 'TCPA warning threshold' | translate }}</span>
         <span class="setting-description"
-          >Time to CPA limit for collision warning (minutes).</span
+          >{{ 'Time to CPA limit for collision warning (minutes).' | translate }}</span
         >
       </div>
       <input
+        [attr.aria-label]="'TCPA warning threshold' | translate"
         type="number"
-        class="setting-input"
+        class="mfd-field setting-number"
         [ngModel]="s.cpaTcpaMinutes"
         (ngModelChange)="alarmSettings.update({ cpaTcpaMinutes: +$event })"
         min="0"
@@ -265,14 +281,15 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">Low Battery Threshold</span>
+        <span class="setting-label">{{ 'Low battery threshold' | translate }}</span>
         <span class="setting-description"
-          >Voltage below which a battery warning triggers (V).</span
+          >{{ 'Voltage below which a battery warning triggers (V).' | translate }}</span
         >
       </div>
       <input
+        [attr.aria-label]="'Low battery threshold' | translate"
         type="number"
-        class="setting-input"
+        class="mfd-field setting-number"
         [ngModel]="s.lowBatteryThreshold"
         (ngModelChange)="alarmSettings.update({ lowBatteryThreshold: +$event })"
         min="0"
@@ -281,14 +298,15 @@
     </div>
     <div class="setting-item">
       <div class="setting-info">
-        <span class="setting-label">GPS Lost Timeout</span>
+        <span class="setting-label">{{ 'GPS lost timeout' | translate }}</span>
         <span class="setting-description"
-          >Seconds without GPS fix before triggering alarm.</span
+          >{{ 'Seconds without GPS fix before triggering alarm.' | translate }}</span
         >
       </div>
       <input
+        [attr.aria-label]="'GPS lost timeout' | translate"
         type="number"
-        class="setting-input"
+        class="mfd-field setting-number"
         [ngModel]="s.gpsLostSeconds"
         (ngModelChange)="alarmSettings.update({ gpsLostSeconds: +$event })"
         min="5"

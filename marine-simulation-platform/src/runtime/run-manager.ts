@@ -124,7 +124,7 @@ export class RunManager {
     };
     clearInterval(execution.timer);
     this.active.set(run.id, execution);
-    this.emit(execution, "run", `Started ${scenario.name}`);
+    this.emit(execution, "run", "Run started");
     await this.tick(execution);
     execution.timer = setInterval(() => void this.tick(execution), 50 / Math.max(speed, 0.25));
     return structuredClone(run);
@@ -211,7 +211,7 @@ export class RunManager {
     ).join("");
     return {
       contentType: "text/html",
-      body: `<!doctype html><html><head><meta charset="utf-8"><title>OMI Simulation ${html(run.id)}</title><style>body{font-family:system-ui;margin:2rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:.5rem;text-align:left}code{font-family:monospace}</style></head><body><h1>OMI Simulation Platform</h1><p>Run <code>${html(run.id)}</code> - ${html(run.scenarioId)} - ${html(run.status)}</p><p>${html(run.startedAtUtc)} to ${html(run.completedAtUtc ?? "running")}</p><table><thead><tr><th>Assertion</th><th>Result</th><th>Expected</th><th>Actual</th><th>Time</th></tr></thead><tbody>${assertions}</tbody></table></body></html>`,
+      body: `<!doctype html><html><head><meta charset="utf-8"><title>MAREA NAV simulation ${html(run.id)}</title><style>body{font-family:system-ui;margin:2rem}table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:.5rem;text-align:left}code{font-family:monospace}</style></head><body><h1>MAREA NAV simulation</h1><p>Run <code>${html(run.id)}</code> - ${html(run.scenarioId)} - ${html(run.status)}</p><p>${html(run.startedAtUtc)} to ${html(run.completedAtUtc ?? "running")}</p><table><thead><tr><th>Assertion</th><th>Result</th><th>Expected</th><th>Actual</th><th>Time</th></tr></thead><tbody>${assertions}</tbody></table></body></html>`,
     };
   }
 

@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 
+import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 import type { ChartWaypointListVm } from '../../types/chart-vm';
 
 @Component({
   selector: 'app-chart-waypoint-list',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chart-waypoint-list.component.html',
   styleUrls: ['./chart-waypoint-list.component.css'],
@@ -19,12 +20,6 @@ export class ChartWaypointListComponent {
   @Output() deleteWaypoint = new EventEmitter<string>();
   @Output() navigateWaypoint = new EventEmitter<string>();
   @Output() clearActive = new EventEmitter<void>();
-
-  isExpanded = true;
-
-  toggleExpand(): void {
-    this.isExpanded = !this.isExpanded;
-  }
 
   onSelect(id: string): void {
     this.selectWaypoint.emit(id);

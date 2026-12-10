@@ -1,61 +1,40 @@
-<app-drawer [isOpen]="isOpen" [position]="position" [title]="title" (close)="close.emit()">
-  <div
-    class="instruments-grid"
-    cdkDropList
-    [cdkDropListData]="visibleWidgets"
-    (cdkDropListDropped)="handleReorder($event)"
-  >
-    @for (widget of visibleWidgets; track trackById($index, widget)) {
-      <div class="instrument-item" cdkDrag>
-        <button class="drag-handle" type="button" cdkDragHandle aria-label="Reorder widget">
-          <app-icon name="menu" size="16" />
-        </button>
-        @if (widget.type === 'compass') {
-          <app-compass-widget></app-compass-widget>
-        }
-        @if (widget.type === 'speed') {
-          <app-speedometer-widget></app-speedometer-widget>
-        }
-        @if (widget.type === 'depth') {
-          <app-depth-gauge-widget [unit]="depthUnit"></app-depth-gauge-widget>
-        }
-        @if (widget.type === 'wind') {
-          <app-wind-widget></app-wind-widget>
-        }
-        @if (widget.type === 'battery') {
-          <app-battery-widget></app-battery-widget>
-        }
-        @if (widget.type === 'meteo') {
-          <app-meteo-widget></app-meteo-widget>
-        }
-        <!-- Placeholder cards for instrument types without dedicated widgets -->
-        @if (widget.type === 'depth-sonar') {
-          <app-instrument-card label="SONAR" value="--"></app-instrument-card>
-        }
-        @if (widget.type === 'rudder') {
-          <app-instrument-card label="RUDDER" value="--"></app-instrument-card>
-        }
-        @if (widget.type === 'engine') {
-          <app-instrument-card label="ENGINE" value="--"></app-instrument-card>
-        }
-        @if (widget.type === 'tank') {
-          <app-instrument-card label="TANK" value="--"></app-instrument-card>
-        }
-        @if (widget.type === 'gps') {
-          <app-instrument-card
-            label="GPS"
-            [value]="data?.fixState ?? '--'"
-          ></app-instrument-card>
-        }
-        @if (widget.type === 'clock') {
-          <app-instrument-card label="UTC" [value]="utcLabel"></app-instrument-card>
-        }
-      </div>
-    }
-  </div>
+<app-drawer [isOpen]="isOpen()" position="right" [title]="'Instruments' | translate" (close)="close.emit()">
+  @if (isOpen()) {
+    <div class="list" cdkDropList (cdkDropListDropped)="facade.move($event.previousIndex, $event.currentIndex)">
+      @for (instrument of facade.instruments(); track instrument.id) {
+        <div class="item" [class.item--tall]="isGauge(instrument)" cdkDrag [cdkDragDisabled]="!editing()">
+          <app-instrument-tile [instrument]="instrument" />
+          @if (editing()) {
+            <div class="item__edit">
+              <app-icon name="more-vertical" [size]="16" />
+              <span>{{ instrument.label | translate }}</span>
+              <button class="mfd-btn mfd-btn--icon mfd-btn--quiet" type="button" (click)="facade.remove(instrument.id)" [attr.aria-label]="'Remove {name}' | translate: { name: (instrument.label | translate) }">
+                <app-icon name="x" [size]="16" />
+              </button>
+            </div>
+          }
+        </div>
+      } @empty {
+        <p class="mfd-note empty">{{ 'No instruments here yet. Choose Edit to add some.' | translate }}</p>
+      }
+    </div>
 
-  <button class="configure-btn" type="button" (click)="configure.emit()">
-    <app-icon name="settings" />
-    Configure Instruments
-  </button>
+    <footer class="foot">
+      @if (editing()) {
+        <select class="mfd-field" #picker [attr.aria-label]="'Add instrument' | translate" (change)="facade.add(picker.value); picker.value = ''">
+          <option value="">{{ 'Add instrument' | translate }}</option>
+          @for (group of available(); track group.id) {
+            <optgroup [label]="group.label | translate">
+              @for (instrument of group.items; track instrument.id) {
+                <option [value]="instrument.id">{{ instrument.label | translate }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+      }
+      <button class="mfd-btn" [class.mfd-btn--primary]="editing()" type="button" (click)="editing.set(!editing())">
+        {{ editing() ? ('Done' | translate) : ('Edit' | translate) }}
+      </button>
+    </footer>
+  }
 </app-drawer>

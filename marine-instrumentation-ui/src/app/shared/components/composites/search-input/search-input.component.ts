@@ -10,11 +10,12 @@ import {
 import { FormsModule } from '@angular/forms';
 import { AppIconComponent } from '../../app-icon/app-icon.component';
 import { AppSpinnerComponent } from '../../app-spinner/app-spinner.component';
+import { TranslatePipe } from '../../../pipes/translate.pipe';
 
 @Component({
   selector: 'app-search-input',
   standalone: true,
-  imports: [FormsModule, AppIconComponent, AppSpinnerComponent],
+  imports: [FormsModule, AppIconComponent, AppSpinnerComponent, TranslatePipe],
   templateUrl: './search-input.component.html',
   styleUrls: ['./search-input.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

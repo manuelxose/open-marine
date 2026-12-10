@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import type { HistoryPoint } from '../../../core/models/datapoint.models';
+import { TranslatePipe } from '../../pipes/translate.pipe';
 
 /**
  * A single signal trace displayed on the oscilloscope.
@@ -50,6 +51,7 @@ export interface OscilloscopeTrace {
  */
 @Component({
   selector: 'omi-oscilloscope',
+  imports: [TranslatePipe],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -63,38 +65,38 @@ export interface OscilloscopeTrace {
           [class.scope-status--frozen]="paused"
         >
           <span class="scope-status-dot"></span>
-          {{ paused ? 'FREEZE' : 'LIVE' }}
+          {{ paused ? ('Frozen' | translate) : ('Live' | translate) }}
         </span>
       </header>
 
       <!-- Canvas surface -->
       <div class="scope-crt-frame">
         <canvas #canvas class="scope-canvas" [width]="canvasWidth" [height]="canvasHeight"></canvas>
-
-        <!-- Trace legend overlay -->
-        @if (showLegend && traces.length > 0) {
-          <div class="scope-legend">
-            @for (trace of traces; track trace.id) {
-              <span class="scope-legend-item">
-                <span class="scope-legend-swatch" [style.background]="trace.color"></span>
-                <span class="scope-legend-label">{{ trace.label }}</span>
-                @if (trace.data.length > 0) {
-                  <span class="scope-legend-value">
-                    {{ formatValue(lastValue(trace.data)) }}
-                    <small>{{ trace.unit }}</small>
-                  </span>
-                }
-              </span>
-            }
-          </div>
-        }
       </div>
+
+      <!-- Trace legend -->
+      @if (showLegend && traces.length > 0) {
+        <div class="scope-legend">
+          @for (trace of traces; track trace.id) {
+            <span class="scope-legend-item">
+              <span class="scope-legend-swatch" [style.background]="trace.color"></span>
+              <span class="scope-legend-label">{{ trace.label | translate }}</span>
+              @if (trace.data.length > 0) {
+                <span class="scope-legend-value">
+                  {{ formatValue(lastValue(trace.data)) }}
+                  <small>{{ trace.unit }}</small>
+                </span>
+              }
+            </span>
+          }
+        </div>
+      }
 
       <!-- Bezel bottom bar -->
       <footer class="scope-footer">
         <span class="scope-timebase">{{ timebaseLabel }}</span>
         <span class="scope-divisions">{{ horizontalDivisions }} × {{ vertDivisions }} div</span>
-        <span class="scope-samplerate">{{ sampleCount }} pts</span>
+        <span class="scope-samplerate">{{ '{n} pts' | translate: { n: sampleCount } }}</span>
       </footer>
     </div>
   `,
@@ -135,10 +137,8 @@ export class OscilloscopeComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   get timebaseLabel(): string {
-    if (this.timebase >= 1000) {
-      return `${(this.timebase / 1000).toFixed(this.timebase % 1000 === 0 ? 0 : 1)} s/div`;
-    }
-    return `${this.timebase} ms/div`;
+    const perDivision = this.timebase / this.horizontalDivisions;
+    return perDivision >= 1000 ? `${+(perDivision / 1000).toFixed(1)} s/div` : `${perDivision} ms/div`;
   }
 
   // ── Lifecycle ──

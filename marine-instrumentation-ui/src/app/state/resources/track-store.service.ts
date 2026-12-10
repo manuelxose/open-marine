@@ -5,6 +5,7 @@ import { DataPoint } from '../../core/models/datapoint.models';
 import { SignalKResourcesService } from '../../data-access/signalk/resources/signalk-resources.service';
 import { PATHS } from '@omi/marine-data-contract';
 import { SKTrack } from '../../data-access/signalk/resources/resource.models';
+import { LanguageService } from '../../core/services/language.service';
 
 export interface RecordedTrackPoint {
   lat: number;
@@ -20,6 +21,7 @@ export interface Track extends SKTrack {
   providedIn: 'root',
 })
 export class TrackStoreService implements OnDestroy {
+  private readonly language = inject(LanguageService);
   private datapointStore = inject(DatapointStoreService);
   private skResources = inject(SignalKResourcesService);
 
@@ -109,7 +111,7 @@ export class TrackStoreService implements OnDestroy {
     // Usually GeoJSON MultiLineString or LineString
     // { feature: { type: 'Feature', geometry: { type: 'LineString', coordinates: [[lon, lat], ...] } } }
 
-    const nameValue = name?.trim() || `Track ${new Date().toISOString()}`;
+    const nameValue = name?.trim() || this.language.translate('Track {date}', { date: new Date().toISOString() });
     const coordinates = this.getTrackCoordinates(); // GeoJSON is Lon, Lat
 
     const trackData = {

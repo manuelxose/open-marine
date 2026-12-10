@@ -2,7 +2,7 @@
   "marine-instrumentation-ui/src/app/core/models/chart-vessel-types.ts": 10,
   "marine-instrumentation-ui/src/app/data-access/chart/chart-sources.ts": 1,
   "marine-instrumentation-ui/src/app/data-access/chart/s52-presentation.ts": 81,
-  "marine-instrumentation-ui/src/app/features/chart-legend/chart-legend-data.ts": 185,
+  "marine-instrumentation-ui/src/app/features/chart-legend/chart-legend-data.ts": 183,
   "marine-instrumentation-ui/src/app/features/chart/services/environment-particle-layer.ts": 1,
   "marine-instrumentation-ui/src/app/features/chart/services/maplibre-engine.service.ts": 33,
   "marine-instrumentation-ui/src/app/features/chart/services/maplibre-environment-overlays.ts": 33,

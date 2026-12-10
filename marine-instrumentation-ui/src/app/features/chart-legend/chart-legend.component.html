@@ -1,29 +1,31 @@
-<app-modal
-  [isOpen]="isOpen"
-  [title]="'legend.title' | translate"
-  size="fullscreen"
-  [showFooter]="false"
-  (close)="close.emit()"
->
+@if (embedded) {
+  <div class="mfd-page">
+    <header class="mfd-bar">
+      <h1 class="mfd-title">{{ 'legend.title' | translate }}</h1>
+    </header>
+    <ng-container [ngTemplateOutlet]="content" />
+  </div>
+} @else {
+  <app-modal [isOpen]="isOpen" [title]="'legend.title' | translate" size="fullscreen" [showFooter]="false" (close)="close.emit()">
+    <ng-container [ngTemplateOutlet]="content" />
+  </app-modal>
+}
+
+<ng-template #content>
   <div class="legend-layout">
     <!-- ── Sidebar ───────────────────────────────────────────────── -->
     <aside class="legend-sidebar">
       <!-- Search -->
       <div class="legend-search">
-        <app-icon name="search" [size]="16" class="search-icon" />
         <input
           type="search"
-          class="search-input"
+          class="mfd-field search-input"
           [placeholder]="'legend.search_placeholder' | translate"
+          [attr.aria-label]="'legend.search_placeholder' | translate"
           [value]="searchTerm()"
           (input)="onSearchChange($any($event.target).value)"
           autocomplete="off"
         />
-        @if (searchTerm().length > 0) {
-          <button class="search-clear" (click)="clearSearch()" aria-label="Clear search">
-            <app-icon name="x" [size]="14" />
-          </button>
-        }
       </div>
 
       <!-- Category navigation -->
@@ -32,10 +34,9 @@
           @for (cat of categories(); track cat.id) {
             <button
               class="category-btn"
-              [class.active]="selectedCategoryId() === cat.id"
+              [attr.aria-current]="selectedCategoryId() === cat.id ? 'true' : null"
               (click)="selectCategory(cat.id)"
             >
-              <app-icon [name]="$any(cat.icon)" [size]="18" />
               <span class="category-label">{{ cat.nameKey | translate }}</span>
               <span class="entry-count">{{ cat.entries.length }}</span>
             </button>
@@ -65,7 +66,7 @@
             <p class="content-description">{{ cat.descriptionKey | translate }}</p>
           </div>
 
-          <div class="entries-grid">
+          <div class="mfd-cells">
             @for (entry of cat.entries; track entry.id) {
               <div class="entry-card">
                 <app-legend-symbol [symbol]="entry.symbol" class="entry-symbol" />
@@ -74,7 +75,6 @@
                   <div class="entry-description">{{ entry.descriptionKey | translate }}</div>
                   @if (entry.standard) {
                     <div class="entry-standard">
-                      <app-icon name="info" [size]="12" />
                       {{ entry.standard }}
                     </div>
                   }
@@ -90,13 +90,12 @@
         @if (searchResults(); as results) {
           @if (results.length === 0) {
             <div class="no-results">
-              <app-icon name="search" [size]="48" class="no-results-icon" />
               <p>{{ 'legend.no_results' | translate }} "{{ searchTerm() }}"</p>
             </div>
           } @else {
-            <div class="entries-grid entries-grid--search">
+            <div class="mfd-cells">
               @for (result of results; track result.entry.id) {
-                <div class="entry-card entry-card--search">
+                <div class="entry-card">
                   <app-legend-symbol [symbol]="result.entry.symbol" class="entry-symbol" />
                   <div class="entry-info">
                     <div class="entry-category-label">
@@ -115,4 +114,4 @@
       }
     </main>
   </div>
-</app-modal>
+</ng-template>

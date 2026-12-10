@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 
 import { PanelCardComponent } from '../../../../../shared/components/panel-card/panel-card.component';
-import { GbInstrumentBezelComponent } from '../../../../../shared/components/gb-instrument-bezel/gb-instrument-bezel.component';
 import { SparklineComponent } from '../../../../../shared/components/sparkline/sparkline.component';
 import { TranslatePipe } from '../../../../../shared/pipes/translate.pipe';
 import {
@@ -13,10 +12,10 @@ import type { DepthPanelVm } from '../../../types/dashboard-vm';
 @Component({
   selector: 'app-dashboard-depth-panel',
   standalone: true,
-  imports: [PanelCardComponent, GbInstrumentBezelComponent, SparklineComponent, TranslatePipe],
+  imports: [PanelCardComponent, SparklineComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './depth-panel.component.html',
-  styleUrls: ['./depth-panel.component.css'],
+  styleUrls: ['../dash-panel.css'],
 })
 export class DepthPanelComponent {
   private readonly qualityService = inject(DataQualityService);
@@ -41,6 +40,12 @@ export class DepthPanelComponent {
       return 'missing';
     }
     return this.qualityService.getQuality(this.vm.updatedAt ?? null);
+  }
+
+  /** The latest sounding is at or above the shallow alarm (both in metres). */
+  get isShallow(): boolean {
+    const latest = this.vm.series?.at(-1)?.value;
+    return latest !== undefined && this.vm.shallowThreshold !== undefined && latest <= this.vm.shallowThreshold;
   }
 
   get isUnavailable(): boolean {

@@ -1,56 +1,41 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-
-import { OnboardingService } from '../../../onboarding/wizard/onboarding.service';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
+import { LanguageService } from '../../../../core/services/language.service';
 
 @Component({
   selector: 'app-data-settings',
   standalone: true,
-  imports: [],
+  imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="settings-section">
-      <h2>Data &amp; Privacy</h2>
-
       <div class="setting-item">
         <div class="setting-info">
-          <span class="setting-label">Reset Onboarding</span>
-          <span class="setting-description">Show the setup wizard again on next launch.</span>
+          <span class="setting-label">{{ 'Cached chart tiles' | translate }}</span>
+          <span class="setting-description"
+            >{{ 'Frees space on this device. Tiles download again when needed.' | translate }}</span
+          >
         </div>
-        <button type="button" class="action-btn" (click)="resetOnboarding()">Reset</button>
+        <button type="button" class="mfd-btn" (click)="clearTileCache()">{{ 'Clear' | translate }}</button>
       </div>
 
       <div class="setting-item">
         <div class="setting-info">
-          <span class="setting-label">Clear Cached Tiles</span>
+          <span class="setting-label">{{ 'All settings on this device' | translate }}</span>
           <span class="setting-description"
-            >Remove locally stored map tiles. They will be re-downloaded as needed.</span
+            >{{ 'Back to the defaults, including dashboards, polar and autopilot token. This cannot be undone.' | translate }}</span
           >
         </div>
-        <button type="button" class="action-btn" (click)="clearTileCache()">Clear</button>
-      </div>
-
-      <div class="setting-item">
-        <div class="setting-info">
-          <span class="setting-label">Clear All Preferences</span>
-          <span class="setting-description"
-            >Reset all settings to defaults. This cannot be undone.</span
-          >
-        </div>
-        <button type="button" class="action-btn action-btn--danger" (click)="clearAllData()">
-          Clear All
+        <button type="button" class="mfd-btn mfd-btn--danger" (click)="clearAllData()">
+          {{ 'Reset' | translate }}
         </button>
       </div>
     </div>
   `,
-  styleUrl: './data-settings.component.scss',
+  styleUrl: '../../settings-panel.scss',
 })
 export class DataSettingsComponent {
-  private readonly onboarding = inject(OnboardingService);
-
-  resetOnboarding(): void {
-    this.onboarding.reset();
-  }
-
+  private readonly language = inject(LanguageService);
   clearTileCache(): void {
     if ('caches' in window) {
       caches.keys().then((names) => {
@@ -64,7 +49,7 @@ export class DataSettingsComponent {
   }
 
   clearAllData(): void {
-    if (confirm('Are you sure? This will reset all settings to defaults.')) {
+    if (confirm(this.language.translate('Are you sure? This will reset all settings to defaults.'))) {
       localStorage.clear();
       location.reload();
     }

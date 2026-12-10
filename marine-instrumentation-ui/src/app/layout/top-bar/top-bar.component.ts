@@ -4,10 +4,12 @@ import { RouterModule } from '@angular/router';
 import { BehaviorSubject, combineLatest, map, startWith } from 'rxjs';
 import { DatapointStoreService } from '../../state/datapoints/datapoint-store.service';
 import { PATHS } from '@omi/marine-data-contract';
+import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-logo.component';
 import { HeadingPipe } from '../../shared/pipes/heading.pipe';
 import { LatLonPipe } from '../../shared/pipes/lat-lon.pipe';
 import { outsideZoneTicker } from '../../shared/rxjs/outside-zone-ticker';
 import { ThemeMode, nextTheme } from '../../core/preferences/preferences.schema';
+import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 
 /** Staleness threshold in ms — data older than this is considered stale */
 const STALE_THRESHOLD_MS = 10_000;
@@ -36,7 +38,7 @@ interface GlobalTopBarVm {
 @Component({
   selector: 'app-top-bar',
   standalone: true,
-  imports: [CommonModule, RouterModule, HeadingPipe, LatLonPipe],
+  imports: [CommonModule, RouterModule, HeadingPipe, LatLonPipe, BrandLogoComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './top-bar.component.html',
   styles: [`
@@ -49,14 +51,11 @@ interface GlobalTopBarVm {
       height: 48px;
       padding: 0 var(--space-3);
       background: var(--gb-bg-bezel);
-      border-bottom: 1px solid var(--gb-border-panel);
+      border-bottom: 1px solid var(--gb-hairline);
       position: relative;
       z-index: var(--z-20);
       user-select: none;
       gap: var(--space-4);
-    }
-    :is([data-theme="night"], [data-theme="dusk"]) .global-top-bar {
-      box-shadow: 0 1px 0 var(--gb-border-panel), var(--shadow-md);
     }
     .global-top-bar[data-chart-mode="true"] {
       grid-template-columns: 48px 1fr auto;
@@ -94,16 +93,16 @@ interface GlobalTopBarVm {
       border-color: var(--gb-border-active);
     }
 
-    .top-bar__brand:hover .top-bar__brand-text { color: var(--gb-text-value); }
-
-    .top-bar__brand-text {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 0.875rem;
-      font-weight: 800;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--gb-text-muted);
-      transition: color 200ms ease;
+    .top-bar__brand:focus-visible {
+      outline: 2px solid var(--gb-needle-secondary);
+      outline-offset: 2px;
+    }
+    /* 32px is the smallest height the full logo allows; its clear space is part of the drawing. */
+    .top-bar__logo { height: 32px; margin-left: -8px; }
+    .top-bar__symbol { display: none; height: 24px; }
+    @media (max-width: 900px) {
+      .top-bar__logo { display: none; }
+      .top-bar__symbol { display: inline-flex; }
     }
 
     .top-bar__vessel-data {
@@ -122,7 +121,7 @@ interface GlobalTopBarVm {
     .top-bar__datum {
       display: flex;
       align-items: baseline;
-      gap: 3px;
+      gap: 5px;
       flex-shrink: 0;
       transition: opacity 300ms ease;
     }
@@ -130,18 +129,15 @@ interface GlobalTopBarVm {
 
     .top-bar__datum-label {
       font-family: 'Space Grotesk', sans-serif;
-      font-size: 0.55rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.14em;
-      color: var(--gb-text-muted);
+      font-size: 0.75rem;
+      color: var(--gb-text-unit);
       line-height: 1;
     }
 
     .top-bar__datum-value {
       font-family: 'JetBrains Mono', monospace;
       font-variant-numeric: tabular-nums;
-      font-size: 0.9rem;
+      font-size: 0.9375rem;
       font-weight: 500;
       color: var(--gb-text-value);
       line-height: 1;
@@ -149,10 +145,7 @@ interface GlobalTopBarVm {
 
     .top-bar__datum-unit {
       font-family: 'Space Grotesk', sans-serif;
-      font-size: 0.5rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.14em;
+      font-size: 0.75rem;
       color: var(--gb-text-muted);
       line-height: 1;
     }
@@ -160,7 +153,7 @@ interface GlobalTopBarVm {
     .top-bar__separator {
       width: 1px;
       height: 20px;
-      background: var(--gb-border-panel);
+      background: var(--gb-hairline);
       flex-shrink: 0;
       margin: 0 var(--space-1);
     }
@@ -179,7 +172,7 @@ interface GlobalTopBarVm {
     .top-bar__coords span {
       font-family: 'JetBrains Mono', monospace;
       font-variant-numeric: tabular-nums;
-      font-size: 0.7rem;
+      font-size: 0.75rem;
       font-weight: 500;
       color: var(--gb-text-value);
       line-height: 1;
@@ -194,50 +187,41 @@ interface GlobalTopBarVm {
     .top-bar__utc {
       font-family: 'JetBrains Mono', monospace;
       font-variant-numeric: tabular-nums;
-      font-size: 0.75rem;
+      font-size: 0.8125rem;
       font-weight: 500;
-      color: var(--gb-text-muted);
-      letter-spacing: 0.04em;
+      color: var(--gb-text-unit);
     }
 
     .top-bar__alarm-btn {
-      position: relative;
-      width: 32px;
-      height: 32px;
       display: flex;
       align-items: center;
-      justify-content: center;
+      gap: var(--space-1);
+      height: 32px;
+      padding: 0 var(--space-2);
+      border: 1px solid currentColor;
+      border-radius: var(--radius-md, 8px);
       background: transparent;
-      border: none;
-      border-radius: var(--radius-sm, 4px);
       cursor: pointer;
-      color: var(--gb-text-muted);
-      transition: all 150ms ease;
+      color: var(--gb-data-warn);
+      transition: background-color 150ms ease;
     }
-    .top-bar__alarm-btn--active {
-      color: var(--gb-data-stale);
-      animation: gb-alarm-beat 1.2s ease-in-out infinite;
+    .top-bar__alarm-btn[data-tone='alarm'] {
+      color: var(--gb-alarm-emergency-border);
+      background: var(--gb-alarm-emergency-bg);
     }
     .top-bar__alarm-btn:hover {
       background: var(--gb-bg-glass-active);
-      color: var(--gb-text-value);
+    }
+    .top-bar__alarm-btn:focus-visible {
+      outline: 2px solid var(--gb-needle-secondary);
+      outline-offset: 2px;
     }
 
     .top-bar__alarm-badge {
-      position: absolute;
-      top: 2px;
-      right: 2px;
-      min-width: 14px;
-      height: 14px;
-      background: var(--gb-data-stale);
-      color: var(--gb-text-on-fill);
-      font-size: 0.55rem;
-      font-weight: 700;
-      border-radius: 7px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0 3px;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
 
     .top-bar__connection {
@@ -250,20 +234,17 @@ interface GlobalTopBarVm {
       height: 7px;
       border-radius: 50%;
       flex-shrink: 0;
-      transition: background-color 400ms ease, box-shadow 400ms ease;
     }
     .top-bar__connection--online .connection-dot {
       background: var(--gb-data-good);
-      box-shadow: 0 0 5px var(--gb-connection-active);
     }
     .top-bar__connection--offline .connection-dot {
       background: var(--gb-data-stale);
-      animation: gb-pulse-stale 1.5s ease-in-out infinite;
     }
 
     .top-bar__theme-btn {
-      width: 32px;
-      height: 32px;
+      width: 44px;
+      height: 44px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -278,15 +259,6 @@ interface GlobalTopBarVm {
       background: var(--gb-bg-glass-active);
       border-color: var(--gb-border-panel);
       color: var(--gb-text-value);
-    }
-
-    @keyframes gb-alarm-beat {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.08); }
-    }
-    @keyframes gb-pulse-stale {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.4; }
     }
 
     @media (max-width: 768px) {

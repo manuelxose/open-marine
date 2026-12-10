@@ -2,11 +2,15 @@
 @if (mode === 'svg') {
   @if (hasPoints) {
     <svg [attr.viewBox]="viewBox" preserveAspectRatio="none" class="sparkline-svg">
+      @if (areaPoints) {
+        <polygon [attr.points]="areaPoints" [attr.fill]="stroke" class="sparkline-area" />
+      }
       <polyline
         [attr.points]="points"
         fill="none"
         [attr.stroke]="stroke"
-        stroke-width="2"
+        stroke-width="1.5"
+        stroke-linejoin="round"
         vector-effect="non-scaling-stroke"
       />
       @if (thresholdY !== null) {
@@ -16,6 +20,7 @@
           [attr.y1]="thresholdY"
           [attr.y2]="thresholdY"
           class="sparkline-threshold"
+          vector-effect="non-scaling-stroke"
         />
       }
     </svg>

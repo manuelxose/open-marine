@@ -21,6 +21,7 @@ import {
   type PackagePlan,
 } from '../../../../data-access/chart/chart-remote-catalog.service';
 import type { EngineChartSource } from '../../../../data-access/chart/chart-engine-api.service';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 
 export type AreaSelectionMode = 'rectangle' | 'polygon' | 'viewport';
 
@@ -38,7 +39,7 @@ const RIA_VIGO_GEOMETRY: AreaGeometry = {
 @Component({
   selector: 'app-chart-source-catalog',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chart-source-catalog.component.html',
   styleUrl: './chart-source-catalog.component.scss',

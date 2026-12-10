@@ -3,7 +3,9 @@ import { CommonModule } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AutopilotFacadeService } from '../../autopilot.facade';
 import { AutopilotState } from '../../../../state/autopilot/autopilot-store.service';
+import { AppIconComponent } from '../../../../shared/components/app-icon/app-icon.component';
 import { DegreesPipe } from '../../../../shared/pipes/degrees.pipe';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 
 /**
  * Compact, collapsible autopilot control for the chart overlay. Collapsed it is
@@ -14,7 +16,7 @@ import { DegreesPipe } from '../../../../shared/pipes/degrees.pipe';
 @Component({
   selector: 'app-autopilot-chart-control',
   standalone: true,
-  imports: [CommonModule, DegreesPipe],
+  imports: [CommonModule, DegreesPipe, TranslatePipe, AppIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './autopilot-chart-control.component.html',
   styleUrl: './autopilot-chart-control.component.scss',
@@ -23,6 +25,7 @@ export class AutopilotChartControlComponent {
   public facade = inject(AutopilotFacadeService);
 
   readonly expanded = signal(false);
+  readonly steps = [-10, -1, 1, 10];
 
   readonly state = toSignal(this.facade.state$, { initialValue: 'standby' as AutopilotState });
   readonly fault = toSignal(this.facade.fault$, { initialValue: 'none' });
@@ -45,12 +48,12 @@ export class AutopilotChartControlComponent {
 
   readonly stateLabel = computed(() => {
     const map: Record<AutopilotState, string> = {
-      standby: 'STANDBY',
-      auto: 'AUTO',
-      wind: 'WIND',
-      route: 'TRACK',
-      fault: 'FAULT',
-      calibration: 'CAL',
+      standby: 'autopilot.state.standby',
+      auto: 'autopilot.state.auto',
+      wind: 'autopilot.state.wind',
+      route: 'autopilot.state.track',
+      fault: 'autopilot.state.fault',
+      calibration: 'Calibration',
     };
     return map[this.state()];
   });
@@ -86,8 +89,8 @@ export class AutopilotChartControlComponent {
   });
 
   readonly primaryLabel = computed(() => {
-    if (this.isFault()) return 'CLEAR FAULT';
-    return this.isEngaged() ? 'DISENGAGE' : 'ENGAGE';
+    if (this.isFault()) return 'autopilot.fault.clear';
+    return this.isEngaged() ? 'autopilot.console.disengage' : 'autopilot.console.engage';
   });
 
   onPrimary(): void {

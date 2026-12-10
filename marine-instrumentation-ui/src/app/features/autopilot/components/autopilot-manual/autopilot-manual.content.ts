@@ -21,7 +21,6 @@ export type ManualBlock =
 
 export interface ManualSection {
   id: string;
-  icon: string;
   title: string;
   blocks: ManualBlock[];
 }
@@ -46,7 +45,6 @@ const EN: ManualDoc = {
   sections: [
     {
       id: 'overview',
-      icon: '🛈',
       title: 'Overview',
       blocks: [
         {
@@ -65,7 +63,6 @@ const EN: ManualDoc = {
     },
     {
       id: 'modes',
-      icon: '🕹',
       title: 'Operating Modes',
       blocks: [
         {
@@ -90,7 +87,6 @@ const EN: ManualDoc = {
     },
     {
       id: 'engage',
-      icon: '🔘',
       title: 'Engaging & Disengaging',
       blocks: [
         {
@@ -122,7 +118,6 @@ const EN: ManualDoc = {
     },
     {
       id: 'follow',
-      icon: '📍',
       title: 'Following a Waypoint / Route',
       blocks: [
         {
@@ -141,7 +136,6 @@ const EN: ManualDoc = {
     },
     {
       id: 'dodge',
-      icon: '🎯',
       title: 'Course Adjustment (Dodge)',
       blocks: [
         {
@@ -165,7 +159,6 @@ const EN: ManualDoc = {
     },
     {
       id: 'control',
-      icon: '⚙',
       title: 'Steering & Control Law',
       blocks: [
         {
@@ -189,7 +182,6 @@ const EN: ManualDoc = {
     },
     {
       id: 'wind',
-      icon: '🌬',
       title: 'Wind Mode & Hazards',
       blocks: [
         {
@@ -212,7 +204,6 @@ const EN: ManualDoc = {
     },
     {
       id: 'track',
-      icon: '🧭',
       title: 'Track Mode & Route Following',
       blocks: [
         {
@@ -236,7 +227,6 @@ const EN: ManualDoc = {
     },
     {
       id: 'safety',
-      icon: '🛡',
       title: 'Safety Systems',
       blocks: [
         {
@@ -262,7 +252,6 @@ const EN: ManualDoc = {
     },
     {
       id: 'sensors',
-      icon: '📡',
       title: 'Data Sources & Validity',
       blocks: [
         {
@@ -289,7 +278,6 @@ const EN: ManualDoc = {
     },
     {
       id: 'telemetry',
-      icon: '📊',
       title: 'Telemetry Readouts',
       blocks: [
         {
@@ -312,7 +300,6 @@ const EN: ManualDoc = {
     },
     {
       id: 'alerts',
-      icon: '🚨',
       title: 'Alerts',
       blocks: [
         {
@@ -332,7 +319,6 @@ const EN: ManualDoc = {
     },
     {
       id: 'calibration',
-      icon: '🎚',
       title: 'Calibration & Tuning',
       blocks: [
         {
@@ -358,7 +344,6 @@ const EN: ManualDoc = {
     },
     {
       id: 'eventlog',
-      icon: '📜',
       title: 'Event Log',
       blocks: [
         {
@@ -382,7 +367,6 @@ const EN: ManualDoc = {
     },
     {
       id: 'drive',
-      icon: '🔌',
       title: 'Motor & Drive Backends',
       blocks: [
         {
@@ -405,7 +389,6 @@ const EN: ManualDoc = {
     },
     {
       id: 'troubleshooting',
-      icon: '🧰',
       title: 'Troubleshooting',
       blocks: [
         {
@@ -437,7 +420,6 @@ const ES: ManualDoc = {
   sections: [
     {
       id: 'overview',
-      icon: '🛈',
       title: 'Visión general',
       blocks: [
         {
@@ -456,7 +438,6 @@ const ES: ManualDoc = {
     },
     {
       id: 'modes',
-      icon: '🕹',
       title: 'Modos de operación',
       blocks: [
         {
@@ -481,7 +462,6 @@ const ES: ManualDoc = {
     },
     {
       id: 'engage',
-      icon: '🔘',
       title: 'Activar y desactivar',
       blocks: [
         {
@@ -513,7 +493,6 @@ const ES: ManualDoc = {
     },
     {
       id: 'follow',
-      icon: '📍',
       title: 'Seguir un waypoint / ruta',
       blocks: [
         {
@@ -532,7 +511,6 @@ const ES: ManualDoc = {
     },
     {
       id: 'dodge',
-      icon: '🎯',
       title: 'Ajuste de rumbo (esquiva)',
       blocks: [
         {
@@ -556,7 +534,6 @@ const ES: ManualDoc = {
     },
     {
       id: 'control',
-      icon: '⚙',
       title: 'Gobierno y ley de control',
       blocks: [
         {
@@ -580,7 +557,6 @@ const ES: ManualDoc = {
     },
     {
       id: 'wind',
-      icon: '🌬',
       title: 'Modo viento y avisos',
       blocks: [
         {
@@ -603,7 +579,6 @@ const ES: ManualDoc = {
     },
     {
       id: 'track',
-      icon: '🧭',
       title: 'Modo derrota y seguimiento de ruta',
       blocks: [
         {
@@ -627,7 +602,6 @@ const ES: ManualDoc = {
     },
     {
       id: 'safety',
-      icon: '🛡',
       title: 'Sistemas de seguridad',
       blocks: [
         {
@@ -653,7 +627,6 @@ const ES: ManualDoc = {
     },
     {
       id: 'sensors',
-      icon: '📡',
       title: 'Fuentes de datos y validez',
       blocks: [
         {
@@ -680,7 +653,6 @@ const ES: ManualDoc = {
     },
     {
       id: 'telemetry',
-      icon: '📊',
       title: 'Lecturas de telemetría',
       blocks: [
         {
@@ -703,7 +675,6 @@ const ES: ManualDoc = {
     },
     {
       id: 'alerts',
-      icon: '🚨',
       title: 'Alertas',
       blocks: [
         {
@@ -723,7 +694,6 @@ const ES: ManualDoc = {
     },
     {
       id: 'calibration',
-      icon: '🎚',
       title: 'Calibración y sintonizado',
       blocks: [
         {
@@ -749,7 +719,6 @@ const ES: ManualDoc = {
     },
     {
       id: 'eventlog',
-      icon: '📜',
       title: 'Registro de eventos',
       blocks: [
         {
@@ -773,7 +742,6 @@ const ES: ManualDoc = {
     },
     {
       id: 'drive',
-      icon: '🔌',
       title: 'Motor y backends de accionamiento',
       blocks: [
         {
@@ -796,7 +764,6 @@ const ES: ManualDoc = {
     },
     {
       id: 'troubleshooting',
-      icon: '🧰',
       title: 'Resolución de problemas',
       blocks: [
         {

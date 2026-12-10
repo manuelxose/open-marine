@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// One command for the test bench: Signal K (Docker), the sim autopilot, the simulation bench and the
-// UI, then waits until each one answers.
+// One command for the test bench: Signal K (Docker), the sim autopilot, the simulation bench, the chart
+// engine and the UI, then waits until each one answers.
 //   npm run bench                              autopilot sim + bench + UI; pick a scenario in Diagnostics
 //   npm run bench -- --scenario full-sensor    start that scenario now
-//   npm run bench -- --no-ui                   everything except the Angular dev server
+//   npm run bench -- --no-ui                   everything except the Angular dev server and the chart engine
 //   npm run bench -- --stop                    stop what this launcher started (Signal K keeps running)
 // The sim autopilot always publishes its own simulated boat, so it is not started for a `data`
 // scenario: two sources for heading/position would fight over the same gauges.
@@ -24,6 +24,7 @@ const option = (name) => {
 const SERVICES = {
   autopilot: { url: "http://127.0.0.1:3990/", pid: ".omi-bench-autopilot.pid", log: ".omi-bench-autopilot.log" },
   bench: { url: "http://localhost:4100/health", pid: ".omi-bench-simulator.pid", log: ".omi-bench-simulator.log" },
+  charts: { url: "http://localhost:8088/health", pid: ".omi-bench-charts.pid", log: ".omi-bench-charts.log" },
   ui: { url: "http://localhost:4200/", pid: ".omi-bench-ui.pid", log: ".omi-bench-ui.log" },
 };
 const SIGNALK_URL = "http://localhost:3000/signalk";
@@ -170,6 +171,8 @@ if (readPid(SERVICES.bench) || (await answers(SERVICES.bench.url))) {
 
 const withUi = !args.includes("--no-ui");
 if (withUi) {
+  if (readPid(SERVICES.charts) || (await answers(SERVICES.charts.url))) log("chart engine already running");
+  else startDetached("chart engine", SERVICES.charts, join(root, "marine-chart-engine"), [TSX, "src/server.ts"], {});
   if (readPid(SERVICES.ui) || (await answers(SERVICES.ui.url))) log("UI already running");
   else {
     // What `npm run start:lan` does: its prestart (MapLibre worker, contract build), then ng serve.
@@ -179,11 +182,13 @@ if (withUi) {
 }
 
 ok.bench = await waitFor("simulation bench", SERVICES.bench.url, 90_000);
+if (withUi) ok.charts = await waitFor("chart engine", SERVICES.charts.url, 60_000);
 if (withUi) ok.ui = await waitFor("UI", SERVICES.ui.url, 240_000);
 
 log(`Signal K   ${SIGNALK_URL}`);
 if (needsAutopilot) log(`Autopilot  ${SERVICES.autopilot.url}  token from ${source}: ${token}  (UI: Settings → Connections)`);
 log(`Bench      ${SERVICES.bench.url}${scenario ? `  running "${scenario}"` : ""}`);
+if (withUi) log(`Charts     ${SERVICES.charts.url}`);
 if (withUi) log(`UI         ${SERVICES.ui.url}`);
 const failed = Object.entries(ok).filter(([, up]) => !up).map(([name]) => name);
 if (failed.length > 0) {

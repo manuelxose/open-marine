@@ -18,7 +18,7 @@ import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
   imports: [CommonModule, FormsModule, AppToggleComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chart-settings.component.html',
-  styleUrl: './chart-settings.component.scss',
+  styleUrls: ['../../settings-panel.scss', './chart-settings.component.scss'],
 })
 export class ChartSettingsComponent {
   readonly chartSettingsService = inject(ChartSettingsService);

@@ -17,6 +17,15 @@ export function formatAngleDegrees(radians: number | null | undefined): { value:
   return { value: degrees.toFixed(0).padStart(3, '0'), unit: '°' };
 }
 
+/** Angle off the bow, 0–180 with its side ("112", "°P"), the way wind dials are graduated. */
+export function formatBowAngle(radians: number | null | undefined): { value: string; unit: string } {
+  if (radians === null || radians === undefined || !Number.isFinite(radians)) return { value: '--', unit: '°' };
+  const degrees = Math.round((((radians * 180) / Math.PI) % 360) + 360) % 360;
+  const offBow = degrees > 180 ? 360 - degrees : degrees;
+  const side = offBow === 0 || offBow === 180 ? '' : degrees > 180 ? 'P' : 'S';
+  return { value: String(offBow).padStart(3, '0'), unit: `°${side}` };
+}
+
 export function formatDepth(meters: number | null | undefined, unit: 'm' | 'ft' = 'm'): { value: string; unit: string } {
   if (meters === null || meters === undefined || !Number.isFinite(meters)) return { value: '--', unit };
   
@@ -88,4 +97,17 @@ export function formatRpm(hertz: number | null | undefined): { value: string; un
 export function formatPercent(ratio: number | null | undefined): { value: string; unit: string } {
   if (ratio === null || ratio === undefined || !Number.isFinite(ratio)) return { value: '--', unit: '%' };
   return { value: (ratio * 100).toFixed(0), unit: '%' };
+}
+
+/** "0 s", "42 s", "3 min", "2 h": how old the panel's newest reading is. */
+export function formatDataAge(ageMs: number): string {
+  const seconds = Math.max(0, Math.floor(ageMs / 1000));
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h`;
+}
+
+/** "14:05:09 UTC": wall-clock time of an event, in the same UTC the top bar shows. */
+export function formatUtcClock(timestamp: number): string {
+  return `${new Date(timestamp).toISOString().slice(11, 19)} UTC`;
 }

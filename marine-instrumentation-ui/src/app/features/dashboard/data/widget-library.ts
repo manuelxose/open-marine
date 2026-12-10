@@ -6,9 +6,9 @@ import {
 import {
   INSTRUMENT_CATALOG,
   INSTRUMENT_CATEGORIES,
+  isGauge,
   type InstrumentCategoryId,
 } from '../../instruments/data/instrument-catalog';
-import { hasVisualWidget } from '../../instruments/data/visual-widget-map';
 
 /**
  * Unified dashboard widget library. Combines the composite panels and the full
@@ -41,16 +41,16 @@ export interface LibraryGroup {
 const PANEL_META: Record<string, { label: string; description: string; icon: string }> = {
   'navigation-card': { label: 'Navigation', description: 'Position, SOG, COG & heading', icon: 'compass' },
   'wind-card': { label: 'Wind', description: 'Apparent & true wind with trend', icon: 'wind' },
-  'depth-card': { label: 'Depth', description: 'Depth below transducer with trend', icon: 'anchor' },
+  'depth-card': { label: 'Depth', description: 'Depth below transducer with trend', icon: 'depth' },
   'power-card': { label: 'Power', description: 'Battery voltage, current & power', icon: 'battery' },
   'system-card': { label: 'System', description: 'Connection & data health', icon: 'settings' },
-  'engine-card': { label: 'Engine', description: 'RPM, temperature, oil & fuel', icon: 'engine' },
+  'engine-card': { label: 'Engine', description: 'RPM, temperature, oil & fuel', icon: 'activity' },
   'environment-card': { label: 'Environment', description: 'Water, air, pressure & humidity', icon: 'thermometer' },
   'weather-card': { label: 'Live Weather', description: 'Current conditions, wind and 12-hour trends', icon: 'sun' },
   'autopilot-compass': { label: 'Autopilot Compass', description: 'Heading dial with target & rudder', icon: 'compass' },
   'sog-simple': { label: 'Speed Over Ground', description: 'Single SOG readout', icon: 'speedometer' },
   'heading-simple': { label: 'Heading', description: 'Single heading readout', icon: 'compass' },
-  'depth-simple': { label: 'Depth', description: 'Single depth readout', icon: 'anchor' },
+  'depth-simple': { label: 'Depth', description: 'Single depth readout', icon: 'depth' },
 };
 
 const PANEL_ITEMS: LibraryItem[] = WIDGET_DEFINITIONS.map((def) => {
@@ -74,11 +74,11 @@ const INSTRUMENT_ITEMS: LibraryItem[] = INSTRUMENT_CATALOG.map((inst) => ({
   kind: 'instrument' as const,
   refId: inst.id,
   label: inst.label,
-  description: inst.unit ? `Unit: ${inst.unit}` : '',
-  // Instruments with a dedicated visual gauge get a roomier tile.
-  size: hasVisualWidget(inst.id) ? 'M' : 'S',
+  description: inst.unit,
+  // Round gauges get a roomier tile.
+  size: isGauge(inst) ? 'M' : 'S',
   group: inst.category,
-  icon: CATEGORY_ICON.get(inst.category) ?? 'gauge',
+  icon: CATEGORY_ICON.get(inst.category) ?? 'speedometer',
 }));
 
 /** All placeable items, panels first then instruments. */

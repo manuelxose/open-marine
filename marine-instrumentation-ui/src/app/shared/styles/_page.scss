@@ -1,0 +1,329 @@
+// Page chrome shared by every tab: a slim bar, flat keys, underlined tabs and cells that butt together
+// and share hairlines, like the pages of a marine display. Features only style their own content.
+
+.mfd-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--gb-bg-canvas);
+  color: var(--gb-text-value);
+}
+
+.mfd-bar {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: 60px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
+}
+
+.mfd-title {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0;
+  color: var(--gb-text-value);
+}
+
+.mfd-spacer {
+  flex: 1;
+}
+
+.mfd-note {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--gb-text-unit);
+}
+
+// State beside the title: a dot and a word.
+.mfd-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--gb-text-unit);
+
+  &::before {
+    content: '';
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gb-text-muted);
+  }
+
+  &[data-tone='ok']::before { background: var(--gb-data-good); }
+  &[data-tone='warn']::before { background: var(--gb-data-warn); }
+  &[data-tone='alert']::before { background: var(--gb-data-stale); }
+}
+
+.mfd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--gb-hairline);
+  border-radius: var(--radius-md, 8px);
+  background: var(--gb-surface);
+  color: var(--gb-text-value);
+  font-family: var(--font-family);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-decoration: none;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+
+  &:hover:not(:disabled) { border-color: var(--gb-text-unit); }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+  &[aria-pressed='true'] { border-color: var(--gb-text-value); }
+}
+
+// On a night bridge the primary action is an off-white key, not a coloured glow.
+.mfd-btn--primary {
+  border-color: var(--gb-text-value);
+  background: var(--gb-text-value);
+  color: var(--gb-bg-canvas);
+}
+
+.mfd-btn--danger { color: var(--gb-data-stale); }
+
+.mfd-btn--icon {
+  width: 44px;
+  padding: 0;
+}
+
+.mfd-btn--quiet {
+  border-color: transparent;
+  background: none;
+}
+
+.mfd-tabs {
+  display: flex;
+  flex-shrink: 0;
+  overflow-x: auto;
+  border-block: 1px solid var(--gb-hairline);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar { display: none; }
+}
+
+.mfd-tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset -1px 0 0 0 var(--gb-hairline);
+  color: var(--gb-text-unit);
+  font-family: var(--font-family);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover { color: var(--gb-text-value); }
+
+  &[aria-pressed='true'],
+  &[aria-selected='true'] {
+    background: var(--gb-surface);
+    box-shadow: inset 0 -2px 0 0 var(--gb-text-value), inset -1px 0 0 0 var(--gb-hairline);
+    color: var(--gb-text-value);
+  }
+}
+
+.mfd-btn:focus-visible,
+.mfd-tab:focus-visible,
+.mfd-field:focus-visible {
+  outline: 2px solid var(--gb-needle-secondary);
+  outline-offset: -2px;
+}
+
+.mfd-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.mfd-section {
+  margin: 0;
+  padding: var(--space-5) var(--space-5) var(--space-3);
+  font-family: var(--font-family);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--gb-text-value);
+}
+
+// The shadows collapse into single lines and leave an incomplete last row empty.
+.mfd-cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--mfd-cell, 220px), 100%), 1fr));
+
+  > * {
+    min-width: 0;
+    background: var(--gb-surface);
+    box-shadow:
+      1px 0 0 0 var(--gb-hairline),
+      0 1px 0 0 var(--gb-hairline),
+      1px 1px 0 0 var(--gb-hairline),
+      inset 1px 0 0 0 var(--gb-hairline),
+      inset 0 1px 0 0 var(--gb-hairline);
+  }
+}
+
+// A labelled reading for pages that are not built from catalogue instruments.
+.mfd-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.mfd-cell__label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+  color: var(--gb-text-unit);
+}
+
+.mfd-cell__unit { color: var(--gb-text-muted); }
+
+.mfd-cell__figure {
+  font-family: var(--font-mono);
+  font-size: 2.25rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--gb-text-value);
+
+  &.is-empty { color: var(--gb-text-muted); }
+}
+
+.mfd-field {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--gb-hairline);
+  border-radius: var(--radius-md, 8px);
+  background: var(--gb-bg-canvas);
+  color: var(--gb-text-value);
+  font-family: var(--font-family);
+  font-size: 0.9375rem;
+
+  option, optgroup { background: var(--gb-bg-canvas); color: var(--gb-text-value); }
+}
+
+.mfd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 480px;
+  padding: var(--space-8) var(--space-5);
+
+  h2, h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--gb-text-value);
+  }
+}
+
+// Full-width list rows: what it is on the left, what to do with it on the right.
+.mfd-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mfd-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--gb-hairline);
+}
+
+.mfd-row__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gb-text-value);
+  font-family: var(--font-family);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+button.mfd-row__main {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--gb-needle-secondary);
+    outline-offset: 2px;
+  }
+}
+
+.mfd-row__meta {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--gb-text-unit);
+}
+
+.mfd-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 560px;
+  padding: var(--space-5);
+
+  .mfd-field { width: 100%; }
+  textarea.mfd-field { padding: var(--space-3); resize: vertical; }
+}
+
+.mfd-label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: 0.875rem;
+  color: var(--gb-text-unit);
+}
+
+.mfd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

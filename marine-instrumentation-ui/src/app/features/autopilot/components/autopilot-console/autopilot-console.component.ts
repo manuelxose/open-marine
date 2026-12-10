@@ -1,42 +1,24 @@
-import { Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Subscription } from 'rxjs';
 import { AutopilotFacadeService } from '../../autopilot.facade';
-import { DegreesPipe } from '../../../../shared/pipes/degrees.pipe';
+import { formatAngleDegrees, formatBowAngle } from '../../../../core/formatting/formatters';
 import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
-import { DatapointStoreService } from '../../../../state/datapoints/datapoint-store.service';
-import { PATHS } from '@omi/marine-data-contract';
 
 @Component({
   selector: 'app-autopilot-console',
   standalone: true,
-  imports: [CommonModule, DegreesPipe, TranslatePipe],
+  imports: [CommonModule, TranslatePipe],
   templateUrl: './autopilot-console.component.html',
   styleUrl: './autopilot-console.component.scss',
 })
-export class AutopilotConsoleComponent implements OnInit, OnDestroy {
+export class AutopilotConsoleComponent {
   public facade = inject(AutopilotFacadeService);
-  private readonly store = inject(DatapointStoreService);
 
-  rudderAngle = 0;
+  readonly steps = [-10, -1, 1, 10];
 
-  private subs: Subscription[] = [];
-
-  ngOnInit(): void {
-    // Observe rudder angle (radians → degrees) for the rudder indicator.
-    this.subs.push(
-      this.store.observe<number>(PATHS.steering.rudderAngle).subscribe({
-        next: (dp) => {
-          if (dp?.value != null && typeof dp.value === 'number') {
-            this.rudderAngle = dp.value * (180 / Math.PI);
-          }
-        },
-      }),
-    );
-  }
-
-  ngOnDestroy(): void {
-    this.subs.forEach((s) => s.unsubscribe());
+  /** Heading targets read 000-359 true; wind targets read as an angle off the bow with its side. */
+  formatTarget(state: string, heading: number | null | undefined, wind: number | null | undefined): { value: string; unit: string } {
+    return state === 'wind' ? formatBowAngle(wind) : { value: formatAngleDegrees(heading).value.replace('360', '000'), unit: '°T' };
   }
 
   /** i18n key for the engage/disengage/clear-fault button label. */

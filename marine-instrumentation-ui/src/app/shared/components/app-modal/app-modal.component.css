@@ -14,8 +14,8 @@
 }
 
 .modal-content {
-  background-color: var(--gb-bg-panel);
-  border: 1px solid var(--gb-border-panel);
+  background: var(--gb-surface);
+  border: 1px solid var(--gb-hairline);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xl);
   display: flex;
@@ -39,20 +39,19 @@
 }
 
 .modal-header {
-  padding: 1.25rem;
-  border-bottom: 1px solid var(--border-subtle);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--gb-hairline);
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-shrink: 0;
-  background-color: var(--gb-bg-glass-active);
 }
 
 .modal-header h2 {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-weight: 500;
+  font-family: var(--font-family);
 }
 
 .close-btn {
@@ -81,8 +80,7 @@
 
 .modal-footer {
   padding: 1.25rem;
-  border-top: 1px solid var(--border-subtle);
-  background-color: var(--gb-bg-glass-active);
+  border-top: 1px solid var(--gb-hairline);
   border-bottom-left-radius: var(--radius-lg);
   border-bottom-right-radius: var(--radius-lg);
   display: flex;

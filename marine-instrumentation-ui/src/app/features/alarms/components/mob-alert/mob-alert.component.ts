@@ -6,12 +6,12 @@ import { AudioService } from '../../../../core/services/audio.service';
 import { DatapointStoreService } from '../../../../state/datapoints/datapoint-store.service';
 import { PATHS } from '@omi/marine-data-contract';
 import { map } from 'rxjs';
-import { AppButtonComponent } from '../../../../shared/components/app-button/app-button.component';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-mob-alert',
   standalone: true,
-  imports: [AppButtonComponent],
+  imports: [TranslatePipe],
   templateUrl: './mob-alert.component.html',
   styleUrls: ['./mob-alert.component.scss'],
 })
@@ -76,7 +76,7 @@ export class MOBAlertComponent implements OnInit, OnDestroy {
     this.active = true;
 
     // Trigger Alarm
-    this.alarmStore.triggerAlarm('mob-manual', 'mob', AlarmSeverity.Emergency, 'MAN OVERBOARD', {
+    this.alarmStore.triggerAlarm('mob-manual', 'mob', AlarmSeverity.Emergency, 'mob.title', {
       position: this.currentPosition,
     });
 

@@ -1,0 +1,96 @@
+// Shared by every settings panel: full-width rows, the explanation on the left and the control on the right.
+:host { display: block; }
+
+.setting-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  min-height: 68px;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--gb-hairline);
+}
+
+.setting-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: 64ch;
+}
+
+.setting-label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--gb-text-value);
+}
+
+.setting-description {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--gb-text-unit);
+
+  code {
+    font-family: var(--font-mono);
+    color: var(--gb-text-value);
+    overflow-wrap: anywhere;
+  }
+}
+
+.setting-subtitle {
+  margin: 0;
+  padding: var(--space-6) var(--space-5) var(--space-3);
+  border-bottom: 1px solid var(--gb-hairline);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--gb-text-value);
+}
+
+.setting-field { width: 220px; }
+
+.setting-number {
+  width: 120px;
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
+.setting-control {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-2);
+}
+
+.preset-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--gb-hairline);
+}
+
+.preset {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--space-1);
+  height: auto;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  white-space: normal;
+
+  small {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--gb-text-unit);
+  }
+}
+
+@media (max-width: 640px) {
+  .setting-item { flex-wrap: wrap; }
+  .setting-item--wide .setting-info { flex-basis: 100%; }
+  .setting-item--wide .setting-control { width: 100%; }
+  .setting-item--wide .setting-field { flex: 1; width: auto; min-width: 0; }
+  .setting-field { width: 160px; }
+}

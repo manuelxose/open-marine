@@ -1,137 +1,42 @@
-<div class="perf-page">
-  <div class="page-header">
-    <h1>Performance</h1>
-    <p class="subtitle">Sailing performance analysis and polar tracking</p>
-  </div>
+@let polar = polar$ | async;
+<div class="mfd-page">
+  <header class="mfd-bar">
+    <h1 class="mfd-title">{{ 'Performance' | translate }}</h1>
+    <p class="mfd-status" [attr.data-tone]="polar ? 'ok' : null">{{ polar ? ('Polar: {name}' | translate: { name: polar.vesselName }) : ('No polar loaded' | translate) }}</p>
+    <span class="mfd-spacer"></span>
+    <input #file type="file" accept=".csv,.pol,.txt" (change)="onPolarFileSelected($event)" hidden />
+    @if (polar) {
+      <button class="mfd-btn mfd-btn--quiet" type="button" (click)="clearPolar()">{{ 'Remove polar' | translate }}</button>
+    }
+    <button class="mfd-btn" type="button" [class.mfd-btn--primary]="!polar" (click)="file.click()">{{ polar ? ('Replace polar' | translate) : ('Import polar' | translate) }}</button>
+  </header>
 
-  @if (perf$ | async; as perf) {
-    <!-- No polar loaded -->
-    @if (!perf.hasPolar) {
-      <div class="perf-empty">
-        <div class="empty-card">
-          <span class="empty-icon">📊</span>
-          <h2>No Polar Diagram Loaded</h2>
-          <p>
-            Import a polar diagram (CSV format) to enable performance tracking. Polars define
-            your vessel's target speed at each wind angle and speed.
-          </p>
-          <label class="import-btn" for="polar-upload">
-            Import Polar CSV
-            <input
-              id="polar-upload"
-              type="file"
-              accept=".csv,.pol,.txt"
-              (change)="onPolarFileSelected($event)"
-              hidden
-            />
-          </label>
-        </div>
-        <!-- Basic VMG (no polar needed) -->
-        @if (perf.currentVmg !== null) {
-          <div class="metrics-card">
-            <h3>Current VMG</h3>
-            <div class="metric-row">
-              <span class="metric-value">{{ perf.currentVmg | number: '1.1-1' }}</span>
-              <span class="metric-unit">kts</span>
-            </div>
-          </div>
+  <div class="mfd-scroll">
+    @if (perf$ | async; as perf) {
+      <div class="layout" [class.layout--plot]="polar">
+        @if (polar) {
+          <app-polar-plot class="plot" [polar]="polar" [tws]="perf.tws" [twa]="perf.twa" [sow]="perf.sow" />
         }
-      </div>
-    }
-    <!-- Polar loaded - full performance view -->
-    @if (perf.hasPolar) {
-      <div class="perf-grid">
-        <!-- VMG Card -->
-        <div class="perf-card perf-card--vmg">
-          <h3>VMG</h3>
-          <div class="vmg-row">
-            <div class="vmg-item">
-              <span class="vmg-label">Current</span>
-              <span class="vmg-value">
-                {{ perf.currentVmg !== null ? (perf.currentVmg | number: '1.1-1') : '---' }}
-              </span>
-              <span class="vmg-unit">kts</span>
-            </div>
-            <div class="vmg-item">
-              <span class="vmg-label">Upwind Max</span>
-              <span class="vmg-value">
-                {{ perf.vmgUpwind !== null ? (perf.vmgUpwind | number: '1.1-1') : '---' }}
-              </span>
-              <span class="vmg-unit">kts</span>
-            </div>
-            <div class="vmg-item">
-              <span class="vmg-label">Downwind Max</span>
-              <span class="vmg-value">
-                {{ perf.vmgDownwind !== null ? (perf.vmgDownwind | number: '1.1-1') : '---' }}
-              </span>
-              <span class="vmg-unit">kts</span>
-            </div>
-          </div>
-        </div>
-        <!-- Polar Ratio Card -->
-        <div class="perf-card perf-card--ratio">
-          <h3>Polar Performance</h3>
-          <div class="ratio-display">
-            <span class="ratio-value" [attr.data-level]="ratioLevel(perf.polarRatio)">
-              {{ perf.polarRatio !== null ? (perf.polarRatio | number: '1.0-0') : '---' }}
-            </span>
-            <span class="ratio-unit">%</span>
-          </div>
-          <div class="ratio-bar-track">
-            <div
-              class="ratio-bar-fill"
-              [style.width.%]="perf.polarRatio ?? 0"
-              [attr.data-level]="ratioLevel(perf.polarRatio)"
-            ></div>
-          </div>
-          <div class="ratio-meta">
-            @if (perf.polarTarget !== null) {
-              <span> Target: {{ perf.polarTarget | number: '1.1-1' }} kts </span>
-            }
-          </div>
-        </div>
-        <!-- Target TWA Card -->
-        <div class="perf-card perf-card--target">
-          <h3>Optimal TWA</h3>
-          <div class="target-display">
-            <span class="target-value">
-              {{ perf.targetTwa !== null ? (perf.targetTwa | number: '1.0-0') : '---' }}°
-            </span>
-          </div>
-          @if (perf.recommendation) {
-            <div class="recommendation">💡 {{ perf.recommendation }}</div>
-          }
-        </div>
-        <!-- Polar Management -->
-        <div class="perf-card perf-card--manage">
-          <h3>Polar Diagram</h3>
-          @if (polar$ | async; as polar) {
-            <div class="polar-info">
-              <p>
-                <strong>{{ polar.vesselName }}</strong>
-              </p>
-              <p>
-                {{ polar.twsValues.length }} wind speeds × {{ polar.twaValues.length }} angles
-              </p>
+        <div class="mfd-cells">
+          @for (cell of cells(perf); track cell.label) {
+            <div class="mfd-cell">
+              <span class="mfd-cell__label">{{ cell.label | translate }} <span class="mfd-cell__unit">{{ cell.unit | translate }}</span></span>
+              <span class="mfd-cell__figure" [class.is-empty]="cell.value === null">{{ cell.value === null ? '--' : (cell.value | number: cell.digits) }}</span>
+              @if (cell.note) {
+                <span class="mfd-note">{{ cell.note }}</span>
+              }
             </div>
           }
-          <div class="polar-actions">
-            <label class="action-btn" for="polar-replace">
-              Replace Polar
-              <input
-                id="polar-replace"
-                type="file"
-                accept=".csv,.pol,.txt"
-                (change)="onPolarFileSelected($event)"
-                hidden
-              />
-            </label>
-            <button class="action-btn action-btn--danger" (click)="clearPolar()">
-              Remove Polar
-            </button>
-          </div>
         </div>
       </div>
     }
-  }
+    @if (!polar) {
+      <div class="mfd-empty">
+        <h2>{{ 'Import a polar to see your targets' | translate }}</h2>
+        <p class="mfd-note">
+          {{ "A polar is the boat's speed table, as CSV or .pol: the first row has wind speeds in knots and the first column wind angles. It gives the target speed, the best angles and the polar diagram, and weather routing uses it too." | translate }}
+        </p>
+      </div>
+    }
+  </div>
 </div>

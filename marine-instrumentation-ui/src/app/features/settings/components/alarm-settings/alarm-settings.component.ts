@@ -8,14 +8,15 @@ import {
   AlarmSettingsService,
 } from '../../../../state/alarms/alarm-settings.service';
 import { AppToggleComponent } from '../../../../shared/components/app-toggle/app-toggle.component';
+import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 
 @Component({
   selector: 'app-alarm-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppToggleComponent],
+  imports: [CommonModule, FormsModule, AppToggleComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './alarm-settings.component.html',
-  styleUrl: './alarm-settings.component.scss',
+  styleUrl: '../../settings-panel.scss',
 })
 export class AlarmSettingsComponent {
   readonly alarmSettings = inject(AlarmSettingsService);

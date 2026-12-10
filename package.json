@@ -34,7 +34,7 @@
     "lint:workspaces": "npm run lint --workspaces",
     "lint:scripts": "node --check scripts/run-tests.mjs && node --check scripts/sensor-launcher.mjs && node --check scripts/pico2-control.mjs && node --check scripts/init-cross-platform.mjs && node --check scripts/migrate-to-raspberry-cross-platform.mjs && node --check scripts/status.mjs && node --check scripts/start-bench.mjs",
     "lint": "npm run lint:workspaces && npm run lint:scripts && npm run test:guardrails",
-    "test:guardrails": "node --test scripts/guardrails.test.mjs scripts/serve-ui.test.mjs && node scripts/check-color-literals.mjs && node scripts/check-docs-commands.mjs",
+    "test:guardrails": "node --test scripts/guardrails.test.mjs scripts/serve-ui.test.mjs && node scripts/check-color-literals.mjs && node scripts/check-i18n.mjs && node scripts/check-docs-commands.mjs",
     "format": "npm run format --workspaces --if-present",
     "start:signalk": "cd signalk-runtime && docker compose up -d",
     "stop:signalk": "cd signalk-runtime && docker compose down",

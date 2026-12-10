@@ -39,7 +39,7 @@
           variant="ghost"
           size="sm"
           (action)="close.emit()"
-          aria-label="Close details"
+          [attr.aria-label]="'Close details' | translate"
           icon="x"
         >
         </app-button>
@@ -50,56 +50,53 @@
         <div class="alert-box">
           <app-icon name="alert-triangle" [size]="24" class="alert-icon"></app-icon>
           <div class="alert-info">
-            <strong>COLLISION WARNING</strong>
-            <span
-              >CPA {{ target.cpa | distance }} in
-              {{ target.tcpa || 0 | number: '1.0-0' }} min</span
-            >
+            <strong>{{ 'Collision risk' | translate }}</strong>
+            <span>{{ 'CPA {cpa}, time to CPA {tcpa}' | translate: { cpa: (target.cpa | distance), tcpa: tcpa(target.tcpa) } }}</span>
           </div>
         </div>
       }
       @if (isVesselTarget()) {
         <section class="details-section">
-          <h3>Voyage</h3>
+          <h3>{{ 'Voyage' | translate }}</h3>
           <div class="grid-2">
             <div class="field">
-              <label>Status</label>
-              <span class="value">{{ getStatusLabel() }}</span>
+              <label>{{ 'Status' | translate }}</label>
+              <span class="value">{{ getStatusLabel() | translate }}</span>
             </div>
             <div class="field">
-              <label>Destination</label>
+              <label>{{ 'Destination' | translate }}</label>
               <span class="value">{{ target.destination || '--' }}</span>
             </div>
           </div>
         </section>
       } @else {
         <section class="details-section details-section--object">
-          <h3>AIS Object</h3>
+          <h3>{{ 'AIS object' | translate }}</h3>
           <div class="grid-2">
             <div class="field">
-              <label>Category</label>
-              <span class="value">{{ getTargetKindLabel() }}</span>
+              <label>{{ 'Category' | translate }}</label>
+              <span class="value">{{ getTargetKindLabel() | translate }}</span>
             </div>
             <div class="field">
-              <label>Broadcast</label>
-              <span class="value">{{ getStatusLabel() }}</span>
+              <label>{{ 'Broadcast' | translate }}</label>
+              <span class="value">{{ getStatusLabel() | translate }}</span>
             </div>
             <div class="field full-width">
-              <label>Role</label>
-              <span class="value">{{ getNonVesselRole() }}</span>
+              <label>{{ 'Role' | translate }}</label>
+              <span class="value">{{ getNonVesselRole() | translate }}</span>
             </div>
           </div>
         </section>
       }
       <section class="details-section">
-        <h3>Track &amp; Prediction</h3>
+        <h3>{{ 'Track and prediction' | translate }}</h3>
         <div class="grid-2">
           <div class="field">
-            <label>Track Points</label>
+            <label>{{ 'Track points' | translate }}</label>
             <span class="value">{{ trackPointsCount }}</span>
           </div>
           <div class="field">
-            <label>Track Span</label>
+            <label>{{ 'Track span' | translate }}</label>
             <span class="value">{{
               trackHistoryMinutes !== null
                 ? (trackHistoryMinutes | number: '1.0-0') + ' min'
@@ -107,22 +104,22 @@
             }}</span>
           </div>
           <div class="field">
-            <label>Prediction</label>
+            <label>{{ 'Prediction' | translate }}</label>
             <span class="value">{{ hasPrediction ? '6 min' : '--' }}</span>
           </div>
           <div class="field">
-            <label>Predicted Run</label>
+            <label>{{ 'Predicted run' | translate }}</label>
             <span class="value">{{
               predictionDistanceNm !== null
-                ? (predictionDistanceNm | number: '1.2-2') + ' NM'
+                ? (predictionDistanceNm | number: '1.2-2') + ' nm'
                 : '--'
             }}</span>
           </div>
           <div class="field full-width">
-            <label>Predicted COG</label>
+            <label>{{ 'Predicted course' | translate }}</label>
             <span class="value">{{
               predictionBearingDeg !== null
-                ? (predictionBearingDeg | number: '1.0-0') + ' deg'
+                ? (predictionBearingDeg | number: '1.0-0') + '°'
                 : '--'
             }}</span>
           </div>
@@ -130,13 +127,13 @@
         <p class="hint">
           {{
             isVesselTarget()
-              ? 'Projection shown on chart as dashed amber line when target is moving.'
-              : 'Fixed AIS objects do not participate in vessel collision prediction.'
+              ? ('Projection shown on chart as dashed amber line when target is moving.' | translate)
+              : ('Fixed AIS objects do not participate in vessel collision prediction.' | translate)
           }}
         </p>
       </section>
       <section class="details-section">
-        <h3>Navigation</h3>
+        <h3>{{ 'Navigation' | translate }}</h3>
         <div class="grid-2">
           <div class="field">
             <label>SOG</label>
@@ -144,13 +141,13 @@
           </div>
           <div class="field">
             <label>COG</label>
-            <span class="value">{{ (target.cog || 0) * 57.2958 | number: '1.0-0' }} deg</span>
+            <span class="value">{{ target.cog !== undefined ? (target.cog * 57.2958 | number: '1.0-0') + '°' : '--' }}</span>
           </div>
           <div class="field">
-            <label>Heading</label>
+            <label>{{ 'Heading' | translate }}</label>
             <span class="value">{{
               target.heading !== undefined
-                ? (target.heading * 57.2958 | number: '1.0-0') + ' deg'
+                ? (target.heading * 57.2958 | number: '1.0-0') + '°'
                 : '--'
             }}</span>
           </div>
@@ -162,18 +159,18 @@
           </div>
         </div>
         <div class="field full-width">
-          <label>Position</label>
+          <label>{{ 'Position' | translate }}</label>
           <span class="value monospace"
             >{{ target.latitude | latFormat }} {{ target.longitude | lonFormat }}</span
           >
         </div>
       </section>
       <section class="details-section">
-        <h3>{{ isVesselTarget() ? 'Vessel Details' : 'Object Details' }}</h3>
+        <h3>{{ isVesselTarget() ? ('Vessel' | translate) : ('Object' | translate) }}</h3>
         <div class="grid-2">
           @if (isVesselTarget()) {
             <div class="field">
-              <label>Callsign</label>
+              <label>{{ 'Callsign' | translate }}</label>
               <span class="value">{{ target.callsign || '--' }}</span>
             </div>
           }
@@ -184,12 +181,12 @@
             </div>
           }
           <div class="field">
-            <label>Type</label>
-            <span class="value">{{ getVesselTypeDisplay(enrichment) }}</span>
+            <label>{{ 'Type' | translate }}</label>
+            <span class="value">{{ getVesselTypeDisplay(enrichment) | translate }}</span>
           </div>
           @if (isVesselTarget()) {
             <div class="field">
-              <label>Dimensions</label>
+              <label>{{ 'Dimensions' | translate }}</label>
               <span class="value">{{ getDimensionsDisplay(enrichment) }}</span>
             </div>
           }
@@ -201,13 +198,13 @@
           }
           @if (isVesselTarget() && !enrichment.info?.yearBuilt) {
             <div class="field">
-              <label>Draft</label>
+              <label>{{ 'Draft' | translate }}</label>
               <span class="value">{{ target.draft ? target.draft + 'm' : '--' }}</span>
             </div>
           }
           @if (!isVesselTarget()) {
             <div class="field">
-              <label>Class</label>
+              <label>{{ 'Class' | translate }}</label>
               <span class="value">{{ target.class || '--' }}</span>
             </div>
           }
@@ -242,7 +239,7 @@
                       <span class="port-country">{{ port.country }}</span>
                     }
                     @if (port.arrivedAt) {
-                      <span class="port-date">{{ port.arrivedAt | date: 'dd MMM' }}</span>
+                      <span class="port-date">{{ port.arrivedAt | date: 'dd MMM' : undefined : ('locale' | translate) }}</span>
                     }
                   </div>
                 }
@@ -258,14 +255,14 @@
         }
       </section>
       <div class="details-footer">
-        <span class="last-seen">Last seen: {{ target.lastUpdated | timeAgo }}</span>
+        <span class="last-seen">{{ 'Last seen: {time}' | translate: { time: (target.lastUpdated | timeAgo) } }}</span>
         <a
           [href]="getExternalVesselUrl()"
           target="_blank"
           rel="noopener noreferrer"
           class="external-link"
         >
-          {{ 'ais.view_external' | translate }} ↗
+          {{ 'ais.view_external' | translate }}
         </a>
       </div>
     </div>
