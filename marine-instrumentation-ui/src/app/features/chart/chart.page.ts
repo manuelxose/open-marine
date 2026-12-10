@@ -137,10 +137,12 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   private readonly chartSettings = inject(ChartSettingsService);
   private readonly environment = inject(APP_ENVIRONMENT);
   private readonly environmentApi = inject(EnvironmentApiService);
-  // GRIB wind brings its own speed cells; OpenWeatherMap tiles are always "now" and would contradict them.
-  private readonly gribWindSignal = toSignal(
-    this.environmentApi.layers$.pipe(map((layers) => layers.some((layer) => layer.id === 'wind' && layer.provider === 'GRIB'))),
-    { initialValue: false },
+  // Weather tiles need an OpenWeatherMap key, and are always "now": GRIB wind brings its own speed cells.
+  private readonly tileLayersSignal = toSignal(
+    this.environmentApi.layers$.pipe(
+      map((layers) => new Set(layers.filter((layer) => layer.provider !== 'GRIB' && !!layer.tileUrl).map((layer) => layer.id as string))),
+    ),
+    { initialValue: new Set<string>() },
   );
   private readonly fullscreenService = inject(ChartFullscreenService);
   private readonly anchorWatchService = inject(AnchorWatchService);
@@ -967,8 +969,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
       waves: 'waves',
     };
     const layer = layerId[providerId];
-    if (layer === 'wind' && this.gribWindSignal()) return null;
-    return layer
+    return layer && this.tileLayersSignal().has(layer)
       ? `${base}/environment/${layer}/${encodeURIComponent(this.environmentTimeSignal())}/{z}/{x}/{y}.png`
       : null;
   }
@@ -1017,6 +1018,11 @@ export class ChartPage implements AfterViewInit, OnDestroy {
       // A forecast time only changes the field when an imported GRIB covers it.
       if (this.environmentTimeSignal() !== 'latest') params.set('time', this.environmentTimeSignal());
       return `${base}/weather/wind-field.geojson?${params.toString()}`;
+    }
+    if (['airTemperature', 'precipitation', 'clouds', 'pressure'].includes(layerId)) {
+      // With an OpenWeatherMap key the layer is drawn from its tiles; without one, from Open-Meteo value cells.
+      if (this.tileLayersSignal().has(layerId)) return null;
+      return `${base}/weather/atmosphere/${layerId}.geojson?${new URLSearchParams({ bbox: this.weatherBoundsSignal().join(',') }).toString()}`;
     }
     if (layerId === 'waves' || layerId === 'seaTemperature') {
       const selectedTime = this.environmentTimeSignal();

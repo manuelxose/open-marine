@@ -44,8 +44,21 @@ export interface EngineProviderDiagnostic {
   lastError?: string;
 }
 
+/** How the last request to one weather or sea feed of the engine ended. */
+export interface EngineSourceHealth {
+  id: string;
+  requests: number;
+  lastSuccessAt?: string;
+  lastErrorAt?: string;
+  lastError?: string;
+}
+
 export interface EngineDiagnostics {
   status: string;
+  /** Absent on engines older than the diagnostics view. */
+  checkedAt?: string;
+  uptimeSeconds?: number;
+  sources?: EngineSourceHealth[];
   weatherConfigured: boolean;
   environmentSync: {
     enabled: boolean;

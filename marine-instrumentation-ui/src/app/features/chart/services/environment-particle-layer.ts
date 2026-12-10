@@ -45,7 +45,11 @@ interface VectorSample {
 interface Particle {
   longitude: number;
   latitude: number;
+  /** Seconds alive. */
   age: number;
+  /** Seconds since the last trail point was fixed. */
+  sinceTrail: number;
+  /** Mercator coordinates, oldest first; the last one follows the particle. */
   trail: Position[];
 }
 
@@ -72,11 +76,14 @@ interface MarineMaskGrid {
 const VERTEX_SHADER = `
   precision highp float;
   uniform mat4 u_matrix;
+  uniform vec4 u_origin;
+  uniform vec2 u_offset;
   attribute vec2 a_position;
   attribute float a_alpha;
   varying float v_alpha;
   void main() {
-    gl_Position = u_matrix * vec4(a_position, 0.0, 1.0);
+    gl_Position = u_origin + u_matrix * vec4(a_position, 0.0, 0.0);
+    gl_Position.xy += u_offset * gl_Position.w;
     v_alpha = a_alpha;
   }
 `;
@@ -112,6 +119,23 @@ export const particleTargetFor = (
     );
 
 /**
+ * Screen speed of a particle, in pixels per second. Particles move in screen space so the flow reads
+ * at every zoom (moved in metres, a 0.1 m/s current covers a hundredth of a pixel per second at harbour
+ * scale). The square root keeps a weak flow visible next to a strong one; the order is preserved.
+ */
+export const particlePixelSpeed = (kind: ParticleKind, metersPerSecond: number): number =>
+  (kind === 'wind' ? 14 : 60) * Math.sqrt(Math.max(0, metersPerSecond));
+
+const EARTH_CIRCUMFERENCE_M = 40_075_016.686;
+const TRAIL_STEP_SECONDS = 0.06;
+const SHADOW_OFFSETS_PX: ReadonlyArray<readonly [number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+const mercator = (longitude: number, latitude: number): Position => {
+  const coordinate = maplibregl.MercatorCoordinate.fromLngLat([longitude, latitude]);
+  return [coordinate.x, coordinate.y];
+};
+
+/**
  * CPU-advection/WebGL-render custom layer.
  *
  * The physical field remains the provider grid. IDW is only the mathematical
@@ -126,6 +150,8 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
   private alphaBuffer: WebGLBuffer | null = null;
   private matrixLocation: WebGLUniformLocation | null = null;
   private colorLocation: WebGLUniformLocation | null = null;
+  private offsetLocation: WebGLUniformLocation | null = null;
+  private originLocation: WebGLUniformLocation | null = null;
   private positionLocation = -1;
   private alphaLocation = -1;
   private field: ParticleField | null = null;
@@ -155,6 +181,8 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
     this.alphaBuffer = gl.createBuffer();
     this.matrixLocation = gl.getUniformLocation(this.program, 'u_matrix');
     this.colorLocation = gl.getUniformLocation(this.program, 'u_color');
+    this.offsetLocation = gl.getUniformLocation(this.program, 'u_offset');
+    this.originLocation = gl.getUniformLocation(this.program, 'u_origin');
     this.positionLocation = gl.getAttribLocation(this.program, 'a_position');
     this.alphaLocation = gl.getAttribLocation(this.program, 'a_alpha');
     void this.load();
@@ -214,17 +242,30 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
     this.previousFrame = now;
     this.ensureParticleCount();
     this.advect(elapsedSeconds);
-    const { positions, alpha } = this.vertices();
+    const mapCenter = this.map.getCenter();
+    const center = mercator(mapCenter.lng, mapCenter.lat);
+    const { positions, alpha } = this.vertices(center);
     if (positions.length === 0) return;
 
+    // mainMatrix is the one that takes Mercator [0..1] coordinates; modelViewProjectionMatrix expects
+    // world units and sends every trail off screen.
+    const matrix = options.defaultProjectionData.mainMatrix;
     gl.useProgram(this.program);
-    gl.uniformMatrix4fv(this.matrixLocation, false, options.modelViewProjectionMatrix);
+    gl.uniformMatrix4fv(this.matrixLocation, false, matrix);
+    // Vertices travel relative to the map centre, projected here in double precision: as absolute
+    // float32 Mercator they jitter by several pixels at harbour zooms.
+    gl.uniform4f(
+      this.originLocation,
+      matrix[0]! * center[0] + matrix[4]! * center[1] + matrix[12]!,
+      matrix[1]! * center[0] + matrix[5]! * center[1] + matrix[13]!,
+      matrix[2]! * center[0] + matrix[6]! * center[1] + matrix[14]!,
+      matrix[3]! * center[0] + matrix[7]! * center[1] + matrix[15]!,
+    );
     // WebGL literals mirror the Glass Bridge palette; wind and current also
     // differ by trail cadence/width so colour is not the only distinction.
     const color = this.kind === 'wind'
       ? new Float32Array([0.22, 0.74, 0.97, this.opacity])
       : new Float32Array([0.18, 0.92, 0.72, this.opacity]);
-    gl.uniform4fv(this.colorLocation, color);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.positionBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, positions, gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(this.positionLocation);
@@ -233,6 +274,14 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
     gl.bufferData(gl.ARRAY_BUFFER, alpha, gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(this.alphaLocation);
     gl.vertexAttribPointer(this.alphaLocation, 1, gl.FLOAT, false, 0, 0);
+    // A dark one-pixel halo first: the light trails alone disappear on a day chart's pale water.
+    gl.uniform4fv(this.colorLocation, new Float32Array([0.02, 0.07, 0.12, this.opacity * 0.55])); // --gb-bg-canvas
+    for (const [x, y] of SHADOW_OFFSETS_PX) {
+      gl.uniform2f(this.offsetLocation, x * 2 / gl.drawingBufferWidth, y * 2 / gl.drawingBufferHeight);
+      gl.drawArrays(gl.LINES, 0, positions.length / 2);
+    }
+    gl.uniform4fv(this.colorLocation, color);
+    gl.uniform2f(this.offsetLocation, 0, 0);
     gl.drawArrays(gl.LINES, 0, positions.length / 2);
     this.renderCostTotalMs += performance.now() - renderStartedAt;
     this.map.triggerRepaint();
@@ -288,9 +337,10 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
   }
 
   private advect(elapsedSeconds: number): void {
-    if (!this.field) return;
-    const visualSpeedScale = this.kind === 'wind' ? 28 : 70;
-    const maxAge = this.kind === 'wind' ? 95 : 125;
+    if (!this.field || !this.map) return;
+    const maxAge = this.kind === 'wind' ? 3 : 4;
+    const trailLimit = this.kind === 'wind' ? 9 : 7;
+    const metersPerPixelAtEquator = EARTH_CIRCUMFERENCE_M / (512 * 2 ** this.map.getZoom());
     for (let index = 0; index < this.particles.length; index++) {
       const particle = this.particles[index]!;
       const vector = interpolateField(this.field, particle.longitude, particle.latitude);
@@ -298,32 +348,46 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
         this.particles[index] = this.spawn();
         continue;
       }
-      const latitudeRadians = particle.latitude * Math.PI / 180;
-      const nextLongitude = particle.longitude
-        + vector.u * elapsedSeconds * visualSpeedScale / (111_320 * Math.max(0.2, Math.cos(latitudeRadians)));
-      const nextLatitude = particle.latitude + vector.v * elapsedSeconds * visualSpeedScale / 111_320;
+      const cosLatitude = Math.max(0.2, Math.cos(particle.latitude * Math.PI / 180));
+      const speed = Math.hypot(vector.u, vector.v);
+      // Metres on the ground that the particle's screen step spans at this zoom, per m/s of flow.
+      const metersPerUnit = speed > 0
+        ? particlePixelSpeed(this.kind, speed) * metersPerPixelAtEquator * cosLatitude * elapsedSeconds / speed
+        : 0;
+      const nextLongitude = particle.longitude + vector.u * metersPerUnit / (111_320 * cosLatitude);
+      const nextLatitude = particle.latitude + vector.v * metersPerUnit / 111_320;
       if (!insideBounds(nextLongitude, nextLatitude, this.field.bounds) || !this.isMarine(nextLongitude, nextLatitude)) {
         this.particles[index] = this.spawn();
         continue;
       }
       particle.longitude = nextLongitude;
       particle.latitude = nextLatitude;
-      particle.age += 1;
-      particle.trail.push([nextLongitude, nextLatitude]);
-      const trailLimit = this.kind === 'wind' ? 7 : 5;
-      if (particle.trail.length > trailLimit) particle.trail.shift();
+      particle.age += elapsedSeconds;
+      particle.sinceTrail += elapsedSeconds;
+      const head = mercator(nextLongitude, nextLatitude);
+      // Trail points are fixed by time, not by frame, so the trail is as long at 12 fps as at 60.
+      if (particle.trail.length < 2 || particle.sinceTrail >= TRAIL_STEP_SECONDS) {
+        particle.trail.push(head);
+        particle.sinceTrail = 0;
+        if (particle.trail.length > trailLimit) particle.trail.shift();
+      } else {
+        particle.trail[particle.trail.length - 1] = head;
+      }
     }
   }
 
-  private vertices(): { positions: Float32Array; alpha: Float32Array } {
+  private vertices(center: Position): { positions: Float32Array; alpha: Float32Array } {
     const positions: number[] = [];
     const alpha: number[] = [];
     for (const particle of this.particles) {
       for (let index = 1; index < particle.trail.length; index++) {
-        const previous = maplibregl.MercatorCoordinate.fromLngLat(particle.trail[index - 1]!);
-        const current = maplibregl.MercatorCoordinate.fromLngLat(particle.trail[index]!);
+        const previous = particle.trail[index - 1]!;
+        const current = particle.trail[index]!;
         const opacity = index / particle.trail.length;
-        positions.push(previous.x, previous.y, current.x, current.y);
+        positions.push(
+          previous[0] - center[0], previous[1] - center[1],
+          current[0] - center[0], current[1] - center[1],
+        );
         alpha.push(opacity * 0.35, opacity);
       }
     }
@@ -338,7 +402,8 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
       if (this.isMarine(longitude, latitude)
         && this.field
         && interpolateField(this.field, longitude, latitude)) {
-        return { longitude, latitude, age: Math.floor(Math.random() * 80), trail: [[longitude, latitude]] };
+        // A random head start, so the particles of a fresh field do not all expire together.
+        return { longitude, latitude, age: Math.random() * 2.5, sinceTrail: 0, trail: [mercator(longitude, latitude)] };
       }
     }
     const eligibleSamples = this.field?.samples.filter((candidate) =>
@@ -346,7 +411,7 @@ export class EnvironmentParticleLayer implements CustomLayerInterface {
     const sample = eligibleSamples[Math.floor(Math.random() * (eligibleSamples.length || 1))];
     const longitude = sample?.longitude ?? bounds[0];
     const latitude = sample?.latitude ?? bounds[1];
-    return { longitude, latitude, age: 0, trail: [[longitude, latitude]] };
+    return { longitude, latitude, age: 0, sinceTrail: 0, trail: [mercator(longitude, latitude)] };
   }
 
   private isMarine(longitude: number, latitude: number): boolean {

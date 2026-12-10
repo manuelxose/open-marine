@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   EventEmitter,
   HostListener,
@@ -39,6 +40,7 @@ import { TranslatePipe } from '../../../../shared/pipes/translate.pipe';
 import { LanguageService } from '../../../../core/services/language.service';
 
 /** Registry ids of NOAA cells: `us5lgbcf` (imported) or `noaa-us5lgbcf` (downloaded). */
+const DIAGNOSTICS_REFRESH_MS = 15_000;
 const NOAA_CELL = /^(?:noaa-)?(us\d[a-z0-9]{5})$/i;
 /** The other downloaded charts keep the catalogue id, which starts with its source. */
 const DOWNLOADED_CHART = /^([a-z]+-ienc|noaa-ncds)-./;
@@ -102,6 +104,14 @@ export class ChartManagerComponent implements OnChanges {
   readonly diagnosticsLoading = signal(false);
   readonly diagnosticsError = signal<string | null>(null);
   readonly copernicusSyncing = signal(false);
+  /** What the report button did last: copied, or saved as a file where there is no clipboard. */
+  readonly reportDone = signal<'Report copied' | 'Report saved as a file' | null>(null);
+  /** Feeds behind Weather & sea, by the id the engine reports them under. */
+  readonly feedLabels: Record<string, string> = {
+    weather: 'Wind and forecast (Open-Meteo)',
+    marine: 'Waves, currents and sea temperature',
+    tides: 'Tide predictions (IHM / NOAA)',
+  };
   readonly storage = signal<EngineStorageStatus | null>(null);
   readonly storageCleaning = signal(false);
   readonly storageError = signal<string | null>(null);
@@ -129,6 +139,14 @@ export class ChartManagerComponent implements OnChanges {
   importError: string | null = null;
   importNotice: string | null = null;
   selectedFiles: Partial<Record<ChartImportKind, File>> = {};
+
+  constructor() {
+    // Diagnostics are a live view: refresh them while the tab is on screen.
+    const timer = setInterval(() => {
+      if (this.open && this.section() === 'diagnostics' && !document.hidden) this.loadDiagnostics(true);
+    }, DIAGNOSTICS_REFRESH_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['open']?.currentValue === true || changes['startSection']) {
@@ -158,13 +176,18 @@ export class ChartManagerComponent implements OnChanges {
     }
   }
 
-  loadDiagnostics(): void {
+  /** `background`: the periodic refresh, which leaves the messages on screen alone until it has an answer. */
+  loadDiagnostics(background = false): void {
     if (!this.vm?.chartEngineOnline || this.diagnosticsLoading()) return;
     this.diagnosticsLoading.set(true);
-    this.diagnosticsError.set(null);
+    if (!background) {
+      this.diagnosticsError.set(null);
+      this.reportDone.set(null);
+    }
     this.chartEngineApi.diagnostics().subscribe({
       next: (diagnostics) => {
         this.diagnostics.set(diagnostics);
+        this.diagnosticsError.set(null);
         this.diagnosticsLoading.set(false);
       },
       error: () => {
@@ -226,6 +249,45 @@ export class ChartManagerComponent implements OnChanges {
 
   providers(diagnostics: EngineDiagnostics) {
     return [...diagnostics.xyzProviders, ...diagnostics.wmsProviders];
+  }
+
+  /** Header refresh: the catalogue, and the diagnostics when they are on screen. */
+  refresh(): void {
+    this.refreshCatalog.emit();
+    if (this.section() === 'diagnostics') this.loadDiagnostics();
+  }
+
+  /** A feed or provider fails when its most recent attempt did. */
+  feedState(feed: { lastSuccessAt?: string; lastErrorAt?: string }): 'available' | 'degraded' | 'not used yet' {
+    if (!feed.lastSuccessAt && !feed.lastErrorAt) return 'not used yet';
+    return feed.lastErrorAt && (!feed.lastSuccessAt || feed.lastErrorAt > feed.lastSuccessAt) ? 'degraded' : 'available';
+  }
+
+  formatUptime(seconds: number): string {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
+  }
+
+  /** Everything on this tab as text, to paste into a support request. */
+  copyReport(): void {
+    const report = JSON.stringify(
+      { diagnostics: this.diagnostics(), storage: this.storage(), mapErrors: this.vm?.mapErrors ?? [] },
+      null,
+      2,
+    );
+    void (navigator.clipboard?.writeText(report) ?? Promise.reject(new Error('No clipboard'))).then(
+      () => this.reportDone.set('Report copied'),
+      () => {
+        // No clipboard over plain http (the boat's own network) or without permission: hand it over as a file.
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([report], { type: 'application/json' }));
+        link.download = `chart-diagnostics-${new Date().toISOString().slice(0, 10)}.json`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+        this.reportDone.set('Report saved as a file');
+      },
+    );
   }
 
   copernicusState(diagnostics: EngineDiagnostics): string {

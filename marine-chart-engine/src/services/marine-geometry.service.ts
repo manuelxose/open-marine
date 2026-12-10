@@ -6,6 +6,7 @@ import { feature as topojsonFeature } from 'topojson-client';
 import type { Topology } from 'topojson-specification';
 import type { ChartRegistryService } from './chart-registry.service.js';
 import { parseAreaPolygon, pointInArea, type AreaPolygon } from './geojson-area-filter.js';
+import type { ElevationGrid } from '../routing/bathymetry.js';
 
 export type MarineGeometryBounds = [west: number, south: number, east: number, north: number];
 type Position = [number, number];
@@ -66,14 +67,84 @@ export interface ClippedMarineCell {
   waterFraction: number;
 }
 
+/** 0.25° tile around the bounds: the area `BathymetryService.grid` fetches and caches. */
+const coastTile = (bounds: MarineGeometryBounds): string =>
+  bounds.map((value, index) => (index < 2 ? Math.floor(value * 4) / 4 : Math.ceil(value * 4) / 4)).join(',');
+
+const COAST_WAIT_MS = 12_000;
+const COAST_MAX_CELLS = 400;
+
+/**
+ * Water cells (elevation below zero) of a grid as polygons: runs of each row, extended down while
+ * the same run repeats, then merged.
+ */
+export const waterPolygons = (grid: ElevationGrid): MultiPolygon => {
+  const rectangles: MultiPolygon = [];
+  const open = new Map<string, number>(); // "firstCol:lastCol" -> first row
+  for (let row = 0; row <= grid.rows; row += 1) {
+    const runs = new Set<string>();
+    for (let col = 0, start = -1; row < grid.rows && col <= grid.cols; col += 1) {
+      const water = col < grid.cols && grid.values[row * grid.cols + col]! < 0;
+      if (water && start < 0) start = col;
+      if (!water && start >= 0) {
+        runs.add(`${start}:${col - 1}`);
+        start = -1;
+      }
+    }
+    for (const [run, firstRow] of open) {
+      if (runs.has(run)) continue;
+      open.delete(run);
+      const [firstCol, lastCol] = run.split(':').map(Number) as [number, number];
+      const west = grid.west + (firstCol - 0.5) * grid.cell;
+      const east = grid.west + (lastCol + 0.5) * grid.cell;
+      const north = grid.north - (firstRow - 0.5) * grid.cell;
+      const south = grid.north - (row - 0.5) * grid.cell;
+      rectangles.push([[[west, south], [east, south], [east, north], [west, north], [west, south]]]);
+    }
+    for (const run of runs) if (!open.has(run)) open.set(run, row);
+  }
+  return rectangles.length > 0
+    ? polygonClipping.union(rectangles[0]!, ...rectangles.slice(1)) as MultiPolygon
+    : [];
+};
+
 export class MarineGeometryService {
   private readonly maskCache = new Map<string, MarineMaskResult>();
   private globalLand: MultiPolygon | null = null;
+  /** Water by coast tile, from the elevation grids; a tile with no grid yet is absent. */
+  private readonly coastWater = new Map<string, MultiPolygon>();
+  private readonly coastLoading = new Map<string, Promise<void>>();
 
   constructor(
     private readonly registry: ChartRegistryService,
     private readonly fallbackMaskPath: string,
+    private readonly bathymetry?: { grid(bbox: MarineGeometryBounds, maxCells?: number): Promise<{ grid: ElevationGrid } | null> },
   ) {}
+
+  /**
+   * Loads the coast of the area from the elevation grid (EMODnet ~115 m in Europe, ETOPO elsewhere) so
+   * the fallback mask follows the real shore instead of a 1:50M world outline. Call before `marineMask`,
+   * which stays synchronous. Waits a bounded time: a slow source delays one answer, never blocks it.
+   */
+  async prepareCoast(bounds: MarineGeometryBounds): Promise<void> {
+    if (!this.bathymetry || !bounds.every(Number.isFinite) || bounds[0] >= bounds[2] || bounds[1] >= bounds[3]) return;
+    const tile = coastTile(bounds);
+    if (this.coastWater.has(tile)) return;
+    let loading = this.coastLoading.get(tile);
+    if (!loading) {
+      loading = this.bathymetry.grid(bounds, COAST_MAX_CELLS)
+        .then((result) => {
+          if (!result) return;
+          if (this.coastWater.size >= 16) this.coastWater.delete(this.coastWater.keys().next().value ?? '');
+          this.coastWater.set(tile, waterPolygons(result.grid));
+          this.maskCache.clear(); // masks built from the world outline are now outdated
+        })
+        .catch(() => undefined)
+        .finally(() => { this.coastLoading.delete(tile); });
+      this.coastLoading.set(tile, loading);
+    }
+    await Promise.race([loading, new Promise<void>((resolve) => { setTimeout(resolve, COAST_WAIT_MS).unref(); })]);
+  }
 
   marineMask(
     bounds: MarineGeometryBounds,
@@ -394,8 +465,10 @@ export class MarineGeometryService {
     area: AreaPolygon | null,
   ): { coordinates: MultiPolygon; source: 'official-coast' | 'global-fallback' } {
     const localCoordinates = intersectMask(this.readFallbackMask(), bounds, area);
-    return localCoordinates.length > 0
-      ? { coordinates: localCoordinates, source: 'official-coast' }
+    if (localCoordinates.length > 0) return { coordinates: localCoordinates, source: 'official-coast' };
+    const coast = this.coastWater.get(coastTile(bounds));
+    return coast
+      ? { coordinates: intersectMask(coast, bounds, area), source: 'official-coast' }
       : { coordinates: this.globalWaterMask(bounds, area), source: 'global-fallback' };
   }
 

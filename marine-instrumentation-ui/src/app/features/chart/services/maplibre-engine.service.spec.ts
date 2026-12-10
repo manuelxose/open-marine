@@ -111,6 +111,19 @@ describe('MapLibre style generation guards', () => {
     expect(map.layers.has('weather-wind-layer')).toBe(true);
   });
 
+  it('rebuilds the style on a base-map change, because a diffed style never fires style.load', () => {
+    const map = fakeMap();
+    const calls: unknown[][] = [];
+    (map as unknown as { setStyle(...args: unknown[]): void }).setStyle = (...args) => { calls.push(args); };
+    const engine = createEngine(map) as unknown as MapLibreEngineService;
+
+    engine.setBaseSource(
+      { id: 'osm', style: { version: 8, sources: {}, layers: [] } } as unknown as Parameters<MapLibreEngineService['setBaseSource']>[0],
+    );
+
+    expect(calls[0]?.[1]).toEqual({ diff: false });
+  });
+
   it('invalidates twenty consecutive style changes without retaining overlay frames', () => {
     const map = fakeMap();
     const engine = createEngine(map);

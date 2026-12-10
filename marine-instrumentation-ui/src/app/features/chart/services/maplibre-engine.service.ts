@@ -583,7 +583,8 @@ export class MapLibreEngineService {
       return;
     }
     this.beginStyleChange();
-    this.map.setStyle(withGlyphs(chartSourceConfig.style));
+    // A diffed style never fires style.load, so the overlays would never be rebuilt.
+    this.map.setStyle(withGlyphs(chartSourceConfig.style), { diff: false });
   }
 
   flyTo(center: [number, number], zoom?: number): void {

@@ -33,6 +33,14 @@ const numericProperty = (
   return null;
 };
 
+/** Atmospheric cell layers, by the `layer` property the chart engine puts on each cell. */
+const ATMOSPHERE: Record<string, { title: string; unit: string; digits: number }> = {
+  airTemperature: { title: 'Air temperature', unit: '°C', digits: 1 },
+  precipitation: { title: 'Precipitation', unit: 'mm', digits: 1 },
+  clouds: { title: 'Cloud cover', unit: '%', digits: 0 },
+  pressure: { title: 'Pressure', unit: 'hPa', digits: 0 },
+};
+
 const isTruthyProperty = (value: unknown): boolean => value === true || value === 'true' || value === 1;
 
 const compassPoint = (degrees: number): string => {
@@ -147,13 +155,14 @@ export const environmentPopupDetails = (
     };
   }
 
-  const temperature = numericProperty(properties, 'value') ?? 0;
+  const value = numericProperty(properties, 'value') ?? 0;
+  const atmosphere = ATMOSPHERE[String(properties['layer'])];
   return {
-    title: t('Sea temperature'),
+    title: t(atmosphere?.title ?? 'Sea temperature'),
     icon: '°',
-    value: temperature.toFixed(1),
-    unit: '°C',
-    state: t('Surface'),
+    value: value.toFixed(atmosphere?.digits ?? 1),
+    unit: atmosphere?.unit ?? '°C',
+    state: t(atmosphere ? 'Current conditions' : 'Surface'),
     severity: 'normal',
     metrics: [],
     provenance,

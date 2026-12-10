@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { APP_ENVIRONMENT, buildEnvironment } from '../../../../core/config/app-environment.token';
 import type { ChartDownloadRequest } from '../../../../data-access/chart/chart-remote-catalog.service';
 import type { ChartControlsVm, ChartImportJobVm, ChartSourceOptionVm } from '../../types/chart-vm';
@@ -60,5 +60,48 @@ describe('ChartManagerComponent: a local chart whose file is missing', () => {
     const failed = setup(missing('us5lgbcf'), [{ ...job, status: 'failed', error: 'fetch failed' }]);
     expect(failed.button.disabled).toBe(false);
     expect(failed.row.textContent).toContain('fetch failed');
+  });
+});
+
+describe('ChartManagerComponent: diagnostics', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('refreshes by itself while the tab is on screen, and stops when it is left', () => {
+    vi.useFakeTimers();
+    const { manager } = setup(missing('rias-baixas'));
+    const http = TestBed.inject(HttpTestingController);
+    const pending = () => http.match((request) => request.url.endsWith('/health/diagnostics'));
+
+    manager.selectSection('diagnostics');
+    pending()[0]!.flush({ status: 'ok', xyzProviders: [], wmsProviders: [], environmentSync: { enabled: false } });
+    manager.reportDone.set('Report copied');
+    vi.advanceTimersByTime(15_000);
+    const refreshed = pending();
+    expect(refreshed.length).toBe(1);
+    // A background refresh does not wipe what the user just did.
+    expect(manager.reportDone()).toBe('Report copied');
+    refreshed[0]!.flush({ status: 'ok', xyzProviders: [], wmsProviders: [], environmentSync: { enabled: false } });
+
+    manager.selectSection('active');
+    vi.advanceTimersByTime(60_000);
+    expect(pending().length).toBe(0);
+  });
+
+  // Returns a promise instead of being `async`: an async test in this file breaks the test bundle
+  // (the component loses its `isJobActive` field) when it runs next to the chart-downloads spec.
+  it('saves the report as a file where the browser has no clipboard', () => {
+    const { manager } = setup(missing('rias-baixas'));
+    vi.stubGlobal('navigator', { ...navigator, clipboard: undefined });
+    URL.createObjectURL = vi.fn(() => 'blob:report');
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    manager.copyReport();
+
+    return Promise.resolve().then(() => Promise.resolve()).then(() => {
+      expect(click).toHaveBeenCalledTimes(1);
+      expect(manager.reportDone()).toBe('Report saved as a file');
+      vi.unstubAllGlobals();
+    });
   });
 });

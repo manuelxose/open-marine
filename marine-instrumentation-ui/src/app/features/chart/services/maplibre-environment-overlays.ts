@@ -6,7 +6,19 @@ import type { LanguageService } from '../../../core/services/language.service';
 import { orderEnvironmentLayers } from './maplibre-helpers';
 
 // MapLibre paint cannot read CSS tokens: one cool → warm ramp shared by the speed and height fills.
-const RAMP = { deep: '#0e7490', cool: '#38bdf8', mid: '#facc15', warm: '#f97316', hot: '#ef4444' } as const;
+const RAMP = { cold: '#1e3a8a', deep: '#0e7490', cool: '#38bdf8', mid: '#facc15', warm: '#f97316', hot: '#ef4444' } as const;
+// Value labels over the fills. Mirrors --gb-text-value and --gb-bg-canvas.
+const LABEL = { color: '#e0f2fe', halo: '#07111f' } as const;
+const SEA_TEMPERATURE_STOPS = [10, RAMP.cold, 14, RAMP.deep, 18, RAMP.cool, 21, RAMP.mid, 24, RAMP.hot];
+
+/** Value → colour stops and label format of the atmospheric cell layers (Open-Meteo, no key). */
+const VALUE_RAMPS: Record<string, { stops: Array<number | string>; unit: string; digits: number }> = {
+  airTemperature: { stops: [-5, RAMP.cold, 5, RAMP.deep, 14, RAMP.cool, 22, RAMP.mid, 30, RAMP.warm, 38, RAMP.hot], unit: '°', digits: 0 },
+  // Dry cells stay clear, so rain stands out instead of tinting the whole chart.
+  precipitation: { stops: [0, 'rgba(56, 189, 248, 0)', 0.2, RAMP.cool, 2, '#2563eb', 6, RAMP.mid, 15, RAMP.hot], unit: ' mm', digits: 1 },
+  clouds: { stops: [0, 'rgba(226, 232, 240, 0)', 40, '#cbd5e1', 100, '#64748b'], unit: '%', digits: 0 },
+  pressure: { stops: [980, '#7c3aed', 1000, RAMP.deep, 1013, RAMP.cool, 1025, RAMP.mid, 1040, RAMP.warm], unit: '', digits: 0 },
+};
 
 /** What the overlay manager needs from the engine that owns the map. */
 export interface EnvironmentOverlayHost {
@@ -137,6 +149,9 @@ export class MapLibreEnvironmentOverlays {
       const samplesLayerId = `${layerId}-samples`;
       if (map.getLayer(samplesLayerId)) {
         map.setPaintProperty(samplesLayerId, 'circle-opacity', opacity * 0.72);
+      }
+      if (VALUE_RAMPS[id] && map.getLayer(`${layerId}-values`)) {
+        map.setPaintProperty(`${layerId}-values`, 'text-opacity', opacity);
       }
     }
     for (const layer of this.activeParticleLayers.values()) {
@@ -472,8 +487,8 @@ export class MapLibreEnvironmentOverlays {
           },
           paint: {
             // Mirrors --gb-text-value and --gb-bg-canvas.
-            'text-color': '#e0f2fe',
-            'text-halo-color': '#07111f',
+            'text-color': LABEL.color,
+            'text-halo-color': LABEL.halo,
             'text-halo-width': 2,
             'text-opacity': this.weatherOpacity,
           },
@@ -547,46 +562,60 @@ export class MapLibreEnvironmentOverlays {
           paint: {
             'icon-opacity': this.weatherOpacity,
             // Mirrors --gb-text-value and --gb-bg-canvas.
-            'text-color': '#e0f2fe',
-            'text-halo-color': '#07111f',
+            'text-color': LABEL.color,
+            'text-halo-color': LABEL.halo,
             'text-halo-width': 2,
             'text-opacity': this.weatherOpacity,
           },
         });
       } else {
+        const ramp = VALUE_RAMPS[id];
         map.addLayer({
           id: layerId,
           type: 'fill',
           source: sourceId,
           filter: ['==', ['get', 'featureType'], 'cell'],
           paint: {
-            // Temperature is mapped by its value, not by point density.
+            // Mapped by value, not by point density. Sea temperature keeps its own ramp.
             'fill-color': [
               'interpolate', ['linear'], ['get', 'value'],
-              10, '#1e3a8a',
-              14, '#0e7490',
-              18, '#38bdf8',
-              21, '#facc15',
-              24, '#ef4444',
+              ...(ramp?.stops ?? SEA_TEMPERATURE_STOPS),
             ],
             'fill-opacity': this.weatherOpacity * 0.64,
             'fill-antialias': false,
           },
         });
+        if (ramp) {
+          map.addLayer({
+            id: valueLayerId,
+            type: 'symbol',
+            source: sourceId,
+            filter: ['==', ['get', 'featureType'], 'cell'],
+            layout: {
+              'text-field': [
+                'concat',
+                ['to-string', ['/', ['round', ['*', ['get', 'value'], 10 ** ramp.digits]], 10 ** ramp.digits]],
+                ['literal', ramp.unit],
+              ],
+              'text-size': ['interpolate', ['linear'], ['zoom'], 6, 10, 14, 13],
+              'text-padding': 14,
+            },
+            paint: {
+              // Mirrors --gb-text-value and --gb-bg-canvas.
+              'text-color': LABEL.color,
+              'text-halo-color': LABEL.halo,
+              'text-halo-width': 2,
+              'text-opacity': this.weatherOpacity,
+            },
+          });
+        }
         map.addLayer({
           id: `${layerId}-samples`,
           type: 'circle',
           source: sourceId,
           filter: ['==', ['get', 'featureType'], 'marineSample'],
           paint: {
-            'circle-color': [
-              'interpolate', ['linear'], ['get', 'value'],
-              10, '#1e3a8a',
-              14, '#0e7490',
-              18, '#38bdf8',
-              21, '#facc15',
-              24, '#ef4444',
-            ],
+            'circle-color': ['interpolate', ['linear'], ['get', 'value'], ...SEA_TEMPERATURE_STOPS],
             'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 4, 10, 9, 14, 15],
             'circle-opacity': this.weatherOpacity * 0.72,
             'circle-blur': 0.28,
@@ -620,7 +649,7 @@ export class MapLibreEnvironmentOverlays {
     const heading = document.createElement('div');
     const eyebrow = document.createElement('span');
     eyebrow.className = 'environment-feature-popup__eyebrow';
-    eyebrow.textContent = 'CONDICIÓN EN EL PUNTO';
+    eyebrow.textContent = this.host.language.translate('Conditions at this point');
     const title = document.createElement('strong');
     title.textContent = details.title;
     const position = document.createElement('span');

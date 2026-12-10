@@ -13,6 +13,7 @@ import { createCatalogRouter } from './routes/catalog.routes.js';
 import { createEnvironmentRouter } from './routes/environment.routes.js';
 import { createPackagesRouter } from './routes/packages.routes.js';
 import { createTidesRouter } from './routes/tides.routes.js';
+import { SourceHealthTracker } from './services/source-health.js';
 import { createWeatherRouter } from './routes/weather.routes.js';
 import { createMarineEnvironmentRouter } from './routes/marine-environment.routes.js';
 import { createRoutingRouter } from './routes/routing.routes.js';
@@ -163,10 +164,20 @@ const installationDiagnostics = new InstallationDiagnosticsService(
 );
 const encHazards = new EncHazardService(registry);
 const ihmFeatureInfo = new IhmFeatureInfoService();
+const bathymetry = new BathymetryService(config.cacheDir, fetch, () => storageQuota.schedulePrune());
 const marineGeometry = new MarineGeometryService(
   registry,
   path.join(process.cwd(), 'resources', 'ria-vigo-marine-mask.geojson'),
+  bathymetry,
 );
+// The routes build their marine mask synchronously: have the coast of the requested area loaded first.
+const coastReady: express.RequestHandler = (req, _res, next) => {
+  const query = req.query as Record<string, unknown>;
+  const bounds = (typeof query['bbox'] === 'string'
+    ? query['bbox'].split(',')
+    : [query['west'], query['south'], query['east'], query['north']]).map(Number);
+  void marineGeometry.prepareCoast(bounds as [number, number, number, number]).then(() => next(), () => next());
+};
 // Keep Vigo's next two days cached for passages offline.
 const refreshVigoTides = (): void => {
   void tides.window(VIGO_STATION_ID, Date.now(), 48).catch(() => undefined);
@@ -308,11 +319,13 @@ wmsProxy.registerProvider({
 });
 
 // Routes
+const sourceHealth = new SourceHealthTracker();
 app.use('/health', createHealthRouter({
   xyz: xyzProxy,
   wms: wmsProxy,
   environmentSync,
   weatherConfigured: Boolean(config.owmApiKey),
+  sources: sourceHealth,
 }));
 app.use('/charts', createChartsRouter(registry, tilePaths, mbtiles, importer, jobs, new NoaaCatalogClient()));
 app.use('/bathymetry', createBathymetryRouter(emodnet));
@@ -321,6 +334,7 @@ const glyphs = new GlyphCache(path.join(config.cacheDir, 'glyphs'));
 void glyphs.warm();
 app.use('/glyphs', createGlyphsRouter(glyphs));
 app.use('/proxy/wms', createWmsProxyRouter(wmsProxy));
+app.use(['/catalog/enc', '/environment', '/weather', '/api/marine'], coastReady);
 app.use('/catalog', createCatalogRouter(
   downloadManager,
   areaSearch,
@@ -340,24 +354,26 @@ app.use('/environment', createEnvironmentRouter(
   marineGeometry,
   gribStore,
 ));
-app.use('/tides', createTidesRouter(tides));
-app.use('/weather', createWeatherRouter(weatherForecast, windField, marineGeometry, gribProvider));
+app.use('/tides', sourceHealth.track('tides'), createTidesRouter(tides));
+app.use('/weather', sourceHealth.track('weather'), createWeatherRouter(weatherForecast, windField, marineGeometry, gribProvider));
 app.use('/grib', createGribRouter(gribStore, config.uploadDir, config.uploadMaxBytes));
 app.use(
   '/api/marine',
+  sourceHealth.track('marine'),
   createMarineEnvironmentRouter(
     marineEnvironment,
     marineGeometry,
     openMeteoMarine,
   ),
 );
-app.use('/routing', createRoutingRouter(marineEnvironment, marineGeometry, encHazards, new BathymetryService(config.cacheDir, fetch, () => storageQuota.schedulePrune())));
+app.use('/routing', createRoutingRouter(marineEnvironment, marineGeometry, encHazards, bathymetry));
 app.use('/catalog/packages', createPackagesRouter(chartPackages));
 
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   void _next;
   const message = error instanceof Error ? error.message : String(error);
   const { status, code } = classifyChartError(message);
+  res.locals['errorMessage'] = message; // read by SourceHealthTracker
   res.status(status).json({ error: code, message });
 });
 

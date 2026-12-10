@@ -372,6 +372,7 @@ export function createCoalescedConfigEffect(
     engine.setOpenSeaMapVisible(openSeaMap);
     engine.setEnvironmentVector('seaTemperature', environmentVectorUrl('seaTemperature'), weatherTemp);
     engine.setWeatherLayer('air-temperature', weatherTileUrl('air-temperature'), weatherAirTemp, weatherOpacity);
+    engine.setEnvironmentVector('airTemperature', environmentVectorUrl('airTemperature'), weatherAirTemp);
     engine.setWeatherLayer('wind-speed', weatherTileUrl('wind-speed'), weatherWind, weatherOpacity);
     engine.setEnvironmentVector('wind', environmentVectorUrl('wind'), weatherWind);
     engine.setEnvironmentParticles(
@@ -384,6 +385,9 @@ export function createCoalescedConfigEffect(
     engine.setWeatherLayer('precipitation', weatherTileUrl('precipitation'), weatherPrecip, weatherOpacity);
     engine.setWeatherLayer('clouds', weatherTileUrl('clouds'), weatherClouds, weatherOpacity);
     engine.setWeatherLayer('pressure', weatherTileUrl('pressure'), weatherPressure, weatherOpacity);
+    engine.setEnvironmentVector('precipitation', environmentVectorUrl('precipitation'), weatherPrecip);
+    engine.setEnvironmentVector('clouds', environmentVectorUrl('clouds'), weatherClouds);
+    engine.setEnvironmentVector('pressure', environmentVectorUrl('pressure'), weatherPressure);
     engine.setEnvironmentVector('currents', environmentVectorUrl('currents'), environmentCurrents);
     engine.setEnvironmentParticles(
       'currents',

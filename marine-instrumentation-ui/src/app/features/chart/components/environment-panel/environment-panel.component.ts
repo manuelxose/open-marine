@@ -52,7 +52,9 @@ export class EnvironmentPanelComponent {
   });
 
   constructor() {
-    this.api.layers$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((layers) => this.layers.set(layers));
+    // Bathymetry is a base map (Base maps tab), not an overlay to pick here.
+    this.api.layers$.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((layers) => this.layers.set(layers.filter((layer) => layer.id !== 'bathymetry')));
     this.api.loading$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((loading) => this.loading.set(loading));
     this.api.error$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((error) => this.error.set(error));
     // Today (local) at the selected station, refreshed so "now" and the trend stay current.

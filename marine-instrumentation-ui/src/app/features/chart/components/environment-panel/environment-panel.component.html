@@ -81,11 +81,11 @@
         <div class="layer-row"
           [class.layer-row--active]="isLayerActive(layer.id)"
           [class.layer-row--expanded]="legendLayer() === layer.id"
-          [class.layer-row--unavailable]="!layerAvailableForArea(layer) || layer.id === 'bathymetry'">
+          [class.layer-row--unavailable]="!layerAvailableForArea(layer)">
           <button type="button" class="layer-select"
             [attr.aria-label]="layer.label | translate"
             [attr.aria-pressed]="isLayerActive(layer.id)"
-            [disabled]="!layerAvailableForArea(layer) || layer.id === 'bathymetry'"
+            [disabled]="!layerAvailableForArea(layer)"
             (click)="selectLayer(layer.id)">
             <span class="selection-indicator" aria-hidden="true">
               @if (isLayerActive(layer.id)) { <app-icon name="check" [size]="14" /> }
