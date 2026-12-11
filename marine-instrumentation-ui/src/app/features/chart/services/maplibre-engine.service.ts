@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import * as maplibregl from 'maplibre-gl';
 import { GLYPHS_URL, publicTileUrl } from '../../../data-access/chart/chart-engine-urls';
 import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson';
-import type { IhmFeatureInfoFeature } from '../../../data-access/chart/chart-engine-api.service';
+import { createChartInformationContent, type ChartInformationState } from './chart-information-popup';
 import { s52SymbolImage, s52SymbolSpec } from '../../../data-access/chart/s52-presentation';
 import type { RouteFeatureCollection, WaypointFeatureCollection } from '../types/chart-geojson';
 import type { MapOrientation } from '../types/chart-vm';
@@ -80,7 +80,6 @@ export interface WindMapUpdate {
 
 import { DEFAULT_STYLE, VESSEL_ICON_ID, VESSEL_ICON_STALE_ID, VESSEL_ICON_NO_FIX_ID, VESSEL_SOURCE_ID, VESSEL_HALO_LAYER_ID, VESSEL_LAYER_ID, TRACK_SOURCE_ID, TRACK_LAYER_ID, VECTOR_SOURCE_ID, VECTOR_LAYER_ID, HEADING_LINE_SOURCE_ID, HEADING_LINE_LAYER_ID, LAYLINES_SOURCE_ID, LAYLINES_LAYER_ID, WAYPOINT_SOURCE_ID, WAYPOINT_LAYER_ID, ROUTE_SOURCE_ID, ROUTE_HANDLE_LAYER_ID, TRUE_WIND_SOURCE_ID, TRUE_WIND_LAYER_ID, TRUE_WIND_ARROW_SOURCE_ID, TRUE_WIND_ARROW_LAYER_ID, TRUE_WIND_ARROW_LIGHT_ID, TRUE_WIND_ARROW_MODERATE_ID, TRUE_WIND_ARROW_STRONG_ID, APPARENT_WIND_ARROW_ID, WIND_BARB_SPEEDS, APPARENT_WIND_COLOR, RANGE_RINGS_SOURCE_ID, RANGE_RINGS_LAYER_ID, BEARING_LINE_SOURCE_ID, BEARING_LINE_LAYER_ID, AUTOPILOT_TARGET_SOURCE_ID, AUTOPILOT_TARGET_LAYER_ID, BENCH_ROUTE_SOURCE_ID, BENCH_WAYPOINTS_SOURCE_ID, AIS_SOURCE_ID, AIS_LAYER_ID, AIS_FALLBACK_ICON_ID, windBarbIconId, AIS_TRACKS_SOURCE_ID, AIS_PREDICT_SOURCE_ID, CPA_LINE_SOURCE_ID, CPA_LINE_LAYER_ID, ANCHOR_SOURCE_ID, ANCHOR_CIRCLE_LAYER_ID, ANCHOR_BORDER_LAYER_ID, ANCHOR_CENTER_LAYER_ID, OPENSEAMAP_SOURCE_ID, OPENSEAMAP_LAYER_ID, TIDE_STATIONS_SOURCE_ID, TIDE_STATIONS_LAYER_ID, TIDE_STATIONS_LABEL_LAYER_ID, WEATHER_ROUTE_SOURCE_ID, MEASURE_SOURCE_ID, MEASURE_POINTS_SOURCE_ID, SAVED_TRACKS_SOURCE_ID, AREA_SELECTION_SOURCE_ID, AREA_SELECTION_FILL_LAYER_ID, AREA_SELECTION_LINE_LAYER_ID, AREA_SELECTION_POINTS_LAYER_ID, ENC_DEPTH_SOURCE_ID } from './maplibre-layer-ids';
 import {
-  createChartInformationFeature,
   createCircle,
   createCircleMeters,
   createWindArrowIcon,
@@ -128,6 +127,8 @@ export class MapLibreEngineService {
   private readonly language = inject(LanguageService);
   private map: maplibregl.Map | null = null;
   private mapReady = false;
+  private chartInformationPopup: maplibregl.Popup | null = null;
+  private chartInformationKey: string | null = null;
   private styleGeneration = 1;
   private styleReadyGeneration = 0;
   private initializedStyleGeneration = 0;
@@ -1424,71 +1425,39 @@ export class MapLibreEngineService {
     return this.map?.getZoom() ?? 0;
   }
 
+  /**
+   * The chart popup for a point: "loading" opens it at once, and the answer replaces its content.
+   * `onlyIfOpen` drops a late answer when the popup was closed or moved to another point meanwhile.
+   */
   showChartInformation(
     lngLat: [number, number],
-    features: IhmFeatureInfoFeature[],
-    disclaimer: string,
+    state: ChartInformationState,
+    safetyDepth: number | null = null,
+    onlyIfOpen = false,
   ): void {
     if (!this.map) return;
-    const content = document.createElement('article');
-    content.className = 'chart-information-popup';
-
-    const header = document.createElement('header');
-    header.className = 'chart-information-popup__header';
-    const headerCopy = document.createElement('div');
-    const primaryFeatures = features.filter((feature) => feature.kind === 'feature');
-    const contextFeatures = features.filter((feature) => feature.kind === 'context');
-    const eyebrow = document.createElement('span');
-    eyebrow.className = 'chart-information-popup__eyebrow';
-    eyebrow.textContent = this.language.translate('Chart information');
-    const heading = document.createElement('strong');
-    heading.textContent = primaryFeatures.length === 1
-      ? this.language.translate('1 chart object')
-      : this.language.translate('{n} chart objects', { n: primaryFeatures.length });
-    const position = document.createElement('span');
-    position.className = 'chart-information-popup__position';
-    position.textContent = `${lngLat[1].toFixed(5)}°, ${lngLat[0].toFixed(5)}°`;
-    headerCopy.append(eyebrow, heading, position);
-    header.append(headerCopy);
-
-    const body = document.createElement('div');
-    body.className = 'chart-information-popup__body';
-    if (primaryFeatures.length === 0) {
-      const empty = document.createElement('p');
-      empty.className = 'chart-information-popup__empty';
-      empty.textContent = this.language.translate('There are no chart objects to query at this point.');
-      body.append(empty);
-    } else {
-      primaryFeatures.forEach((feature) => body.append(createChartInformationFeature(feature)));
+    const key = `${lngLat[0]},${lngLat[1]}`;
+    const open = this.chartInformationPopup?.isOpen() && this.chartInformationKey === key;
+    if (onlyIfOpen && !open) return;
+    const content = createChartInformationContent(lngLat, state, this.language, safetyDepth);
+    if (open) {
+      this.chartInformationPopup!.setDOMContent(content);
+      return;
     }
-    if (contextFeatures.length > 0) {
-      const context = document.createElement('details');
-      context.className = 'chart-information-popup__context';
-      const summary = document.createElement('summary');
-      summary.textContent = this.language.translate('Chart context ({n})', { n: contextFeatures.length });
-      context.append(summary);
-      contextFeatures.forEach((feature) =>
-        context.append(createChartInformationFeature(feature)));
-      body.append(context);
-    }
-
-    const footer = document.createElement('footer');
-    footer.className = 'chart-information-popup__footer';
-    const note = document.createElement('small');
-    note.textContent = this.language.translate(disclaimer);
-    footer.append(note);
-    content.append(header, body, footer);
-    new maplibregl.Popup({
+    this.chartInformationPopup?.remove();
+    this.chartInformationKey = key;
+    this.chartInformationPopup = new maplibregl.Popup({
+      anchor: 'top',
       closeButton: true,
       className: 'chart-information-map-popup',
-      maxWidth: 'min(440px, calc(100vw - 24px))',
-      offset: 16,
+      focusAfterOpen: true,
+      maxWidth: 'min(400px, calc(100vw - 24px))',
+      offset: 18,
     })
       .setLngLat(lngLat)
       .setDOMContent(content)
       .addTo(this.map);
   }
-
   updateAisTargets(geojson: FeatureCollection<Point>): void {
     this.lastAisTargets = geojson;
     if (this.mapReady) {
@@ -2020,31 +1989,32 @@ export class MapLibreEngineService {
         : featureType === 'hazard'
           ? 'ENC hazard'
           : 'ENC depth area';
-    const attributes = [
-      ['Minimum depth', properties['shallowestDepth']],
-      ['Maximum depth', properties['deepestDepth']],
-      ['Sounding depth', properties['soundingDepth']],
-      ['Contour depth', properties['contourDepth']],
-      ['Data quality', properties['catzoc']],
-      ['Minimum scale', properties['scamin']],
-      ['Chart', properties['chartId']],
-    ].flatMap(([label, value]) =>
-      value === null || value === undefined || value === '' ? [] : [{
-        label: this.language.translate(String(label)),
-        acronym: null,
-        value: String(value),
-      }]);
+    // S-57 acronyms, so the popup reads the local ENC as it reads the IHM service.
+    const attributes = ([
+      ['DRVAL1', properties['shallowestDepth']],
+      ['DRVAL2', properties['deepestDepth']],
+      ['VALSOU', properties['soundingDepth']],
+      ['VALDCO', properties['contourDepth']],
+      ['CATZOC', properties['catzoc']],
+    ] as const).flatMap(([acronym, value]) =>
+      value === null || value === undefined || value === '' ? [] : [{ label: acronym, acronym, value: String(value) }]);
+    const objectClass = typeof properties['objectClass'] === 'string'
+      ? properties['objectClass']
+      : featureType === 'sounding' ? 'SOUNDG' : featureType === 'depthContour' ? 'DEPCNT' : featureType === 'hazard' ? null : 'DEPARE';
     this.showChartInformation(
       [lngLat.lng, lngLat.lat],
-      [{
-        title: this.language.translate(title),
-        objectClass: typeof properties['objectClass'] === 'string' ? properties['objectClass'] : null,
-        cell: typeof properties['chartId'] === 'string' ? properties['chartId'] : null,
-        kind: 'feature',
-        attributes,
-        details: '',
-      }],
-      'Advisory aid, not certified. Needs an authorised, up-to-date ENC.',
+      {
+        status: 'ready',
+        features: [{
+          title: this.language.translate(title),
+          objectClass,
+          cell: typeof properties['chartId'] === 'string' ? properties['chartId'] : null,
+          kind: 'feature',
+          attributes,
+          details: '',
+        }],
+        disclaimer: 'Advisory aid, not certified. Needs an authorised, up-to-date ENC.',
+      },
     );
   }
 
@@ -2057,7 +2027,7 @@ export class MapLibreEngineService {
       : this.language.translate('Coastline fallback');
     this.showChartInformation(
       [lngLat.lng, lngLat.lat],
-      [{
+      { status: 'ready', disclaimer: 'The outline limits the weather display; on its own it does not mark navigable water.', features: [{
         title: this.language.translate('Effective marine coverage'),
         objectClass: null,
         cell: null,
@@ -2073,8 +2043,7 @@ export class MapLibreEngineService {
           },
         ],
         details: '',
-      }],
-      'The outline limits the weather display; on its own it does not mark navigable water.',
+      }] },
     );
   }
 

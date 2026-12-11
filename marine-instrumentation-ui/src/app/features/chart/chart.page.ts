@@ -624,6 +624,8 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     this.tryInitMap();
   }
 
+  private chartInformationRequest: { unsubscribe(): void } | null = null;
+
   private tryInitMap(): void {
     if (this.mapInitialized) {
       return;
@@ -651,12 +653,21 @@ export class ChartPage implements AfterViewInit, OnDestroy {
           return;
         }
         if (this.baseSourceSignal()?.id === IHM_WMS_CHART_SOURCE_ID) {
-          this.chartEngineApi
+          const safetyDepth = this.chartSettingsSignal().safetyDepth;
+          // The popup opens at once; only the last point tapped gets its answer.
+          this.chartInformationRequest?.unsubscribe();
+          this.runMapUpdate(() => this.engine.showChartInformation(lngLat, { status: 'loading' }));
+          this.chartInformationRequest = this.chartEngineApi
             .ihmFeatureInfo(lngLat[0], lngLat[1], this.engine.currentZoom())
-            .subscribe((info) => {
-              this.runMapUpdate(() =>
-                this.engine.showChartInformation(lngLat, info.features, info.disclaimer),
-              );
+            .subscribe({
+              next: (info) => this.runMapUpdate(() => this.engine.showChartInformation(
+                lngLat,
+                { status: 'ready', features: info.features, disclaimer: 'Public IHM chart, not for navigation. It does not feed the safety alarms.' },
+                safetyDepth,
+                true,
+              )),
+              error: () => this.runMapUpdate(() =>
+                this.engine.showChartInformation(lngLat, { status: 'error' }, safetyDepth, true)),
             });
         }
       }),

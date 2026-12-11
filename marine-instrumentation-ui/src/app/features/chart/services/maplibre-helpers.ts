@@ -1,6 +1,5 @@
 import type * as maplibregl from 'maplibre-gl';
 import type { Position } from 'geojson';
-import type { IhmFeatureInfoFeature } from '../../../data-access/chart/chart-engine-api.service';
 import { METERS_PER_NM, projectDestination } from '../../../core/calculations/navigation';
 
 export const iconCache = new Map<string, ImageData>();
@@ -25,41 +24,6 @@ export function createCircleMeters(center: [number, number], radiusMeters: numbe
       },
     ],
   };
-}
-
-export function createChartInformationFeature(feature: IhmFeatureInfoFeature): HTMLElement {
-  const card = document.createElement('section');
-  card.className = 'chart-information-popup__feature';
-  const header = document.createElement('header');
-  const title = document.createElement('strong');
-  title.textContent = feature.title;
-  header.append(title);
-  if (feature.objectClass) {
-    const badge = document.createElement('span');
-    badge.className = 'chart-information-popup__badge';
-    badge.textContent = feature.objectClass;
-    header.append(badge);
-  }
-  if (feature.cell) {
-    const cell = document.createElement('small');
-    cell.textContent = feature.cell;
-    header.append(cell);
-  }
-  card.append(header);
-  if (feature.attributes.length > 0) {
-    const attributes = document.createElement('dl');
-    for (const attribute of feature.attributes) {
-      const term = document.createElement('dt');
-      term.textContent = attribute.acronym
-        ? `${attribute.label} (${attribute.acronym})`
-        : attribute.label;
-      const value = document.createElement('dd');
-      value.textContent = attribute.value;
-      attributes.append(term, value);
-    }
-    card.append(attributes);
-  }
-  return card;
 }
 
 export function orderEnvironmentLayers(map: maplibregl.Map): void {
