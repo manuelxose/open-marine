@@ -100,7 +100,51 @@ export class OpenMeteoMarineService {
     validTime: string,
     cacheKey: string,
   ): Promise<OpenMeteoMarineField> {
-    const points = gridPoints(bounds);
+    const samples = await this.fetchSamples(gridPoints(bounds), validTime, 'nearest');
+    // A ría narrower than a model grid has no sea node of that model inside the view (waves at ~8 km
+    // vanish first). Each variable no node has comes from the nearest sea cell of a few points of the
+    // area instead; what the grid did give is left alone.
+    const missing = {
+      waves: !samples.some((sample) => sample.waveHeight !== null),
+      currents: !samples.some((sample) => sample.currentVelocityKmh !== null),
+      temperature: !samples.some((sample) => sample.seaSurfaceTemperature !== null),
+    };
+    if (missing.waves || missing.currents || missing.temperature) {
+      const nearestSea = await this.fetchSamples(innerPoints(bounds), validTime, 'sea');
+      samples.push(...nearestSea
+        .map((sample) => ({
+          ...sample,
+          ...(missing.waves ? {} : NO_WAVES),
+          ...(missing.currents ? {} : { currentVelocityKmh: null, currentDirectionTo: null }),
+          ...(missing.temperature ? {} : { seaSurfaceTemperature: null }),
+        }))
+        .filter(hasMarineValue));
+    }
+    if (samples.length === 0) throw new Error('no usable sea samples in the selected area');
+    const cached: CachedMarineField = {
+      fetchedAt: new Date(this.now()).toISOString(),
+      validTime,
+      bounds,
+      samples,
+    };
+    await fs.mkdir(this.cacheDir, { recursive: true });
+    const target = path.join(this.cacheDir, `marine-field-${cacheKey}.json`);
+    const temporary = `${target}.tmp`;
+    await fs.writeFile(temporary, JSON.stringify(cached), 'utf8');
+    await fs.rename(temporary, target);
+    this.onWrite();
+    return response(cached, 'fresh');
+  }
+
+  /**
+   * `nearest` keeps only points whose own model cell is sea. `sea` makes Open-Meteo answer every point
+   * with its nearest sea cell; the elevation it reports is then the point's, so it is not checked.
+   */
+  private async fetchSamples(
+    points: Array<[number, number]>,
+    validTime: string,
+    cellSelection: 'nearest' | 'sea',
+  ): Promise<OpenMeteoMarineSample[]> {
     const samples: OpenMeteoMarineSample[] = [];
     for (let offset = 0; offset < points.length; offset += UPSTREAM_BATCH_SIZE) {
       const batch = points.slice(offset, offset + UPSTREAM_BATCH_SIZE);
@@ -114,7 +158,7 @@ export class OpenMeteoMarineService {
       url.searchParams.set('start_hour', validTime.slice(0, 16));
       url.searchParams.set('end_hour', validTime.slice(0, 16));
       url.searchParams.set('timezone', 'UTC');
-      url.searchParams.set('cell_selection', 'nearest');
+      url.searchParams.set('cell_selection', cellSelection);
       const upstream = await this.fetcher(url);
       if (!upstream.ok) throw new Error(`Open-Meteo returned ${upstream.status}`);
       const payload = await upstream.json() as OpenMeteoMarineLocation | OpenMeteoMarineLocation[];
@@ -122,7 +166,7 @@ export class OpenMeteoMarineService {
       for (let index = 0; index < batch.length; index++) {
         const point = batch[index];
         const location = locations[index];
-        if (!point || !location || !isSeaLocation(location)) continue;
+        if (!point || !location || (cellSelection === 'nearest' && !isSeaLocation(location))) continue;
         const hourly = location.hourly;
         const sample: OpenMeteoMarineSample = {
           longitude: point[0],
@@ -147,20 +191,7 @@ export class OpenMeteoMarineService {
         if (hasMarineValue(sample)) samples.push(sample);
       }
     }
-    if (samples.length === 0) throw new Error('no usable sea samples in the selected area');
-    const cached: CachedMarineField = {
-      fetchedAt: new Date(this.now()).toISOString(),
-      validTime,
-      bounds,
-      samples,
-    };
-    await fs.mkdir(this.cacheDir, { recursive: true });
-    const target = path.join(this.cacheDir, `marine-field-${cacheKey}.json`);
-    const temporary = `${target}.tmp`;
-    await fs.writeFile(temporary, JSON.stringify(cached), 'utf8');
-    await fs.rename(temporary, target);
-    this.onWrite();
-    return response(cached, 'fresh');
+    return samples;
   }
 
   private async readCache(cacheKey: string): Promise<CachedMarineField | null> {
@@ -191,6 +222,17 @@ const normalizeBounds = (bounds: BoundingBox): BoundingBox => {
   }
   return bounds.map((value) => Number(value.toFixed(4))) as BoundingBox;
 };
+
+const NO_WAVES = {
+  waveHeight: null, waveDirectionFrom: null, wavePeriod: null,
+  windWaveHeight: null, windWaveDirectionFrom: null, windWavePeriod: null,
+  swellWaveHeight: null, swellWaveDirectionFrom: null, swellWavePeriod: null, swellWavePeakPeriod: null,
+} as const;
+
+/** The centre and the middles of the four quarters of the area. */
+const innerPoints = ([west, south, east, north]: BoundingBox): Array<[number, number]> =>
+  [[0.5, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]].map(([x, y]): [number, number] =>
+    [west + (east - west) * x!, south + (north - south) * y!]);
 
 const gridPoints = ([west, south, east, north]: BoundingBox): Array<[number, number]> => {
   let columns = axisPointCount(east - west);

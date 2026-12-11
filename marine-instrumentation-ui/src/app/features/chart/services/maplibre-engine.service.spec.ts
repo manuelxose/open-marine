@@ -111,6 +111,19 @@ describe('MapLibre style generation guards', () => {
     expect(map.layers.has('weather-wind-layer')).toBe(true);
   });
 
+  it('rebuilds the style on a base-map change, because a diffed style never fires style.load', () => {
+    const map = fakeMap();
+    const calls: unknown[][] = [];
+    (map as unknown as { setStyle(...args: unknown[]): void }).setStyle = (...args) => { calls.push(args); };
+    const engine = createEngine(map) as unknown as MapLibreEngineService;
+
+    engine.setBaseSource(
+      { id: 'osm', style: { version: 8, sources: {}, layers: [] } } as unknown as Parameters<MapLibreEngineService['setBaseSource']>[0],
+    );
+
+    expect(calls[0]?.[1]).toEqual({ diff: false });
+  });
+
   it('invalidates twenty consecutive style changes without retaining overlay frames', () => {
     const map = fakeMap();
     const engine = createEngine(map);
@@ -127,7 +140,7 @@ describe('MapLibre style generation guards', () => {
     expect(overlays.environmentApplyFrame).toBeNull();
   });
 
-  it('renders standard meteorological wind barbs and wave-height symbols', () => {
+  it('renders standard meteorological wind barbs and wave-height labels', () => {
     const map = fakeMap();
     const { overlays, harness, state } = createOverlays(map);
     map.loaded = true;
@@ -170,22 +183,14 @@ describe('MapLibre style generation guards', () => {
     expect(windCells?.filter).toEqual(['==', ['get', 'featureType'], 'windCell']);
     expect(map.addedLayers.indexOf(windCells!)).toBeLessThan(map.addedLayers.indexOf(wind!));
 
+    // Waves: the moving crests show direction, so the label carries no icon, and the cells are only
+    // an invisible click target over the smooth tint.
     const waves = map.addedLayers.find((layer) => layer.id === 'environment-waves-layer-direction');
     expect(waves?.type).toBe('symbol');
-    expect(waves?.layout?.['icon-image']).toEqual([
-      'step', ['get', 'heightMeters'],
-      'chart-wave-low',
-      1, 'chart-wave-moderate',
-      2.5, 'chart-wave-high',
-    ]);
     expect(waves?.filter).toEqual(['==', ['get', 'featureType'], 'waveSymbol']);
-    expect(waves?.layout?.['icon-size']).toEqual([
-      'interpolate', ['linear'], ['zoom'],
-      6, ['interpolate', ['linear'], ['get', 'heightMeters'], 0, 0.76, 5, 1.07],
-      10, ['interpolate', ['linear'], ['get', 'heightMeters'], 0, 0.96, 5, 1.35],
-      14, ['interpolate', ['linear'], ['get', 'heightMeters'], 0, 1.14, 5, 1.61],
-    ]);
-    expect(waves?.layout?.['icon-rotate']).toEqual(['get', 'directionDeg']);
+    expect(waves?.layout?.['icon-image']).toBeUndefined();
+    expect(waves?.layout?.['text-field']).toBeDefined();
+    expect(map.addedLayers.find((layer) => layer.id === 'environment-waves-layer')?.paint?.['fill-opacity']).toBe(0);
     expect(map.layers.has('environment-currents-layer-values')).toBe(true);
     expect(map.addedLayers.find((layer) => layer.id === 'environment-marineMask-layer')?.type)
       .toBe('line');

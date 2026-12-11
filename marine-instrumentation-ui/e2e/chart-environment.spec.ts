@@ -161,23 +161,29 @@ test.beforeEach(async ({ page }, testInfo) => {
       }],
     },
   }));
-  await page.route(/\/api\/marine\/(wind|currents)\?/, (route) => route.fulfill({
-    json: {
-      field: {
-        variable: route.request().url().includes('/wind?') ? 'wind' : 'currents',
-        metadata: { boundingBox: [-9.05, 42.05, -8.4, 42.4] },
-        dataGrid: {
-          kind: 'points',
-          nodeCount: 4,
-          longitude: [-8.9, -8.55, -8.9, -8.55],
-          latitude: [42.1, 42.1, 42.35, 42.35],
-          components: { u: [4, 5, 3, 4], v: [1, 1, 2, 2] },
+  await page.route(/\/api\/marine\/(wind|currents|waves)\?/, (route) => {
+    const variable = /\/api\/marine\/(wind|currents|waves)\?/.exec(route.request().url())?.[1];
+    return route.fulfill({
+      json: {
+        field: {
+          variable,
+          metadata: { boundingBox: [-9.05, 42.05, -8.4, 42.4] },
+          dataGrid: {
+            kind: 'points',
+            nodeCount: 4,
+            longitude: [-8.9, -8.55, -8.9, -8.55],
+            latitude: [42.1, 42.1, 42.35, 42.35],
+            // A wave field carries height and direction, not U/V.
+            components: variable === 'waves'
+              ? { significantHeight: [0.8, 0.9, 0.7, 0.8], directionFrom: [309, 300, 315, 309] }
+              : { u: [4, 5, 3, 4], v: [1, 1, 2, 2] },
+          },
+          renderGrid: null,
         },
-        renderGrid: null,
+        decision: { selected: 'test', candidates: [], reasons: [] },
       },
-      decision: { selected: 'test', candidates: [], reasons: [] },
-    },
-  }));
+    });
+  });
   const vigoTides = { id: 'ihm-29', source: 'ihm', name: 'Vigo', latitude: 42.24, longitude: -8.73 };
   await page.route('**/tides/stations?*', (route) => route.fulfill({ json: { stations: [vigoTides], errors: [] } }));
   await page.route('**/tides/stations/*', (route) => {
@@ -313,7 +319,9 @@ test('map popover, weather widget and rapid style changes remain stable', async 
     const component = window.ng?.getComponent?.(document.querySelector('app-chart-page'));
     const map = component?.engine?.map;
     return {
-      heatmap: map?.getLayer?.('weather-wind-speed-layer')?.type,
+      // Without an OpenWeatherMap key (the test bench has none) the speed is the smooth tint the
+      // particle layer draws, not the OWM tile raster.
+      heatmap: map?.getLayer?.('environment-wind-shade-layer')?.type,
       vectors: map?.getLayer?.('environment-wind-layer')?.type,
       barbIconsReady: [0, 5, 10, 15, 50, 100]
         .map((speed) => `chart-weather-wind-barb-${speed}`)
@@ -410,8 +418,10 @@ test('map popover, weather widget and rapid style changes remain stable', async 
     return {
       waves: map?.getLayer?.('environment-waves-layer')?.type,
       waveSymbols: map?.getLayer?.('environment-waves-layer-direction')?.type,
+      // Direction is shown by the moving crests now; the old breaking-wave icons are gone.
       waveIconCount: ['chart-wave-low', 'chart-wave-moderate', 'chart-wave-high']
         .filter((id) => map?.hasImage?.(id)).length,
+      waveShade: map?.getLayer?.('environment-waves-shade-layer')?.type,
       waveDirectionsReady: (map?.querySourceFeatures?.('environment-waves')
         ?.filter((feature: { properties?: Record<string, unknown> }) => feature.properties?.['featureType'] === 'waveSymbol')
         .length ?? 0) > 0,
@@ -420,7 +430,8 @@ test('map popover, weather widget and rapid style changes remain stable', async 
   })).toEqual({
     waves: 'fill',
     waveSymbols: 'symbol',
-    waveIconCount: 3,
+    waveIconCount: 0,
+    waveShade: 'raster',
     waveDirectionsReady: true,
     temperatureRemoved: true,
   });

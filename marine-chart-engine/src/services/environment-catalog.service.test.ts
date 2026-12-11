@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { EnvironmentCatalogService } from './environment-catalog.service.js';
 
-test('environment catalog explains unavailable credentials and Copernicus frames', async (t) => {
+test('environment catalog offers every weather layer without a key and lists Copernicus frames', async (t) => {
   const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'omi-environment-'));
   t.after(() => fs.rm(dataDir, { recursive: true, force: true }));
   await fs.mkdir(path.join(dataDir, 'environment', 'currents'), { recursive: true });
@@ -18,8 +18,17 @@ test('environment catalog explains unavailable credentials and Copernicus frames
 
   const catalog = new EnvironmentCatalogService(dataDir, 'http://localhost:8088', false);
   const layers = catalog.list();
-  assert.equal(layers.find((layer) => layer.id === 'wind')?.state, 'unavailable');
-  assert.match(layers.find((layer) => layer.id === 'wind')?.message ?? '', /API_KEY/);
+  // No weather layer needs a key: only the OpenWeatherMap tiles do.
+  const wind = layers.find((layer) => layer.id === 'wind');
+  assert.equal(wind?.available, true);
+  assert.equal(wind?.tileUrl, undefined);
+  assert.match(wind?.vectorUrl ?? '', /wind-field\.geojson$/);
+  const pressure = layers.find((layer) => layer.id === 'pressure');
+  assert.equal(pressure?.available, true);
+  assert.equal(pressure?.tileUrl, undefined);
+  assert.match(pressure?.vectorUrl ?? '', /weather\/atmosphere\/pressure\.geojson$/);
+  const keyed = new EnvironmentCatalogService(dataDir, 'http://localhost:8088', true).list();
+  assert.match(keyed.find((layer) => layer.id === 'wind')?.tileUrl ?? '', /environment\/wind\//);
   assert.equal(layers.find((layer) => layer.id === 'currents')?.state, 'cached');
   assert.equal(catalog.framePath('currents', '2026-07-22T12:00:00Z'), frame);
   assert.equal(catalog.framePath('currents', '../../secret'), null);

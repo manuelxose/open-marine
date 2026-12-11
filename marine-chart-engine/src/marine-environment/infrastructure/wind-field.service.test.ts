@@ -114,3 +114,17 @@ test('rejects an oversized weather area before calling the provider', async () =
   );
   assert.equal(called, false);
 });
+
+test('retries a single upstream 5xx instead of failing the whole field', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'omi-wind-field-'));
+  let calls = 0;
+  const flaky: typeof fetch = async (input) => {
+    calls++;
+    return calls === 1 ? new Response('busy', { status: 503 }) : windResponseFor(input);
+  };
+
+  const field = await new WindFieldService(dir, flaky, () => Date.parse('2026-07-28T12:00:00Z')).getField();
+
+  assert.equal(field.properties.state, 'fresh');
+  assert.equal(calls, 10);
+});

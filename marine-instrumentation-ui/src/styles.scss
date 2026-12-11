@@ -75,148 +75,126 @@
 }
 
 .chart-information-map-popup .maplibregl-popup-content {
-  width: min(410px, calc(100vw - 24px));
+  width: min(400px, calc(100vw - 24px));
 }
 
+// The chart popup shares the condition popup's header, hero, metrics and footer
+// (environment-feature-popup__*); these are the parts only it has.
 .chart-information-popup {
-  display: grid;
-  font-family: var(--font-family);
-
-  &__header {
-    min-height: 72px;
-    padding: var(--space-3) 52px var(--space-3) var(--space-3);
-    background: var(--gb-bg-panel);
-    border-bottom: 1px solid var(--gb-border-panel);
+  &__icon--depth,
+  &__icon--loading,
+  &__icon--empty {
+    color: var(--gb-border-active);
+    font-weight: 800;
   }
 
-  &__header > div {
-    display: grid;
-    gap: var(--space-1);
+  &__icon--hazard,
+  &__icon--error {
+    color: var(--gb-data-warn);
+    background: var(--gb-alarm-warning-bg);
+    border-color: var(--gb-alarm-warning-border);
+    font-weight: 800;
   }
 
-  &__header strong {
-    color: var(--gb-text-value);
-    font-size: 1rem;
-  }
-
-  &__eyebrow,
-  &__position,
-  &__feature header small {
+  &__icon--land,
+  &__icon--object {
     color: var(--gb-text-muted);
-    font-size: 0.65rem;
-    letter-spacing: 0.06em;
-  }
-
-  &__eyebrow {
-    text-transform: uppercase;
-  }
-
-  &__position {
-    font-family: var(--font-mono, monospace);
   }
 
   &__body {
     display: grid;
-    gap: var(--space-2);
-    max-height: min(62vh, 520px);
-    padding: var(--space-3);
+    max-height: min(60vh, 520px);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--gb-border-panel);
+    gap: 1px;
+  }
+
+  &__object {
+    display: grid;
     background: var(--gb-bg-face);
   }
 
-  &__feature {
-    overflow: hidden;
-    background: var(--gb-bg-glass);
-    border: 1px solid var(--gb-border-panel);
-    border-radius: var(--radius-md);
-  }
-
-  &__feature > header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
+  &__object h3 {
+    margin: 0;
     padding: var(--space-2) var(--space-3);
-    border-bottom: 1px solid var(--gb-border-panel);
-  }
-
-  &__feature > header strong {
-    flex: 1 1 auto;
     color: var(--gb-text-value);
-    font-size: 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 700;
   }
 
-  &__badge {
-    padding: var(--space-0) var(--space-2);
-    color: var(--gb-data-good);
-    background: var(--gb-bg-glass-active);
-    border: 1px solid var(--gb-border-active);
-    border-radius: var(--radius-full);
-    font-family: var(--font-mono, monospace);
-    font-size: 0.62rem;
-    font-weight: 800;
-  }
-
-  &__feature dl {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  &__also,
+  &__message {
     margin: 0;
+    padding: var(--space-3);
+    color: var(--gb-text-value);
+    background: var(--gb-bg-face);
+    font-size: 0.78rem;
+    line-height: 1.45;
   }
 
-  &__feature dt,
-  &__feature dd {
-    margin: 0;
-    padding: var(--space-2) var(--space-3);
-    border-top: 1px solid var(--gb-border-panel);
-    font-size: 0.72rem;
-    overflow-wrap: anywhere;
+  &__also span {
+    display: block;
+    margin-bottom: var(--space-1);
+    color: var(--gb-text-muted);
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 
-  &__feature dt {
+  &__message {
     color: var(--gb-text-muted);
   }
 
-  &__feature dd {
+  &__data {
+    background: var(--gb-bg-face);
+  }
+
+  &__data summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    color: var(--gb-text-muted);
+    cursor: pointer;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  &__data summary:focus-visible {
+    outline: 2px solid var(--gb-border-active);
+    outline-offset: -3px;
+  }
+
+  &__data dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    margin: 0;
+    padding: 0 var(--space-3) var(--space-3);
+    gap: var(--space-1) var(--space-3);
+    font-size: 0.75rem;
+  }
+
+  &__data dt {
+    color: var(--gb-text-muted);
+  }
+
+  &__data dd {
+    margin: 0;
     color: var(--gb-text-value);
     font-family: var(--font-mono, monospace);
     font-variant-numeric: tabular-nums;
   }
 
-  &__context {
-    display: grid;
-    gap: var(--space-2);
+  &__footer span:first-child {
+    flex: none;
+    white-space: nowrap;
   }
 
-  &__context summary {
-    min-height: 44px;
-    padding: var(--space-3);
-    color: var(--gb-text-muted);
-    background: var(--gb-bg-glass);
-    border: 1px solid var(--gb-border-panel);
-    border-radius: var(--radius-md);
-    cursor: pointer;
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-  }
-
-  &__empty {
-    margin: 0;
-    padding: var(--space-4);
-    color: var(--gb-text-muted);
-    text-align: center;
-  }
-
-  &__footer {
-    padding: var(--space-2) var(--space-3);
-    color: var(--gb-text-muted);
-    background: var(--gb-bg-panel);
-    border-top: 1px solid var(--gb-border-panel);
-    font-size: 0.65rem;
-    line-height: 1.4;
+  &__footer span:last-child {
+    text-align: right;
   }
 }
-
 .environment-feature-popup {
   display: grid;
   font-family: var(--font-family);

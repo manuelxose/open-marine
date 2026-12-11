@@ -137,10 +137,12 @@ export class ChartPage implements AfterViewInit, OnDestroy {
   private readonly chartSettings = inject(ChartSettingsService);
   private readonly environment = inject(APP_ENVIRONMENT);
   private readonly environmentApi = inject(EnvironmentApiService);
-  // GRIB wind brings its own speed cells; OpenWeatherMap tiles are always "now" and would contradict them.
-  private readonly gribWindSignal = toSignal(
-    this.environmentApi.layers$.pipe(map((layers) => layers.some((layer) => layer.id === 'wind' && layer.provider === 'GRIB'))),
-    { initialValue: false },
+  // Weather tiles need an OpenWeatherMap key, and are always "now": GRIB wind brings its own speed cells.
+  private readonly tileLayersSignal = toSignal(
+    this.environmentApi.layers$.pipe(
+      map((layers) => new Set(layers.filter((layer) => layer.provider !== 'GRIB' && !!layer.tileUrl).map((layer) => layer.id as string))),
+    ),
+    { initialValue: new Set<string>() },
   );
   private readonly fullscreenService = inject(ChartFullscreenService);
   private readonly anchorWatchService = inject(AnchorWatchService);
@@ -622,6 +624,8 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     this.tryInitMap();
   }
 
+  private chartInformationRequest: { unsubscribe(): void } | null = null;
+
   private tryInitMap(): void {
     if (this.mapInitialized) {
       return;
@@ -649,12 +653,21 @@ export class ChartPage implements AfterViewInit, OnDestroy {
           return;
         }
         if (this.baseSourceSignal()?.id === IHM_WMS_CHART_SOURCE_ID) {
-          this.chartEngineApi
+          const safetyDepth = this.chartSettingsSignal().safetyDepth;
+          // The popup opens at once; only the last point tapped gets its answer.
+          this.chartInformationRequest?.unsubscribe();
+          this.runMapUpdate(() => this.engine.showChartInformation(lngLat, { status: 'loading' }));
+          this.chartInformationRequest = this.chartEngineApi
             .ihmFeatureInfo(lngLat[0], lngLat[1], this.engine.currentZoom())
-            .subscribe((info) => {
-              this.runMapUpdate(() =>
-                this.engine.showChartInformation(lngLat, info.features, info.disclaimer),
-              );
+            .subscribe({
+              next: (info) => this.runMapUpdate(() => this.engine.showChartInformation(
+                lngLat,
+                { status: 'ready', features: info.features, disclaimer: 'Public IHM chart, not for navigation. It does not feed the safety alarms.' },
+                safetyDepth,
+                true,
+              )),
+              error: () => this.runMapUpdate(() =>
+                this.engine.showChartInformation(lngLat, { status: 'error' }, safetyDepth, true)),
             });
         }
       }),
@@ -967,8 +980,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
       waves: 'waves',
     };
     const layer = layerId[providerId];
-    if (layer === 'wind' && this.gribWindSignal()) return null;
-    return layer
+    return layer && this.tileLayersSignal().has(layer)
       ? `${base}/environment/${layer}/${encodeURIComponent(this.environmentTimeSignal())}/{z}/{x}/{y}.png`
       : null;
   }
@@ -1018,6 +1030,11 @@ export class ChartPage implements AfterViewInit, OnDestroy {
       if (this.environmentTimeSignal() !== 'latest') params.set('time', this.environmentTimeSignal());
       return `${base}/weather/wind-field.geojson?${params.toString()}`;
     }
+    if (['airTemperature', 'precipitation', 'clouds', 'pressure'].includes(layerId)) {
+      // With an OpenWeatherMap key the layer is drawn from its tiles; without one, from Open-Meteo value cells.
+      if (this.tileLayersSignal().has(layerId)) return null;
+      return `${base}/weather/atmosphere/${layerId}.geojson?${new URLSearchParams({ bbox: this.weatherBoundsSignal().join(',') }).toString()}`;
+    }
     if (layerId === 'waves' || layerId === 'seaTemperature') {
       const selectedTime = this.environmentTimeSignal();
       const params = new URLSearchParams({
@@ -1037,7 +1054,7 @@ export class ChartPage implements AfterViewInit, OnDestroy {
     return `${base}/environment/${encodeURIComponent(layerId)}/${encodeURIComponent(time)}.geojson?${params.toString()}`;
   }
 
-  private environmentFieldUrl(layerId: 'wind' | 'currents' | 'mask'): string {
+  private environmentFieldUrl(layerId: 'wind' | 'currents' | 'waves' | 'mask'): string {
     const base = `${this.environment.chartEngineApiUrl.replace(/\/$/, '')}/api/marine`;
     const [west, south, east, north] = this.weatherBoundsSignal();
     if (layerId === 'mask') {

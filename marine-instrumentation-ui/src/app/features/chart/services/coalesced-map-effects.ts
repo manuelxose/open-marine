@@ -1,4 +1,5 @@
 import { effect } from '@angular/core';
+import type { ParticleKind } from './environment-particle-layer';
 
 /**
  * Coalesced Map Update Effect
@@ -317,11 +318,12 @@ export function createCoalescedConfigEffect(
     setWeatherLayer: (id: string, url: string | null, visible: boolean, opacity?: number) => void;
     setEnvironmentVector: (id: string, url: string | null, visible: boolean) => void;
     setEnvironmentParticles: (
-      kind: 'wind' | 'currents',
+      kind: ParticleKind,
       fieldUrl: string | null,
       maskUrl: string | null,
       visible: boolean,
       zonePolygon?: number[][][] | null,
+      scalarUrl?: string | null,
     ) => void;
     setWeatherOpacity: (opacity: number) => void;
     setAisTargetsVisible: (visible: boolean) => void;
@@ -330,7 +332,7 @@ export function createCoalescedConfigEffect(
   },
   weatherTileUrl: (layer: string) => string | null,
   environmentVectorUrl: (layer: string) => string | null,
-  environmentFieldUrl: (layer: 'wind' | 'currents' | 'mask') => string | null,
+  environmentFieldUrl: (layer: 'wind' | 'currents' | 'waves' | 'mask') => string | null,
 ): void {
   effect(() => {
     const baseSource = signals.baseSourceSignal();
@@ -372,6 +374,7 @@ export function createCoalescedConfigEffect(
     engine.setOpenSeaMapVisible(openSeaMap);
     engine.setEnvironmentVector('seaTemperature', environmentVectorUrl('seaTemperature'), weatherTemp);
     engine.setWeatherLayer('air-temperature', weatherTileUrl('air-temperature'), weatherAirTemp, weatherOpacity);
+    engine.setEnvironmentVector('airTemperature', environmentVectorUrl('airTemperature'), weatherAirTemp);
     engine.setWeatherLayer('wind-speed', weatherTileUrl('wind-speed'), weatherWind, weatherOpacity);
     engine.setEnvironmentVector('wind', environmentVectorUrl('wind'), weatherWind);
     engine.setEnvironmentParticles(
@@ -384,6 +387,9 @@ export function createCoalescedConfigEffect(
     engine.setWeatherLayer('precipitation', weatherTileUrl('precipitation'), weatherPrecip, weatherOpacity);
     engine.setWeatherLayer('clouds', weatherTileUrl('clouds'), weatherClouds, weatherOpacity);
     engine.setWeatherLayer('pressure', weatherTileUrl('pressure'), weatherPressure, weatherOpacity);
+    engine.setEnvironmentVector('precipitation', environmentVectorUrl('precipitation'), weatherPrecip);
+    engine.setEnvironmentVector('clouds', environmentVectorUrl('clouds'), weatherClouds);
+    engine.setEnvironmentVector('pressure', environmentVectorUrl('pressure'), weatherPressure);
     engine.setEnvironmentVector('currents', environmentVectorUrl('currents'), environmentCurrents);
     engine.setEnvironmentParticles(
       'currents',
@@ -393,6 +399,31 @@ export function createCoalescedConfigEffect(
       weatherGeometry?.coordinates ?? null,
     );
     engine.setEnvironmentVector('waves', environmentVectorUrl('waves'), weatherWaves);
+    engine.setEnvironmentParticles(
+      'waves',
+      environmentFieldUrl('waves'),
+      environmentFieldUrl('mask'),
+      weatherWaves,
+      weatherGeometry?.coordinates ?? null,
+    );
+    // Each value layer: a smooth tint of its own value, with trails moving in the flow that carries it.
+    const scalarLayers: Array<[ParticleKind, boolean]> = [
+      ['seaTemperature', weatherTemp],
+      ['airTemperature', weatherAirTemp],
+      ['precipitation', weatherPrecip],
+      ['clouds', weatherClouds],
+      ['pressure', weatherPressure],
+    ];
+    for (const [kind, visible] of scalarLayers) {
+      engine.setEnvironmentParticles(
+        kind,
+        environmentFieldUrl(kind === 'seaTemperature' ? 'currents' : 'wind'),
+        environmentFieldUrl('mask'),
+        visible,
+        weatherGeometry?.coordinates ?? null,
+        environmentVectorUrl(kind),
+      );
+    }
     engine.setEnvironmentVector('marineMask', environmentVectorUrl('marineMask'), marineMaskVisible);
     engine.setEnvironmentVector('encDepth', environmentVectorUrl('encDepth'), encDepthVisible);
     engine.setEnvironmentVector('sourceGrid', environmentVectorUrl('sourceGrid'), marineSourceGrid);

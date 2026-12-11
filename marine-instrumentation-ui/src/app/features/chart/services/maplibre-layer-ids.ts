@@ -55,9 +55,7 @@ export const TRUE_WIND_ARROW_STRONG_ID = 'chart-wind-arrow-strong';
 export const APPARENT_WIND_ARROW_ID = 'chart-wind-arrow-apparent';
 export const WIND_BARB_SPEEDS = Array.from({ length: 21 }, (_, index) => index * 5);
 export const windBarbIconId = (speedKnots: number): string => `chart-weather-wind-barb-${speedKnots}`;
-export const WAVE_ICON_LOW_ID = 'chart-wave-low';
-export const WAVE_ICON_MODERATE_ID = 'chart-wave-moderate';
-export const WAVE_ICON_HIGH_ID = 'chart-wave-high';
+
 export const APPARENT_WIND_COLOR = '#38bdf8';
 export const RANGE_RINGS_SOURCE_ID = 'chart-range-rings-source';
 export const RANGE_RINGS_LAYER_ID = 'chart-range-rings-layer';

@@ -1,12 +1,27 @@
 import * as maplibregl from 'maplibre-gl';
-import { EnvironmentParticleLayer } from './environment-particle-layer';
-import { WAVE_ICON_HIGH_ID, WAVE_ICON_LOW_ID, WAVE_ICON_MODERATE_ID, windBarbIconId } from './maplibre-layer-ids';
+import { EnvironmentParticleLayer, flowOf, type FieldShade, type ParticleKind } from './environment-particle-layer';
+import { windBarbIconId } from './maplibre-layer-ids';
 import { environmentPopupDetails, type EnvironmentPopupKind } from './environment-popup';
 import type { LanguageService } from '../../../core/services/language.service';
 import { orderEnvironmentLayers } from './maplibre-helpers';
 
-// MapLibre paint cannot read CSS tokens: one cool → warm ramp shared by the speed and height fills.
-const RAMP = { deep: '#0e7490', cool: '#38bdf8', mid: '#facc15', warm: '#f97316', hot: '#ef4444' } as const;
+// The field cells are never drawn (the colour is each layer's smooth tint): they stay as click targets.
+const HIT_TARGET_COLOR = '#38bdf8';
+// Value labels over the tints. Mirrors --gb-text-value and --gb-bg-canvas.
+const LABEL = { color: '#e0f2fe', halo: '#07111f' } as const;
+
+/** Label format of the atmospheric cell layers (Open-Meteo, no key). */
+const VALUE_LABELS: Record<string, { unit: string; digits: number }> = {
+  airTemperature: { unit: '°', digits: 0 },
+  precipitation: { unit: ' mm', digits: 1 },
+  clouds: { unit: '%', digits: 0 },
+  pressure: { unit: '', digits: 0 },
+};
+
+// The user's weather opacity as is: much thinner, a warm tint mixes with the blue water into olive.
+const shadeOpacity = (weatherOpacity: number) => weatherOpacity;
+const shadeSourceId = (kind: ParticleKind) => `environment-${kind}-shade`;
+const shadeLayerId = (kind: ParticleKind) => `environment-${kind}-shade-layer`;
 
 /** What the overlay manager needs from the engine that owns the map. */
 export interface EnvironmentOverlayHost {
@@ -26,10 +41,16 @@ export class MapLibreEnvironmentOverlays {
   private weatherOpacity = 0.6;
   private readonly environmentVectors = new Map<string, { dataUrl: string | null; visible: boolean }>();
   private readonly environmentParticles = new Map<
-    'wind' | 'currents',
-    { fieldUrl: string | null; maskUrl: string | null; visible: boolean; zonePolygon: number[][][] | null }
+    ParticleKind,
+    {
+      fieldUrl: string | null;
+      maskUrl: string | null;
+      visible: boolean;
+      zonePolygon: number[][][] | null;
+      scalarUrl: string | null;
+    }
   >();
-  private readonly activeParticleLayers = new Map<'wind' | 'currents', EnvironmentParticleLayer>();
+  private readonly activeParticleLayers = new Map<ParticleKind, EnvironmentParticleLayer>();
   private weatherApplyFrame: number | null = null;
   private environmentApplyFrame: number | null = null;
   private particleApplyFrame: number | null = null;
@@ -121,26 +142,18 @@ export class MapLibreEnvironmentOverlays {
       }
       if (id === 'wind') {
         map.setPaintProperty(layerId, 'icon-opacity', opacity);
-        if (map.getLayer(`${layerId}-samples`)) map.setPaintProperty(`${layerId}-samples`, 'fill-opacity', opacity * 0.5);
         continue;
       }
-      const fillOpacity = id === 'currents'
-        ? opacity * 0.48
-        : id === 'waves'
-          ? opacity * 0.58
-          : opacity * 0.64;
-      map.setPaintProperty(layerId, 'fill-opacity', fillOpacity);
+      // The cells stay invisible; only the marks drawn over the tint follow the opacity.
       const directionLayerId = `${layerId}-direction`;
       if (map.getLayer(directionLayerId)) {
-        map.setPaintProperty(directionLayerId, id === 'waves' ? 'icon-opacity' : 'line-opacity', opacity);
+        map.setPaintProperty(directionLayerId, id === 'waves' ? 'text-opacity' : 'line-opacity', opacity);
       }
-      const samplesLayerId = `${layerId}-samples`;
-      if (map.getLayer(samplesLayerId)) {
-        map.setPaintProperty(samplesLayerId, 'circle-opacity', opacity * 0.72);
-      }
+      if (map.getLayer(`${layerId}-values`)) map.setPaintProperty(`${layerId}-values`, 'text-opacity', opacity);
     }
-    for (const layer of this.activeParticleLayers.values()) {
+    for (const [kind, layer] of this.activeParticleLayers) {
       layer.setOpacity(opacity);
+      if (map.getLayer(shadeLayerId(kind))) map.setPaintProperty(shadeLayerId(kind), 'raster-opacity', shadeOpacity(opacity));
     }
   }
 
@@ -153,18 +166,20 @@ export class MapLibreEnvironmentOverlays {
   }
 
   setEnvironmentParticles(
-    kind: 'wind' | 'currents',
+    kind: ParticleKind,
     fieldUrl: string | null,
     maskUrl: string | null,
     visible: boolean,
     zonePolygon: number[][][] | null = null,
+    scalarUrl: string | null = null,
   ): void {
     const existing = this.environmentParticles.get(kind);
     const polygonChanged = JSON.stringify(existing?.zonePolygon) !== JSON.stringify(zonePolygon);
-    this.environmentParticles.set(kind, { fieldUrl, maskUrl, visible, zonePolygon });
+    this.environmentParticles.set(kind, { fieldUrl, maskUrl, visible, zonePolygon, scalarUrl });
     if (!existing
       || existing.fieldUrl !== fieldUrl
       || existing.maskUrl !== maskUrl
+      || existing.scalarUrl !== scalarUrl
       || existing.visible !== visible
       || polygonChanged) {
       this.scheduleEnvironmentParticles();
@@ -207,17 +222,31 @@ export class MapLibreEnvironmentOverlays {
   applyEnvironmentParticles(generation = this.host.styleGeneration()): void {
     const map = this.host.map();
     if (!map || !this.host.canMutateStyle(generation)) return;
+    const shown = (kind: ParticleKind): boolean => {
+      const config = this.environmentParticles.get(kind);
+      // A scalar layer without its values (e.g. drawn by OpenWeatherMap tiles instead) has nothing to tint.
+      return !!config?.visible && !!config.fieldUrl && !!config.maskUrl && (flowOf(kind) === kind || !!config.scalarUrl);
+    };
+    // One set of trails per flow: a scalar layer animates only when its flow layer is off, and only the first one.
+    const trailOwners = new Set<ParticleKind>();
+    for (const kind of this.environmentParticles.keys()) {
+      const flow = flowOf(kind);
+      if (shown(kind) && (kind === flow
+        || (!shown(flow) && ![...trailOwners].some((owner) => flowOf(owner) === flow)))) trailOwners.add(kind);
+    }
     for (const [kind, config] of this.environmentParticles) {
       const layerId = `environment-${kind}-particles`;
       const active = this.activeParticleLayers.get(kind);
-      if (!config.visible || !config.fieldUrl || !config.maskUrl) {
+      if (!shown(kind) || !config.fieldUrl || !config.maskUrl) {
         if (map.getLayer(layerId)) map.removeLayer(layerId);
         this.activeParticleLayers.delete(kind);
+        this.setShade(kind, null);
         continue;
       }
       if (map.getLayer(layerId) && active) {
-        active.setUrls(config.fieldUrl, config.maskUrl, config.zonePolygon);
+        active.setUrls(config.fieldUrl, config.maskUrl, config.zonePolygon, config.scalarUrl);
         active.setOpacity(this.weatherOpacity);
+        active.setTrails(trailOwners.has(kind));
         continue;
       }
       if (map.getLayer(layerId)) map.removeLayer(layerId);
@@ -228,10 +257,38 @@ export class MapLibreEnvironmentOverlays {
         config.maskUrl,
         this.weatherOpacity,
         config.zonePolygon,
+        (shade) => this.setShade(kind, shade),
+        config.scalarUrl,
       );
+      layer.setTrails(trailOwners.has(kind));
       this.activeParticleLayers.set(kind, layer);
       map.addLayer(layer);
     }
+  }
+
+  /** A layer's smooth tint under its labels and particles; null takes it away. */
+  private setShade(kind: ParticleKind, shade: FieldShade | null): void {
+    const map = this.host.map();
+    if (!map || !this.host.canMutateStyle()) return;
+    const sourceId = shadeSourceId(kind);
+    const layerId = shadeLayerId(kind);
+    if (!shade) {
+      if (map.getLayer(layerId)) map.removeLayer(layerId);
+      if (map.getSource(sourceId)) map.removeSource(sourceId);
+      return;
+    }
+    const source = map.getSource(sourceId) as maplibregl.ImageSource | undefined;
+    if (source) source.updateImage(shade);
+    else map.addSource(sourceId, { type: 'image', ...shade });
+    if (map.getLayer(layerId)) return;
+    const before = [`environment-${kind}-layer`, `environment-${kind}-layer-samples`, `environment-${kind}-particles`]
+      .find((id) => map.getLayer(id));
+    map.addLayer({
+      id: layerId,
+      type: 'raster',
+      source: sourceId,
+      paint: { 'raster-opacity': shadeOpacity(this.weatherOpacity), 'raster-resampling': 'linear', 'raster-fade-duration': 0 },
+    }, before);
   }
 
   applyEnvironmentVectors(generation = this.host.styleGeneration()): void {
@@ -354,24 +411,13 @@ export class MapLibreEnvironmentOverlays {
           },
         });
       } else if (id === 'wind') {
-        // Speed background, only sent with GRIB wind (Beaufort 3 / 4 / 6 / 8 at the stops).
+        // Speed cells, only sent with GRIB wind: a click target, the speed colour is the smooth tint.
         map.addLayer({
           id: samplesLayerId,
           type: 'fill',
           source: sourceId,
           filter: ['==', ['get', 'featureType'], 'windCell'],
-          paint: {
-            'fill-color': [
-              'interpolate', ['linear'], ['get', 'speedKnots'],
-              0, RAMP.deep,
-              8, RAMP.cool,
-              16, RAMP.mid,
-              25, RAMP.warm,
-              34, RAMP.hot,
-            ],
-            'fill-opacity': this.weatherOpacity * 0.5,
-            'fill-antialias': false,
-          },
+          paint: { 'fill-color': HIT_TARGET_COLOR, 'fill-opacity': 0, 'fill-antialias': false },
         });
         map.addLayer({
           id: layerId,
@@ -421,18 +467,8 @@ export class MapLibreEnvironmentOverlays {
           type: 'fill',
           source: sourceId,
           filter: ['==', ['get', 'featureType'], 'cell'],
-          paint: {
-            // Marine current scale; WebGL paint cannot read Glass Bridge tokens.
-            'fill-color': [
-              'interpolate', ['linear'], ['get', 'speedKnots'],
-              0, RAMP.deep,
-              0.5, RAMP.cool,
-              1, RAMP.mid,
-              2, RAMP.hot,
-            ],
-            'fill-opacity': this.weatherOpacity * 0.48,
-            'fill-antialias': false,
-          },
+          // A click target; the speed colour is the smooth tint.
+          paint: { 'fill-color': HIT_TARGET_COLOR, 'fill-opacity': 0, 'fill-antialias': false },
         });
         map.addLayer({
           id: directionLayerId,
@@ -472,8 +508,8 @@ export class MapLibreEnvironmentOverlays {
           },
           paint: {
             // Mirrors --gb-text-value and --gb-bg-canvas.
-            'text-color': '#e0f2fe',
-            'text-halo-color': '#07111f',
+            'text-color': LABEL.color,
+            'text-halo-color': LABEL.halo,
             'text-halo-width': 2,
             'text-opacity': this.weatherOpacity,
           },
@@ -484,19 +520,8 @@ export class MapLibreEnvironmentOverlays {
           type: 'fill',
           source: sourceId,
           filter: ['==', ['get', 'featureType'], 'cell'],
-          paint: {
-            // Glass Bridge blue/yellow/red scale for modeled wave height.
-            'fill-color': [
-              'interpolate', ['linear'], ['get', 'heightMeters'],
-              0, RAMP.deep,
-              0.5, RAMP.cool,
-              1.5, RAMP.mid,
-              3, RAMP.warm,
-              5, RAMP.hot,
-            ],
-            'fill-opacity': this.weatherOpacity * 0.58,
-            'fill-antialias': false,
-          },
+          // A click target; the height colour is the smooth tint.
+          paint: { 'fill-color': HIT_TARGET_COLOR, 'fill-opacity': 0, 'fill-antialias': false },
         });
         map.addLayer({
           id: directionLayerId,
@@ -506,90 +531,72 @@ export class MapLibreEnvironmentOverlays {
           filter: ['==', ['get', 'featureType'], 'waveSymbol'],
           layout: {
             'symbol-placement': 'point',
-            'icon-image': [
-              'step', ['get', 'heightMeters'],
-              WAVE_ICON_LOW_ID,
-              1, WAVE_ICON_MODERATE_ID,
-              2.5, WAVE_ICON_HIGH_ID,
-            ],
-            'icon-size': [
-              'interpolate', ['linear'], ['zoom'],
-              6, ['interpolate', ['linear'], ['get', 'heightMeters'], 0, 0.76, 5, 1.07],
-              10, ['interpolate', ['linear'], ['get', 'heightMeters'], 0, 0.96, 5, 1.35],
-              14, ['interpolate', ['linear'], ['get', 'heightMeters'], 0, 1.14, 5, 1.61],
-            ],
-            'icon-allow-overlap': true,
-            'icon-ignore-placement': true,
-            'icon-padding': 3,
-            'icon-rotation-alignment': 'map',
-            // The breaking-wave glyph points north before MapLibre rotation.
-            'icon-rotate': ['get', 'directionDeg'],
+            // The moving crests show where the waves go: the label only gives height and period.
             'text-field': [
               'format',
-              ['number-format', ['get', 'heightMeters'], { 'min-fraction-digits': 1, 'max-fraction-digits': 1 }],
+              ['to-string', ['/', ['round', ['*', ['get', 'heightMeters'], 10]], 10]],
               {},
               ' m',
-              { 'font-scale': 0.82 },
-              '\n',
+              { 'font-scale': 0.8 },
+              ['case', ['has', 'periodSeconds'], ['concat', '  ', ['to-string', ['round', ['get', 'periodSeconds']]]], ''],
               {},
-              ['number-format', ['get', 'periodSeconds'], { 'min-fraction-digits': 0, 'max-fraction-digits': 1 }],
-              { 'font-scale': 0.78 },
-              ' s',
-              { 'font-scale': 0.68 },
+              ['case', ['has', 'periodSeconds'], ' s', ''],
+              { 'font-scale': 0.8 },
             ],
-            'text-size': ['interpolate', ['linear'], ['zoom'], 6, 10, 14, 14],
-            'text-offset': [0, 2.7],
-            'text-anchor': 'top',
-            'text-allow-overlap': false,
-            'text-ignore-placement': false,
-            'text-optional': true,
+            'text-size': ['interpolate', ['linear'], ['zoom'], 6, 11, 14, 14],
+            'text-padding': 24,
           },
           paint: {
-            'icon-opacity': this.weatherOpacity,
             // Mirrors --gb-text-value and --gb-bg-canvas.
-            'text-color': '#e0f2fe',
-            'text-halo-color': '#07111f',
+            'text-color': LABEL.color,
+            'text-halo-color': LABEL.halo,
             'text-halo-width': 2,
             'text-opacity': this.weatherOpacity,
           },
         });
       } else {
+        const ramp = VALUE_LABELS[id];
+        // Cells and samples are click targets; the value colour is the smooth tint.
         map.addLayer({
           id: layerId,
           type: 'fill',
           source: sourceId,
           filter: ['==', ['get', 'featureType'], 'cell'],
-          paint: {
-            // Temperature is mapped by its value, not by point density.
-            'fill-color': [
-              'interpolate', ['linear'], ['get', 'value'],
-              10, '#1e3a8a',
-              14, '#0e7490',
-              18, '#38bdf8',
-              21, '#facc15',
-              24, '#ef4444',
-            ],
-            'fill-opacity': this.weatherOpacity * 0.64,
-            'fill-antialias': false,
-          },
+          paint: { 'fill-color': HIT_TARGET_COLOR, 'fill-opacity': 0, 'fill-antialias': false },
         });
+        if (ramp) {
+          map.addLayer({
+            id: valueLayerId,
+            type: 'symbol',
+            source: sourceId,
+            filter: ['==', ['get', 'featureType'], 'cell'],
+            layout: {
+              'text-field': [
+                'concat',
+                ['to-string', ['/', ['round', ['*', ['get', 'value'], 10 ** ramp.digits]], 10 ** ramp.digits]],
+                ['literal', ramp.unit],
+              ],
+              'text-size': ['interpolate', ['linear'], ['zoom'], 6, 10, 14, 13],
+              'text-padding': 14,
+            },
+            paint: {
+              // Mirrors --gb-text-value and --gb-bg-canvas.
+              'text-color': LABEL.color,
+              'text-halo-color': LABEL.halo,
+              'text-halo-width': 2,
+              'text-opacity': this.weatherOpacity,
+            },
+          });
+        }
         map.addLayer({
           id: `${layerId}-samples`,
           type: 'circle',
           source: sourceId,
           filter: ['==', ['get', 'featureType'], 'marineSample'],
           paint: {
-            'circle-color': [
-              'interpolate', ['linear'], ['get', 'value'],
-              10, '#1e3a8a',
-              14, '#0e7490',
-              18, '#38bdf8',
-              21, '#facc15',
-              24, '#ef4444',
-            ],
+            'circle-color': HIT_TARGET_COLOR,
             'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 4, 10, 9, 14, 15],
-            'circle-opacity': this.weatherOpacity * 0.72,
-            'circle-blur': 0.28,
+            'circle-opacity': 0,
           },
         });
       }
@@ -620,7 +627,7 @@ export class MapLibreEnvironmentOverlays {
     const heading = document.createElement('div');
     const eyebrow = document.createElement('span');
     eyebrow.className = 'environment-feature-popup__eyebrow';
-    eyebrow.textContent = 'CONDICIÓN EN EL PUNTO';
+    eyebrow.textContent = this.host.language.translate('Conditions at this point');
     const title = document.createElement('strong');
     title.textContent = details.title;
     const position = document.createElement('span');

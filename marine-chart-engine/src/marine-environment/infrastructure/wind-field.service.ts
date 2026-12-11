@@ -20,8 +20,21 @@ interface OpenMeteoWindLocation {
     wind_speed_10m?: number;
     wind_direction_10m?: number;
     wind_gusts_10m?: number;
+    temperature_2m?: number;
+    precipitation?: number;
+    cloud_cover?: number;
+    pressure_msl?: number;
   };
 }
+
+/** Atmospheric layers sampled with the wind, keyed by their environment layer id. */
+export const ATMOSPHERE_LAYERS = {
+  airTemperature: { variable: 'temperature_2m', unit: '°C' },
+  precipitation: { variable: 'precipitation', unit: 'mm' },
+  clouds: { variable: 'cloud_cover', unit: '%' },
+  pressure: { variable: 'pressure_msl', unit: 'hPa' },
+} as const;
+export type AtmosphereLayerId = keyof typeof ATMOSPHERE_LAYERS;
 
 export interface WindFieldFeatureCollection {
   type: 'FeatureCollection';
@@ -39,7 +52,7 @@ export interface WindFieldFeatureCollection {
       modelLongitude: number | null;
       nearestSourceDistanceKm: number;
       interpolation: 'none' | 'bilinear-source-grid';
-    };
+    } & Partial<Record<AtmosphereLayerId, number | null>>;
   }>;
   properties: {
     state: 'fresh' | 'cached' | 'stale';
@@ -97,12 +110,17 @@ export class WindFieldService {
       const url = new URL('https://api.open-meteo.com/v1/forecast');
       url.searchParams.set('latitude', batch.map((point) => point[1].toFixed(4)).join(','));
       url.searchParams.set('longitude', batch.map((point) => point[0].toFixed(4)).join(','));
-      url.searchParams.set('current', 'wind_speed_10m,wind_direction_10m,wind_gusts_10m');
+      url.searchParams.set('current', [
+        'wind_speed_10m', 'wind_direction_10m', 'wind_gusts_10m',
+        ...Object.values(ATMOSPHERE_LAYERS).map((layer) => layer.variable),
+      ].join(','));
       url.searchParams.set('wind_speed_unit', 'kn');
       url.searchParams.set('cell_selection', 'sea');
       url.searchParams.set('forecast_days', '1');
       url.searchParams.set('timezone', 'UTC');
-      const upstream = await this.fetcher(url);
+      // Open-Meteo answers the odd 5xx under load: one retry keeps a blip from blanking the layer.
+      let upstream = await this.fetcher(url);
+      if (upstream.status >= 500) upstream = await this.fetcher(url);
       if (!upstream.ok) throw new Error(`Open-Meteo returned ${upstream.status}`);
       const payload = await upstream.json() as OpenMeteoWindLocation | OpenMeteoWindLocation[];
       const locations = Array.isArray(payload) ? payload : [payload];
@@ -138,6 +156,10 @@ export class WindFieldService {
           modelLongitude: Number.isFinite(location.longitude) ? location.longitude! : null,
           nearestSourceDistanceKm: 0,
           interpolation: 'none',
+          ...Object.fromEntries(Object.entries(ATMOSPHERE_LAYERS).map(([id, layer]) => {
+            const value = location.current?.[layer.variable];
+            return [id, Number.isFinite(value) ? value : null];
+          })),
         },
       });
     }
@@ -214,7 +236,9 @@ export class WindFieldService {
   private async readCache(cacheKey: string): Promise<CachedWindField | null> {
     try {
       const parsed = JSON.parse(await fs.readFile(this.cachePath(cacheKey), 'utf8')) as CachedWindField;
-      return parsed?.fetchedAt && parsed.field?.type === 'FeatureCollection' && Array.isArray(parsed.bounds) ? parsed : null;
+      // A field cached before the atmospheric variables were sampled is fetched again.
+      return parsed?.fetchedAt && parsed.field?.type === 'FeatureCollection' && Array.isArray(parsed.bounds)
+        && parsed.field.features[0]?.properties.pressure !== undefined ? parsed : null;
     } catch {
       return null;
     }

@@ -62,6 +62,35 @@ test('global fallback removes inland points and keeps offshore points', (context
   assert.equal(offshore.length, 1);
 });
 
+test('the elevation grid replaces the world outline once the coast of the area is loaded', async () => {
+  // 4 x 4 cells over open ocean on the world outline: the western half is water, the eastern half an island.
+  const cell = 0.0625;
+  const grid = {
+    west: -20 + cell / 2, north: 35.25 - cell / 2, cell, cols: 4, rows: 4,
+    values: Float32Array.from({ length: 16 }, (_, index) => (index % 4 < 2 ? -30 : 12)),
+  };
+  let fetches = 0;
+  const service = new MarineGeometryService(
+    { list: () => [], mbtilesPath: () => null } as unknown as ChartRegistryService,
+    path.join(os.tmpdir(), 'omi-no-such-mask.geojson'),
+    { grid: async () => { fetches += 1; return { grid }; } },
+  );
+  const bounds: [number, number, number, number] = [-19.99, 35.01, -19.76, 35.24];
+  const points = [
+    { geometry: { type: 'Point' as const, coordinates: [-19.95, 35.1] as [number, number] } },
+    { geometry: { type: 'Point' as const, coordinates: [-19.8, 35.1] as [number, number] } },
+  ];
+
+  assert.equal(service.filterPointsToMask(points, service.marineMask(bounds, null, [])).length, 2);
+  await service.prepareCoast(bounds);
+  await service.prepareCoast(bounds);
+  const mask = service.marineMask(bounds, null, []);
+
+  assert.equal(fetches, 1);
+  assert.equal(mask.properties.source, 'official-coast');
+  assert.deepEqual(service.filterPointsToMask(points, mask), [points[0]]);
+});
+
 test('depth overlay evaluates DEPARE conservatively with DRVAL1 and respects SCAMIN', (context) => {
   const fixture = createFixture();
   context.after(() => fs.rmSync(fixture.directory, { recursive: true, force: true }));

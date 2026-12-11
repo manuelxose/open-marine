@@ -6,7 +6,7 @@
         {{ vm?.chartEngineOnline ? ('Chart server online' | translate) : ('Chart server offline' | translate) }}
       </p>
       <span class="mfd-spacer"></span>
-      <button type="button" class="mfd-btn mfd-btn--quiet" (click)="refreshCatalog.emit()">{{ 'Refresh' | translate }}</button>
+      <button type="button" class="mfd-btn mfd-btn--quiet" (click)="refresh()">{{ 'Refresh' | translate }}</button>
       <button type="button" class="mfd-btn mfd-btn--icon mfd-btn--quiet" [title]="'Close' | translate" (click)="close.emit()">
         <app-icon name="close" [size]="18" />
       </button>
@@ -176,10 +176,24 @@
                 @if (vm?.chartEngineOnline) {
                   <div class="banner banner--ok">
                     <app-icon name="check" [size]="16" />
-                    <span>{{ 'Chart engine online' | translate }}</span>
+                    <span>
+                      {{ 'Chart engine online' | translate }}
+                      @if (diagnostics(); as details) {
+                        @if (details.uptimeSeconds !== undefined) {
+                          · {{ 'running for {time}' | translate: { time: formatUptime(details.uptimeSeconds) } }}
+                        }
+                        @if (details.checkedAt) {
+                          · {{ 'checked at {time}' | translate: { time: (details.checkedAt | date: 'HH:mm:ss') } }}
+                        }
+                      }
+                    </span>
+                    <span class="mfd-spacer"></span>
+                    <button type="button" class="mfd-btn mfd-btn--quiet" [disabled]="!diagnostics()" (click)="copyReport()">
+                      {{ reportDone() ?? 'Copy report' | translate }}
+                    </button>
                   </div>
                 }
-                @if (diagnosticsLoading()) {
+                @if (diagnosticsLoading() && !diagnostics()) {
                   <div class="banner banner--warn">{{ 'Loading provider diagnostics…' | translate }}</div>
                 }
                 @if (diagnosticsError()) {
@@ -194,36 +208,48 @@
                   </div>
                 }
                 @if (diagnostics(); as details) {
+                  <h3 class="mfd-section">{{ 'Weather and sea sources' | translate }}</h3>
                   <div class="diagnostic-summary">
+                    @for (feed of details.sources ?? []; track feed.id) {
+                      @let state = feedState(feed);
+                      <article class="job" [class.is-failed]="state === 'degraded'">
+                        <div class="job__head">
+                          <strong>{{ feedLabels[feed.id] ?? feed.id | translate }}</strong>
+                          <span class="badge" [class.badge-completed]="state === 'available'" [class.badge-failed]="state === 'degraded'">
+                            {{ state | translate }}
+                          </span>
+                        </div>
+                        @if (feed.lastSuccessAt) {
+                          <small>{{ 'Last success' | translate }} {{ feed.lastSuccessAt | date: 'medium' : undefined : ('locale' | translate) }}</small>
+                        }
+                        @if (state === 'degraded') {
+                          <small class="err">{{ feed.lastError }} · {{ feed.lastErrorAt | date: 'medium' : undefined : ('locale' | translate) }}</small>
+                        }
+                      </article>
+                    }
+                    <!-- Optional providers: missing is a choice, not a fault. -->
                     <article class="job">
                       <div class="job__head">
-                        <strong>OpenWeatherMap</strong
-                        ><span
-                          class="badge"
-                          [class.badge-completed]="details.weatherConfigured"
-                          [class.badge-failed]="!details.weatherConfigured"
-                          >{{
-                            details.weatherConfigured ? ('configured' | translate) : ('credentials missing' | translate)
-                          }}</span
-                        >
+                        <strong>OpenWeatherMap</strong>
+                        <span class="badge" [class.badge-completed]="details.weatherConfigured">
+                          {{ (details.weatherConfigured ? 'configured' : 'not configured') | translate }}
+                        </span>
                       </div>
+                      <small>{{ 'Optional. Smoother wind, air temperature, rain, cloud and pressure maps; without it they are drawn from Open-Meteo. Needs CHART_ENGINE_OWM_API_KEY on the chart server.' | translate }}</small>
                     </article>
                     <article class="job">
                       <div class="job__head">
                         <strong>Copernicus Marine</strong>
                         <span
                           class="badge"
-                          [class.badge-completed]="
-                            details.environmentSync.enabled &&
-                            !details.environmentSync.lastError
-                          "
-                          [class.badge-failed]="
-                            !details.environmentSync.enabled ||
-                            details.environmentSync.lastError
-                          "
+                          [class.badge-completed]="details.environmentSync.enabled && !details.environmentSync.lastError"
+                          [class.badge-failed]="details.environmentSync.lastError"
                           >{{ copernicusState(details) | translate }}</span
                         >
                       </div>
+                      @if (!details.environmentSync.enabled) {
+                        <small>{{ 'Optional. Sharper sea data near the Iberian coast; Open-Meteo marine models are used without it.' | translate }}</small>
+                      }
                       @if (details.environmentSync.lastCompletedAt) {
                         <small
                           >{{ 'Last synchronized' | translate }}
@@ -233,18 +259,16 @@
                       @if (details.environmentSync.lastError) {
                         <small class="err">{{ details.environmentSync.lastError }}</small>
                       }
-                      <button
-                        type="button"
-                        class="mfd-btn"
-                        [disabled]="
-                          !details.environmentSync.enabled ||
-                          details.environmentSync.running ||
-                          copernicusSyncing()
-                        "
-                        (click)="runCopernicusSync()"
-                      >
-                        {{ copernicusSyncing() ? ('Synchronizing…' | translate) : ('Sync now' | translate) }}
-                      </button>
+                      @if (details.environmentSync.enabled) {
+                        <button
+                          type="button"
+                          class="mfd-btn"
+                          [disabled]="details.environmentSync.running || copernicusSyncing()"
+                          (click)="runCopernicusSync()"
+                        >
+                          {{ copernicusSyncing() ? ('Synchronizing…' | translate) : ('Sync now' | translate) }}
+                        </button>
+                      }
                     </article>
                   </div>
                   @if (storage(); as disk) {
@@ -288,18 +312,16 @@
                   }
                   <h3 class="mfd-section">{{ 'Remote providers' | translate }}</h3>
                   <div class="jobs">
-                    @for (provider of providers(details); track provider) {
-                      <article
-                        class="job"
-                        [class.is-failed]="provider.lastError && !provider.lastSuccessAt"
-                      >
+                    @for (provider of providers(details); track provider.id) {
+                      @let state = provider.available ? feedState(provider) : 'unavailable';
+                      <article class="job" [class.is-failed]="state === 'degraded' || state === 'unavailable'">
                         <div class="job__head">
                           <strong>{{ provider.id }}</strong>
                           <span
                             class="badge"
-                            [class.badge-completed]="provider.available && !provider.lastError"
-                            [class.badge-failed]="!provider.available || provider.lastError"
-                            >{{ (provider.available ? (provider.lastError ? 'degraded' : 'available') : 'unavailable') | translate }}</span
+                            [class.badge-completed]="state === 'available'"
+                            [class.badge-failed]="state === 'degraded' || state === 'unavailable'"
+                            >{{ state | translate }}</span
                           >
                         </div>
                         @if (provider.lastSuccessAt) {
@@ -308,7 +330,12 @@
                           >
                         }
                         @if (provider.lastError) {
-                          <small class="err">{{ provider.lastError }}</small>
+                          <small class="err">
+                            {{ provider.lastError }}
+                            @if (provider.lastErrorAt) {
+                              · {{ provider.lastErrorAt | date: 'medium' : undefined : ('locale' | translate) }}
+                            }
+                          </small>
                         }
                       </article>
                     }

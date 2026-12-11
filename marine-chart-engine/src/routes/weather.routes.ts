@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { WeatherForecastService } from '../services/weather-forecast.service.js';
-import type { WindFieldFeatureCollection, WindFieldService } from '../marine-environment/infrastructure/wind-field.service.js';
+import { ATMOSPHERE_LAYERS, type AtmosphereLayerId, type WindFieldFeatureCollection, type WindFieldService } from '../marine-environment/infrastructure/wind-field.service.js';
 import { sampleRegularGrid, type GribProvider } from '../marine-environment/infrastructure/grib.provider.js';
 import type { MarineField } from '../marine-environment/domain/marine-field.js';
 import { metersPerSecondToKnots } from '../marine-environment/domain/marine-math.js';
@@ -81,6 +81,35 @@ export const createWeatherRouter = (
     }
   });
 
+  // Air temperature, rain, cloud and pressure "now", as one value cell per node of the wind grid.
+  router.get('/atmosphere/:layer.geojson', async (req, res, next) => {
+    try {
+      const layer = req.params['layer'] as AtmosphereLayerId;
+      const bbox = typeof req.query['bbox'] === 'string' ? req.query['bbox'].split(',').map(Number) : [];
+      const [west, south, east, north] = bbox as [number, number, number, number];
+      if (!Object.hasOwn(ATMOSPHERE_LAYERS, layer)) {
+        res.status(404).json({ error: 'unknown_layer', message: 'Unknown atmospheric layer.' });
+        return;
+      }
+      if (
+        bbox.length !== 4 || bbox.some((value) => !Number.isFinite(value))
+        || west < -180 || east > 180 || south < -90 || north > 90
+        || west >= east || south >= north || east - west > 12 || north - south > 12
+      ) {
+        res.status(400).json({
+          error: 'invalid_bbox',
+          message: 'bbox must be west,south,east,north, ordered, within world bounds and smaller than 12 degrees per axis.',
+        });
+        return;
+      }
+      const field = await windField.getField(req.query['refresh'] === '1', [west, south, east, north]);
+      res.setHeader('Cache-Control', 'private, max-age=300');
+      res.type('application/geo+json').json(atmosphereCells(field, layer));
+    } catch (error) {
+      next(error);
+    }
+  });
+
   router.get('/forecast', async (req, res, next) => {
     const latitude = Number(req.query['latitude']);
     const longitude = Number(req.query['longitude']);
@@ -104,6 +133,31 @@ export const createWeatherRouter = (
 };
 
 const clampInt = (value: number, min: number, max: number) => Math.max(min, Math.min(max, Math.ceil(value)));
+
+/** One value cell per sampled node, each as wide as the grid spacing so the cells tile the area. */
+export const atmosphereCells = (field: WindFieldFeatureCollection, layer: AtmosphereLayerId) => {
+  const { bounds, grid, attribution, fetchedAt, state } = field.properties;
+  const halfLon = (bounds[2] - bounds[0]) / Math.max(1, grid.columns - 1) / 2;
+  const halfLat = (bounds[3] - bounds[1]) / Math.max(1, grid.rows - 1) / 2;
+  return {
+    type: 'FeatureCollection' as const,
+    features: field.features.flatMap((node) => {
+      const value = node.properties[layer];
+      if (typeof value !== 'number') return [];
+      const [longitude, latitude] = node.geometry.coordinates;
+      const [w, s, e, n] = [longitude - halfLon, latitude - halfLat, longitude + halfLon, latitude + halfLat];
+      return [{
+        type: 'Feature' as const,
+        geometry: { type: 'Polygon' as const, coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] },
+        properties: {
+          featureType: 'cell', layer, value, unit: ATMOSPHERE_LAYERS[layer].unit,
+          provider: 'Open-Meteo', validTime: node.properties.validTime,
+        },
+      }];
+    }),
+    properties: { layer, unit: ATMOSPHERE_LAYERS[layer].unit, state, fetchedAt, attribution, bounds, grid },
+  };
+};
 
 /**
  * GRIB wind resampled bilinearly onto a render grid over the view (16–40 nodes per axis, never coarser

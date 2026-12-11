@@ -15,23 +15,26 @@ export class EnvironmentCatalogService {
 
   list(): EnvironmentalLayerDescriptor[] {
     const copernicusManifest = this.readCopernicusManifest();
-    const raster = (id: EnvironmentalLayerId, label: string, unit: string, providerId: string, attribution: string): EnvironmentalLayerDescriptor => ({
+    // Weather values come from Open-Meteo, which needs no key; only the smooth tiles are OpenWeatherMap's.
+    const weather = (id: EnvironmentalLayerId, label: string, unit: string, vectorUrl: string): EnvironmentalLayerDescriptor => ({
       id,
       label,
       unit,
-      provider: providerId,
+      provider: this.hasWeatherKey ? 'OpenWeatherMap + Open-Meteo' : 'Open-Meteo',
       renderKind: 'raster',
-      state: this.hasWeatherKey ? 'forecast' : 'unavailable',
-      available: this.hasWeatherKey,
-      attribution,
+      state: 'forecast',
+      available: true,
+      attribution: this.hasWeatherKey ? 'OpenWeatherMap / Open-Meteo' : 'Open-Meteo weather forecast',
       minZoom: 0,
       maxZoom: 18,
-      tileUrl: `${this.baseUrl}/environment/${id}/{time}/{z}/{x}/{y}.png`,
+      ...(this.hasWeatherKey ? { tileUrl: `${this.baseUrl}/environment/${id}/{time}/{z}/{x}/{y}.png` } : {}),
+      vectorUrl,
       validTimes: [],
       compatibleMapKinds: [...ALL_MAP_KINDS],
       compatibilityNote: 'Overlay compatible with raster, vector ENC and bathymetry base maps.',
-      ...(!this.hasWeatherKey ? { message: 'Configure CHART_ENGINE_OWM_API_KEY.' } : {}),
     });
+    const atmosphere = (id: EnvironmentalLayerId, label: string, unit: string) =>
+      weather(id, label, unit, `${this.baseUrl}/weather/atmosphere/${id}.geojson`);
 
     const layers: EnvironmentalLayerDescriptor[] = [
       {
@@ -41,15 +44,14 @@ export class EnvironmentCatalogService {
         compatibleMapKinds: [...ALL_MAP_KINDS],
         compatibilityNote: 'Overlay compatible with raster, vector ENC and bathymetry base maps.',
       },
-      raster('airTemperature', 'Air temperature', 'C', 'OpenWeatherMap', 'OpenWeatherMap'),
+      atmosphere('airTemperature', 'Air temperature', 'C'),
       {
-        ...raster('wind', 'Wind', 'kn', 'OpenWeatherMap + Open-Meteo', 'OpenWeatherMap / Open-Meteo'),
-        vectorUrl: `${this.baseUrl}/weather/wind-field.geojson`,
+        ...weather('wind', 'Wind', 'kn', `${this.baseUrl}/weather/wind-field.geojson`),
         compatibilityNote: 'Wind intensity plus standard 5-knot meteorological barbs on every base-map type. The vector grid follows the area selected in the map.',
       },
-      raster('precipitation', 'Precipitation', 'mm/h', 'OpenWeatherMap', 'OpenWeatherMap'),
-      raster('clouds', 'Cloud cover', '%', 'OpenWeatherMap', 'OpenWeatherMap'),
-      raster('pressure', 'Pressure', 'hPa', 'OpenWeatherMap', 'OpenWeatherMap'),
+      atmosphere('precipitation', 'Precipitation', 'mm/h'),
+      atmosphere('clouds', 'Cloud cover', '%'),
+      atmosphere('pressure', 'Pressure', 'hPa'),
     ];
 
     for (const id of COPERNICUS_LAYERS) {
